@@ -1,0 +1,1921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingxi Li</title>
+<meta name="description" content="Bingxi Li, undergraduate researcher at UNC Chapel Hill working on robot learning and dexterous manipulation.">
+<meta property="og:title" content="Bingxi Li">
+<meta property="og:description" content="Robot learning and dexterous manipulation at UNC Chapel Hill.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0C1E2E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Bingxi Li",
+    "alternateName": "李秉羲",
+    "email": "mailto:bingxi@unc.edu",
+    "affiliation": { "@type": "CollegeOrUniversity", "name": "University of North Carolina at Chapel Hill" },
+    "knowsAbout": ["Embodied AI", "Robot learning", "Vision-language-action models", "Reinforcement learning", "Dexterous manipulation"],
+    "sameAs": ["https://github.com/Abbott400097"]
+  }
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230C1E2E'/%3E%3Cpath d='M9 24 L13 15 L19 11' stroke='%23CFE3F2' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='15' r='3' fill='%230C1E2E' stroke='%235FB0E6' stroke-width='2'/%3E%3Ccircle cx='21' cy='10' r='3.4' fill='%23E8A23A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..650;1,8..60,400&display=swap" rel="stylesheet">
+<script>
+  // Theme, motion and boot flags before first paint
+  (function () {
+    var d = document.documentElement;
+    try { var t = localStorage.getItem('theme'); if (t) d.dataset.theme = t; } catch (e) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    d.classList.add('fx');
+    var seen = false;
+    try { seen = !!sessionStorage.getItem('booted'); } catch (e) {}
+    if (!seen) {
+      d.classList.add('booting');
+      setTimeout(function () { d.classList.remove('booting'); }, 6000);
+    }
+  })();
+</script>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }
+</script>
+<style>
+:root {
+  --paper: #F3F6F8;
+  --panel: #FFFFFF;
+  --ink: #0F1E2B;
+  --ink-2: #3A4E5E;
+  --rule: #D3DDE4;
+  --link: #17608F;
+  --gold-ink: #8E5C10;
+  --carolina: #4B9CD3;
+  --amber: #E8A23A;
+  --navy: #0C1E2E;
+  --navy-hi: #15365A;
+  --on-navy: #EAF2F8;
+  --on-navy-2: #A9C1D3;
+  --sans: "Archivo", "Segoe UI", system-ui, sans-serif;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --wrap: 72rem;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --edge: max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0A1620;
+    --panel: #0F2030;
+    --ink: #E4EDF3;
+    --ink-2: #A7BACA;
+    --rule: #20364A;
+    --link: #8CC7EE;
+    --gold-ink: #F2C063;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0A1620;
+  --panel: #0F2030;
+  --ink: #E4EDF3;
+  --ink-2: #A7BACA;
+  --rule: #20364A;
+  --link: #8CC7EE;
+  --gold-ink: #F2C063;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.125rem/1.65 var(--serif);
+  font-optical-sizing: auto;
+  overflow-x: hidden;
+}
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--carolina); outline-offset: 3px; border-radius: 3px; }
+h1, h2, h3 { font-family: var(--sans); margin: 0; }
+
+/* Global overlays */
+.progress {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  z-index: 95;
+  background: linear-gradient(90deg, #4B9CD3, #8FD0FA 60%, #E8A23A);
+  box-shadow: 0 0 12px rgba(75, 156, 211, 0.8);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.spot {
+  position: fixed;
+  left: 0; top: 0;
+  width: 560px; height: 560px;
+  margin: -280px 0 0 -280px;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(75, 156, 211, 0.65) 1px, transparent 1.7px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.5s;
+  will-change: transform;
+}
+.spot.on { opacity: 1; }
+.cursor {
+  position: fixed;
+  left: 0; top: 0;
+  width: 34px; height: 34px;
+  margin: -17px 0 0 -17px;
+  z-index: 92;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  will-change: transform;
+}
+.cursor.on { opacity: 1; }
+.cursor i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(95, 176, 230, 0.95);
+  box-shadow: 0 0 14px rgba(75, 156, 211, 0.45), inset 0 0 8px rgba(75, 156, 211, 0.25);
+  transition: transform 0.45s cubic-bezier(.34, 1.56, .64, 1), background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+.cursor i::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 4px; height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #E8A23A;
+  transition: transform 0.3s;
+}
+.cursor.hover i { transform: scale(1.65); background: rgba(232, 162, 58, 0.1); border-color: rgba(232, 162, 58, 0.95); box-shadow: 0 0 18px rgba(232, 162, 58, 0.5); }
+.cursor.hover i::after { transform: scale(0); }
+.cursor.grab i { transform: scale(1.3); border-style: dashed; }
+.cursor.down i { transform: scale(0.72); }
+#trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 90; pointer-events: none; }
+
+/* Hero: simulation viewport */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  min-height: clamp(640px, 100svh, 940px);
+  padding: 0 var(--edge);
+  color: var(--on-navy);
+  background:
+    radial-gradient(70% 80% at 72% 42%, #17395C 0%, rgba(23, 57, 92, 0) 70%),
+    radial-gradient(120% 120% at 20% 100%, #0A1A28 0%, rgba(10, 26, 40, 0) 60%),
+    var(--navy);
+  overflow: hidden;
+  isolation: isolate;
+}
+#sim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+#sim.grabbing { cursor: grabbing; }
+.vp { position: absolute; inset: 0; z-index: 0; }
+#sim3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.hero.gl #sim3d { opacity: 1; }
+.hero.gl { background: #0A1A29; }
+.hero.gl-in #sim { opacity: 0; transition: opacity 0.7s ease; }
+.top {
+  position: absolute;
+  z-index: 2;
+  top: clamp(1rem, 3vh, 1.75rem);
+  left: var(--edge);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.6rem;
+  font: 500 0.95rem/1.4 var(--sans);
+}
+.hero .top a { position: relative; color: var(--on-navy-2); text-decoration: none; }
+.hero .top a::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -4px;
+  height: 2px;
+  background: linear-gradient(90deg, #4B9CD3, #E8A23A);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(.2, .8, .2, 1);
+}
+.hero .top a:hover { color: #F4F9FC; }
+.hero .top a:hover::after { transform: scaleX(1); }
+.hero-text {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  max-width: 34rem;
+  padding: 0 0 clamp(3rem, 9vh, 6.5rem);
+}
+.name {
+  font-size: clamp(3.3rem, 8.6vw, 7.4rem);
+  font-weight: 760;
+  font-stretch: 122%;
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  color: #F4F9FC;
+}
+@media (min-width: 861px) { .name .first { display: block; } }
+.name .zh {
+  display: block;
+  margin-top: 0.9rem;
+  font: 400 1.35rem/1 "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  letter-spacing: 0.32em;
+  color: #8FC3EA;
+}
+.lede {
+  margin: 1.6rem 0 0;
+  font-size: clamp(1.15rem, 1.6vw, 1.3rem);
+  line-height: 1.55;
+  color: #D9E7F1;
+}
+.lede-2 {
+  margin: 0.9rem 0 0;
+  font-size: 1.02rem;
+  color: var(--on-navy-2);
+}
+.hero a { color: #CFE6F7; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.68em 1.1em;
+  border: 1px solid rgba(160, 205, 235, 0.38);
+  border-radius: 6px;
+  font: 600 0.95rem/1 var(--sans);
+  font-stretch: 105%;
+  color: #E6F1F9 !important;
+  text-decoration: none;
+  background: rgba(12, 30, 46, 0.55);
+  overflow: hidden;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.25s, transform 0.25s;
+}
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-110%);
+  transition: transform 0.6s cubic-bezier(.2, .8, .2, 1);
+}
+.btn:hover::after { transform: translateX(110%); }
+.btn:hover { border-color: rgba(160, 205, 235, 0.8); background: rgba(21, 54, 90, 0.7); box-shadow: 0 0 22px -4px rgba(75, 156, 211, 0.75); transform: translateY(-2px); }
+.btn.primary { background: var(--carolina); border-color: var(--carolina); color: #08182A !important; }
+.btn.primary:hover { background: #6BB2E2; border-color: #6BB2E2; box-shadow: 0 0 28px -2px rgba(75, 156, 211, 0.95); }
+.btn svg { width: 1em; height: 1em; flex: none; }
+
+.stage {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding-bottom: clamp(1.5rem, 4vh, 2.5rem);
+}
+.hud {
+  pointer-events: auto;
+  display: grid;
+  gap: 0.6rem;
+  justify-items: end;
+  font-family: var(--sans);
+  color: var(--on-navy-2);
+}
+.hud-title { margin: 0; font-size: 0.8rem; letter-spacing: 0.01em; }
+.hud-bars { display: flex; gap: 0.7rem; }
+.grp { display: grid; justify-items: center; gap: 0.35rem; }
+.grp > span { display: flex; gap: 3px; height: 38px; background: repeating-linear-gradient(to top, rgba(255,255,255,0.07) 0 1px, transparent 1px 9.5px); padding: 0 1px; }
+.grp i {
+  display: block;
+  width: 5px;
+  height: 100%;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(to top, #4B9CD3, #8FD0FA);
+  transform-origin: 50% 100%;
+  transform: scaleY(0.1);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+.grp em { font-style: normal; font-size: 0.68rem; font-weight: 600; color: #8EA9BD; }
+.hud-note { margin: 0; font-size: 0.85rem; }
+.hud-note button {
+  font: 600 0.85rem/1 var(--sans);
+  color: #FFD08A;
+  background: rgba(232, 162, 58, 0.12);
+  border: 1px solid rgba(232, 162, 58, 0.5);
+  border-radius: 5px;
+  padding: 0.45em 0.75em;
+  margin-right: 0.15em;
+  cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.hud-note button:hover { background: rgba(232, 162, 58, 0.22); box-shadow: 0 0 18px -2px rgba(232, 162, 58, 0.7); }
+.horizon {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  z-index: 1;
+  overflow: hidden;
+  background: linear-gradient(90deg, transparent, rgba(143, 195, 234, 0.55) 30%, rgba(143, 195, 234, 0.55) 70%, transparent);
+}
+.horizon::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  width: 28%;
+  background: linear-gradient(90deg, transparent, #FFD08A, #fff, #8FD0FA, transparent);
+  transform: translateX(-100%);
+  animation: glint 5.5s cubic-bezier(.5, 0, .3, 1) infinite;
+  animation-play-state: var(--play, paused);
+}
+
+/* Page sections */
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+main { overflow-x: clip; }
+.sec {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 1rem 3rem;
+  padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+}
+.sec::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--carolina), var(--amber) 35%, var(--rule) 60%);
+  transform-origin: 0 50%;
+}
+.wrap > .sec:first-child::before { display: none; }
+.sec > h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  align-self: start;
+  position: sticky;
+  top: 1.5rem;
+  transition: color 0.3s, text-shadow 0.3s;
+}
+.sec > h2::after {
+  content: "";
+  display: block;
+  width: 2.2rem;
+  height: 3px;
+  margin-top: 0.7rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--carolina), var(--amber));
+}
+.sec > h2.scrambling { color: var(--carolina); text-shadow: 0 0 18px rgba(75, 156, 211, 0.55); }
+.sec-body { min-width: 0; max-width: 54rem; }
+.entry p, .entry ul, .facts, .fig figcaption { max-width: 46rem; }
+
+.entry + .entry { margin-top: 1.5rem; }
+.entry-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; }
+.entry h3 { font-size: 1.28rem; font-weight: 650; font-stretch: 104%; line-height: 1.3; }
+.when { font: 500 0.95rem/1.3 var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.where { margin: 0.35rem 0 0; font-size: 1.02rem; color: var(--ink-2); font-style: italic; }
+.entry p { margin: 0.8rem 0 0; }
+.stack { font: 500 0.92rem/1.5 var(--sans); color: var(--ink-2); margin-top: 0.9rem !important; }
+.links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: 0.9rem; font: 600 0.97rem/1.4 var(--sans); }
+
+/* Cards with pointer glow and tilt */
+.card {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  transition: box-shadow 0.5s cubic-bezier(.2, .8, .2, 1);
+  box-shadow: 0 1px 0 rgba(15, 30, 43, 0.03), 0 18px 40px -30px rgba(15, 30, 43, 0.35);
+}
+.card.hot { box-shadow: 0 34px 70px -30px rgba(23, 96, 143, 0.55); }
+.card::before, .feature::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(380px circle at var(--gx, 50%) var(--gy, 50%), #4B9CD3, rgba(232, 162, 58, 0.85) 28%, transparent 62%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(520px circle at var(--gx, 50%) var(--gy, 50%), rgba(75, 156, 211, 0.09), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+.card.hot::before, .card.hot::after, .feature.hot::after { opacity: 1; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 15.5rem; gap: 1.5rem 2rem; align-items: center; }
+.split-text { min-width: 0; }
+
+/* Joint-chain bullets */
+ul.joints { list-style: none; margin: 1rem 0 0; padding: 0; position: relative; }
+ul.joints::before {
+  content: "";
+  position: absolute;
+  left: calc(0.2rem + 0.31rem - 1px);
+  top: 0.9em; bottom: 1.4em;
+  width: 2px;
+  background: linear-gradient(var(--carolina), rgba(75, 156, 211, 0.1));
+}
+ul.joints li { position: relative; padding-left: 1.7rem; }
+ul.joints li + li { margin-top: 0.55rem; }
+ul.joints li::before, ul.joints li::after {
+  content: "";
+  position: absolute;
+  left: 0.2rem; top: 0.52em;
+  width: 0.62rem; height: 0.62rem;
+  border-radius: 50%;
+}
+ul.joints li::before { border: 2px solid var(--carolina); background: var(--panel); z-index: 1; }
+ul.joints li::after {
+  background: var(--carolina);
+  opacity: 0;
+  animation: ping 2.4s ease-out infinite;
+  animation-delay: calc(var(--i, 0) * 0.6s);
+  animation-play-state: var(--play, paused);
+}
+
+/* Mini sim screens */
+.viz {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 30%, #17395C, #0C1E2E 70%);
+  border: 1px solid rgba(120, 175, 215, 0.28);
+  box-shadow: 0 24px 50px -28px rgba(12, 30, 46, 0.8);
+}
+.viz svg { display: block; width: 100%; height: 100%; }
+.viz::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+.viz::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 40%;
+  z-index: 2;
+  background: linear-gradient(to bottom, transparent, rgba(143, 208, 250, 0.1) 80%, rgba(143, 208, 250, 0.38) 97%, transparent);
+  transform: translateY(-100%);
+  animation: scanv 4.2s cubic-bezier(.45, 0, .55, 1) infinite;
+  animation-play-state: var(--play, paused);
+  pointer-events: none;
+  will-change: transform;
+}
+/* Rig */
+.rig-floor line { stroke: rgba(120, 175, 215, 0.3); stroke-width: 0.7; }
+.fr { opacity: 0.12; animation: frp 2.4s ease-in-out infinite; animation-play-state: var(--play, paused); }
+.ray { stroke: #8FD0FA; stroke-width: 1; stroke-dasharray: 3 5; fill: none; animation: dash 0.9s linear infinite; animation-play-state: var(--play, paused); }
+.cam rect, .cam path { fill: #0E2840; stroke: #8FC3EA; stroke-width: 1.1; }
+.cam circle { fill: #8FD0FA; }
+.rec { fill: #E8A23A; animation: blink 1.2s steps(2, jump-none) infinite; animation-play-state: var(--play, paused); }
+.scan { animation: scan 2.2s ease-in-out infinite alternate; animation-play-state: var(--play, paused); }
+/* Graph */
+.edge { stroke: rgba(150, 200, 235, 0.35); stroke-width: 1.4; fill: none; }
+.pf { fill: #8FD0FA; filter: drop-shadow(0 0 3px #8FD0FA); }
+.pb { fill: #FFD08A; filter: drop-shadow(0 0 3px #FFB347); }
+.nd { fill: #0E2840; stroke: #5FB0E6; stroke-width: 1.4; }
+.nd.loss { stroke: #E8A23A; }
+.nt { fill: #DDEBF6; font: 600 10px var(--sans); text-anchor: middle; dominant-baseline: central; }
+.halo { fill: none; stroke-width: 2.5; opacity: 0; }
+.halo.f { stroke: #8FD0FA; }
+.halo.b { stroke: #FFD08A; }
+/* Map */
+.streets line { stroke: rgba(120, 175, 215, 0.14); stroke-width: 3; }
+.bld { fill: rgba(95, 176, 230, 0.1); stroke: rgba(140, 195, 235, 0.45); stroke-width: 0.8; }
+.hotb { stroke: rgba(255, 255, 255, 0.5); stroke-width: 0.8; animation: breathe 2.6s ease-in-out infinite; animation-play-state: var(--play, paused); }
+.rip { fill: none; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: rip 2.6s ease-out infinite; animation-play-state: var(--play, paused); }
+.sweep path { fill: #4B9CD3; }
+.sweep line { stroke: #8FD0FA; stroke-width: 1.2; }
+
+/* Featured project panel */
+.feature {
+  position: relative;
+  border-radius: 16px;
+  padding: 1.5px;
+  overflow: hidden;
+  background: rgba(120, 175, 215, 0.2);
+  color: var(--on-navy);
+  box-shadow: 0 40px 90px -45px rgba(75, 156, 211, 0.7);
+  margin-bottom: 1.5rem;
+}
+.feature-glow {
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(from 0deg, transparent 0 58%, rgba(75, 156, 211, 0.9) 74%, #FFD08A 82%, transparent 90%);
+  animation: spin 7s linear infinite;
+  animation-play-state: var(--play, paused);
+  will-change: transform;
+}
+.feature-inner {
+  position: relative;
+  border-radius: 14.5px;
+  padding: clamp(1.4rem, 4vw, 2.6rem);
+  background:
+    radial-gradient(90% 60% at 100% 0%, #16385A 0%, rgba(22, 56, 90, 0) 70%),
+    var(--navy);
+  overflow: hidden;
+}
+.feature-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(600px circle at var(--gx, 50%) var(--gy, 0%), rgba(143, 208, 250, 0.1), transparent 45%);
+  pointer-events: none;
+}
+.feature-inner > *:not(.flow) { position: relative; }
+.flow {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 440px;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+}
+.feature .when, .feature .where, .feature .stack { color: var(--on-navy-2); }
+.feature h3 { font-size: clamp(1.45rem, 2.6vw, 1.85rem); font-weight: 720; font-stretch: 110%; letter-spacing: -0.015em; color: #F4F9FC; }
+.feature p { color: #D9E7F1; text-shadow: 0 1px 10px rgba(12, 30, 46, 0.95), 0 0 2px rgba(12, 30, 46, 0.9); }
+.feature a { color: #9DD3F5; }
+.feature .links a { color: #FFD08A; }
+
+.fig { margin: 2rem 0 0; }
+.fig-title { font: 650 1.02rem/1.35 var(--sans); color: #F4F9FC; margin: 0; }
+.fig-sub { margin: 0.3rem 0 0 !important; font-size: 0.98rem; color: var(--on-navy-2) !important; }
+table { border-collapse: collapse; width: 100%; font-family: var(--sans); }
+.loss { margin-top: 1rem; }
+.loss th, .ablate th {
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--on-navy-2);
+  padding: 0 0.75rem 0.5rem 0;
+  border-bottom: 1px solid rgba(160, 200, 230, 0.18);
+}
+.loss td { padding: 0.75rem 0.75rem 0.75rem 0; border-bottom: 1px solid rgba(160, 200, 230, 0.1); vertical-align: middle; font-size: 0.95rem; }
+.loss tr:last-child td { border-bottom: 0; }
+.loss .src b { display: block; font-weight: 600; color: #EAF2F8; }
+.loss .src small { font-size: 0.8rem; color: var(--on-navy-2); }
+.loss .barcell { width: 40%; }
+.meter { display: flex; align-items: center; gap: 0.6rem; }
+.track { flex: 1; height: 12px; background: rgba(255, 255, 255, 0.05); border-radius: 0 4px 4px 0; }
+.fill {
+  position: relative;
+  height: 100%;
+  width: var(--w);
+  background: linear-gradient(90deg, #4F7898, #7FA6C4);
+  border-radius: 0 4px 4px 0;
+  overflow: hidden;
+  transform-origin: 0 50%;
+}
+.fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: barsheen 3s ease-in-out infinite;
+  animation-play-state: var(--play, paused);
+}
+.good .fill { background: linear-gradient(90deg, #C98A2E, #FFD08A); box-shadow: 0 0 14px rgba(232, 162, 58, 0.7); }
+.val { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 2.8rem; color: #EAF2F8; }
+.out { color: #C3D5E3; }
+.out .tag { display: inline-flex; align-items: center; gap: 0.4em; }
+.out .dot { position: relative; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #8EA9BD; flex: none; }
+.good .out { color: #FFD08A; }
+.good .out .dot { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 10px rgba(232, 162, 58, 0.7); }
+.good .out .dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--amber);
+  animation: ping 1.8s ease-out infinite;
+  animation-play-state: var(--play, paused);
+}
+.loss tbody tr, .ablate tbody tr { transition: background-color 0.25s; }
+.loss tbody tr:hover, .ablate tbody tr:hover { background: rgba(75, 156, 211, 0.1); }
+.fig-note { margin: 0.9rem 0 0 !important; font-size: 0.95rem; color: var(--on-navy-2) !important; }
+.ablate { margin-top: 0.9rem; }
+.ablate td { padding: 0.55rem 0.75rem 0.55rem 0; font-size: 0.95rem; font-variant-numeric: tabular-nums; border-bottom: 1px solid rgba(160, 200, 230, 0.1); color: #D9E7F1; }
+.ablate tr:last-child td { border-bottom: 0; }
+.ablate td:first-child { font-weight: 600; color: #EAF2F8; }
+
+/* Marquee */
+.marquee { position: relative; padding: 2.5rem 0 3.5rem; overflow: hidden; }
+.band { position: relative; width: 112%; margin-left: -6%; overflow: hidden; padding: 0.85rem 0; }
+.band.a { background: var(--navy); transform: rotate(-2.2deg); z-index: 1; box-shadow: 0 22px 50px -22px rgba(12, 30, 46, 0.7); }
+.band.b { background: var(--carolina); transform: rotate(1.6deg); margin-top: 0.6rem; }
+.track-m { display: flex; align-items: center; width: max-content; animation: marquee 40s linear infinite; animation-play-state: var(--play, paused); will-change: transform; }
+.band.b .track-m { animation-direction: reverse; animation-duration: 48s; }
+.marquee:hover .track-m { animation-play-state: paused; }
+.track-m span {
+  font: 800 clamp(1.8rem, 4.6vw, 3.4rem)/1.05 var(--sans);
+  font-stretch: 122%;
+  letter-spacing: -0.02em;
+  padding: 0 0.5em;
+  white-space: nowrap;
+}
+.band.a span { color: #F4F9FC; }
+.band.a span:nth-child(4n+3) { color: transparent; -webkit-text-stroke: 1.4px #8FC3EA; }
+.band.b span { color: #0C1E2E; }
+.band.b span:nth-child(4n+3) { color: transparent; -webkit-text-stroke: 1.4px #0C1E2E; }
+.track-m i { width: 0.85rem; height: 0.85rem; border-radius: 50%; border: 3px solid var(--amber); flex: none; }
+.band.b .track-m i { border-color: #0C1E2E; }
+
+/* Education */
+.facts { margin: 0.8rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.4rem; align-items: baseline; font-size: 1.02rem; }
+.facts dt { font: 600 0.95rem/1.65 var(--sans); color: var(--ink-2); }
+.facts dd { margin: 0; }
+.gauge { position: relative; width: 12rem; aspect-ratio: 1; justify-self: center; display: grid; place-items: center; text-align: center; }
+.gauge svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.gauge .bg { fill: none; stroke: var(--rule); stroke-width: 9; }
+.gauge .arc {
+  fill: none;
+  stroke: url(#gpaGrad);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--p));
+  transition: stroke-dashoffset 2s cubic-bezier(.2, .8, .2, 1);
+  filter: drop-shadow(0 0 6px rgba(75, 156, 211, 0.65));
+}
+.fx .gauge:not(.in) .arc { stroke-dashoffset: 100; }
+.gauge .ticks {
+  fill: none;
+  stroke: var(--carolina);
+  stroke-width: 3;
+  stroke-dasharray: 0.4 1.6;
+  opacity: 0.55;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 40s linear infinite;
+  animation-play-state: var(--play, paused);
+}
+.gauge-val b { display: block; font: 800 2.4rem/1 var(--sans); font-stretch: 115%; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.gauge-val span { display: block; margin-top: 0.35rem; font: 500 0.85rem/1.3 var(--sans); color: var(--ink-2); }
+
+/* Chips */
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chips li {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.55em 0.85em;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+  font: 500 0.93rem/1.2 var(--sans);
+  color: var(--ink);
+  overflow: hidden;
+  transition: transform 0.45s cubic-bezier(.34, 1.56, .64, 1), border-color 0.3s, box-shadow 0.3s, color 0.3s;
+}
+.chips li::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 2px solid var(--carolina); flex: none; transition: background-color 0.25s, box-shadow 0.25s; }
+.chips li::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(75, 156, 211, 0.22) 50%, transparent 70%);
+  transform: translateX(-110%);
+  transition: transform 0.6s cubic-bezier(.2, .8, .2, 1);
+}
+.chips li:hover { transform: translateY(-3px); border-color: var(--carolina); box-shadow: 0 10px 24px -10px rgba(75, 156, 211, 0.8); }
+.chips li:hover::before { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 8px rgba(232, 162, 58, 0.9); }
+.chips li:hover::after { transform: translateX(110%); }
+.facts .chips li { font-size: 0.88rem; }
+.skillset { display: grid; gap: 1.6rem; }
+.skillrow { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 0.6rem 1.4rem; align-items: start; }
+.skillrow h3 { font: 600 1rem/2.3 var(--sans); }
+
+/* Honors timeline */
+.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.timeline::before, .timeline::after {
+  content: "";
+  position: absolute;
+  left: calc(1.15rem - 1px);
+  top: 1.4rem; bottom: 1.4rem;
+  width: 2px;
+}
+.timeline::before { background: var(--rule); z-index: 0; }
+.timeline::after { background: linear-gradient(var(--carolina), var(--amber)); transform-origin: 50% 0; box-shadow: 0 0 10px rgba(75, 156, 211, 0.6); z-index: 0; }
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.3rem 3.2rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  z-index: 1;
+  padding: 0.7rem 0.6rem 0.7rem 0;
+  border-radius: 10px;
+  transition: transform 0.5s cubic-bezier(.34, 1.56, .64, 1), background-color 0.3s;
+}
+.timeline li:hover { transform: translateX(6px); background: rgba(75, 156, 211, 0.08); }
+.timeline time { font: 600 0.95rem/1.4 var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.medal {
+  position: relative;
+  z-index: 1;
+  width: 2.3rem; height: 2.3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 0 0 4px var(--paper), 0 6px 16px -6px rgba(15, 30, 43, 0.5);
+  transition: transform 0.4s cubic-bezier(.3, 1.6, .5, 1);
+}
+.timeline li:hover .medal { transform: scale(1.18) rotate(-12deg); }
+.medal.gold { background: radial-gradient(circle at 35% 30%, #FFF1C7, #F2C063 45%, #C98A2E 85%); }
+.medal.silver { background: radial-gradient(circle at 35% 30%, #FFFFFF, #CBD8E3 45%, #8BA2B5 85%); }
+.medal.blue { background: radial-gradient(circle at 35% 30%, #DDF1FF, #7DBFEA 45%, #2F78AE 85%); }
+.medal svg { width: 58%; height: 58%; fill: rgba(255, 255, 255, 0.92); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+.medal::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.9) 50%, transparent 62%);
+  transform: translateX(-120%);
+  animation: sheen 4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 0.5s);
+  animation-play-state: var(--play, paused);
+}
+.what { min-width: 0; }
+.lvl { font: 650 0.92rem/1.3 var(--sans); margin-left: 0.25em; white-space: nowrap; color: var(--ink-2); }
+.lvl.gold { color: var(--gold-ink); }
+
+/* Footer */
+.foot { position: relative; padding: clamp(3rem, 8vw, 6rem) 0 2rem; }
+.foot::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--carolina), var(--amber), transparent);
+}
+.mega {
+  display: inline-block;
+  font: 800 clamp(2rem, 7.5vw, 5.6rem)/1 var(--sans);
+  font-stretch: 118%;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+  color: var(--ink);
+  background: linear-gradient(100deg, var(--ink) 0 38%, var(--carolina) 46%, var(--amber) 54%, var(--ink) 62% 100%);
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 6s ease-in-out infinite;
+  animation-play-state: var(--play, paused);
+  overflow-wrap: anywhere;
+}
+.mega:hover { animation-duration: 1.6s; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin-top: 1.4rem; font: 600 1rem/1.4 var(--sans); }
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+.copy-btn span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.copy-btn:hover span { text-decoration-thickness: 2px; }
+.copy-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.cp-a, .cp-b { transition: opacity 0.2s, transform 0.35s cubic-bezier(.34, 1.56, .64, 1); transform-box: fill-box; transform-origin: center; }
+.cp-ok { stroke: #36AA75; stroke-width: 2.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.45s cubic-bezier(.65, 0, .35, 1) 0.1s; }
+.copy-btn.done .cp-a, .copy-btn.done .cp-b { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+.copy-btn.done .cp-ok { stroke-dashoffset: 0; }
+.name { cursor: default; }
+.name .ch { will-change: auto; }
+.foot-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 3rem; font: 500 0.92rem/1.5 var(--sans); color: var(--ink-2); }
+
+/* Boot screen */
+.boot { display: none; }
+.booting .boot { display: grid; }
+.booting body { overflow: hidden; }
+.boot[hidden] { display: none !important; }
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  place-items: center;
+  background: radial-gradient(80% 70% at 50% 40%, #12304A, #08141F 70%);
+  color: #CFE6F7;
+  cursor: pointer;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.8s cubic-bezier(.76, 0, .24, 1);
+}
+.boot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+.boot.done { clip-path: inset(0 0 100% 0); }
+.boot-inner { position: relative; width: min(36rem, calc(100% - 2rem)); }
+.boot-log { font: 500 0.9rem/1.75 ui-monospace, "Cascadia Code", Consolas, monospace; min-height: 10.6em; white-space: pre; overflow: hidden; }
+.bl em { font-style: normal; color: #7FC8A9; opacity: 0; transition: opacity 0.2s; }
+.bl.fin em { opacity: 1; }
+.bl:last-child span::after { content: ""; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 2px; vertical-align: -0.18em; background: #E8A23A; animation: blink 0.9s steps(2, jump-none) infinite; }
+.boot-bar { height: 2px; margin-top: 1.2rem; background: rgba(143, 195, 234, 0.15); overflow: hidden; }
+.boot-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4B9CD3, #E8A23A); transform-origin: 0 50%; transform: scaleX(0); transition: transform 0.25s ease-out; box-shadow: 0 0 10px rgba(232, 162, 58, 0.8); }
+.boot-skip { margin: 0.9rem 0 0; font: 500 0.8rem/1.3 var(--sans); color: #7F9AB0; }
+.booting .name .ch, .booting .name .zh, .booting .top, .booting .tools, .booting .readout, .booting .typer,
+.booting .lede, .booting .lede-2, .booting .actions, .booting .hud { animation-play-state: paused !important; }
+
+/* Hero tools, readout, typer, teleop */
+.tools {
+  position: absolute;
+  z-index: 3;
+  top: clamp(0.8rem, 2.6vh, 1.5rem);
+  right: var(--edge);
+  display: flex;
+  gap: 0.5rem;
+}
+.tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.3rem;
+  padding: 0 0.8rem;
+  border-radius: 8px;
+  border: 1px solid rgba(160, 205, 235, 0.3);
+  background: rgba(12, 30, 46, 0.5);
+  color: #CFE6F7;
+  font: 500 0.88rem/1 var(--sans);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: border-color 0.2s, box-shadow 0.25s;
+}
+.tools button:hover { border-color: rgba(160, 205, 235, 0.75); box-shadow: 0 0 18px -4px rgba(75, 156, 211, 0.85); }
+.tools svg { width: 1.05rem; height: 1.05rem; flex: none; }
+.tools kbd, .kbar kbd {
+  font: 600 0.72rem/1 var(--sans);
+  padding: 0.25em 0.45em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #BFD3E2;
+}
+.readout {
+  position: absolute;
+  z-index: 2;
+  top: calc(clamp(0.8rem, 2.6vh, 1.5rem) + 3.2rem);
+  right: var(--edge);
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  font: 500 0.74rem/1.3 ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: #7F9AB0;
+  pointer-events: none;
+}
+.readout b { display: inline-block; min-width: 4.4em; text-align: right; font-weight: 600; color: #CFE6F7; font-variant-numeric: tabular-nums; }
+.typer { margin: 1.1rem 0 0; font: 500 1.02rem/1.4 var(--sans); color: var(--on-navy-2); }
+.typer .tw { color: #FFD08A; font-weight: 650; }
+.typer .caret {
+  display: inline-block;
+  width: 2px; height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.2em;
+  background: #FFD08A;
+  animation: blink 1s steps(2, jump-none) infinite;
+  animation-play-state: var(--play, paused);
+}
+.hud-note #teleop { color: #BFE3FA; background: rgba(75, 156, 211, 0.14); border-color: rgba(95, 176, 230, 0.55); }
+.hud-note #teleop:hover { box-shadow: 0 0 18px -2px rgba(75, 156, 211, 0.8); }
+.hud-note #teleop[aria-pressed="true"] { background: #4B9CD3; border-color: #4B9CD3; color: #08182A; box-shadow: 0 0 20px rgba(75, 156, 211, 0.85); }
+.hero.teleop #sim { cursor: crosshair; }
+@media (pointer: coarse) { #teleop { display: none; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Film grain on the viewport */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.8s steps(4) infinite;
+  animation-play-state: var(--play, paused);
+}
+
+/* Name letters */
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .name .ch { transition: translate 0.45s cubic-bezier(.34, 1.56, .64, 1), color 0.3s, text-shadow 0.3s; }
+  .name .ch:hover { translate: 0 -0.09em; color: #8FD0FA; text-shadow: 0 0 26px rgba(75, 156, 211, 0.85); }
+}
+
+/* Stats with odometer digits */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 2rem; padding: clamp(2.8rem, 6vw, 4.2rem) 0 clamp(1rem, 3vw, 2rem); }
+.stat { position: relative; padding-top: 1.1rem; }
+.stat::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--carolina), transparent); }
+.stat:nth-child(even)::before { background: linear-gradient(90deg, var(--amber), transparent); }
+.odo { position: relative; display: inline-flex; font: 800 clamp(2.6rem, 5.4vw, 4.4rem)/1 var(--sans); font-stretch: 118%; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.plus { font: 800 clamp(1.8rem, 3.4vw, 2.8rem)/1 var(--sans); color: var(--amber); vertical-align: top; margin-left: 0.04em; }
+.stat p { margin: 0.7rem 0 0; font: 500 0.95rem/1.45 var(--sans); color: var(--ink-2); max-width: 16rem; }
+.dg { display: inline-block; height: 1em; overflow: hidden; }
+.strip { display: block; transition: transform 2.4s cubic-bezier(.16, 1, .3, 1); }
+.strip::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0"; display: block; white-space: pre; line-height: 1; text-align: center; }
+.odo.in .strip { transform: translateY(calc(var(--to) * -1em)); }
+.odo.now .strip { transition: none; }
+.sep { display: inline-block; }
+.sep::before { content: attr(data-c); }
+
+/* Skill graph */
+.graph-card {
+  position: relative;
+  margin: 0.6rem 0 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 20%, #17395C, #0C1E2E 70%);
+  border: 1px solid rgba(120, 175, 215, 0.28);
+  box-shadow: 0 24px 50px -28px rgba(12, 30, 46, 0.8);
+}
+#skill-graph { display: block; width: 100%; height: 400px; touch-action: pan-y; }
+.graph-card figcaption { position: absolute; left: 1rem; bottom: 0.8rem; font: 500 0.82rem/1.3 var(--sans); color: #8EA9BD; pointer-events: none; }
+
+/* Medal flip and confetti */
+.timeline li { cursor: pointer; }
+.medal.flip { animation: flip 0.9s cubic-bezier(.3, 1.4, .5, 1); }
+.burst { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 93; pointer-events: none; }
+
+/* Glitch titles */
+.glitch { position: relative; }
+.glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.glitch::before { color: #4B9CD3; }
+.glitch::after { color: #E8A23A; }
+@media (prefers-reduced-motion: no-preference) {
+  .card:hover .glitch::before, .feature:hover .glitch::before { animation: glitchA 0.55s steps(1) 1; }
+  .card:hover .glitch::after, .feature:hover .glitch::after { animation: glitchB 0.55s steps(1) 1; }
+}
+
+/* Ghost section words */
+.sec { view-timeline: --sec block; }
+.sec::after {
+  content: attr(data-ghost);
+  position: absolute;
+  z-index: -1;
+  top: 0.4rem;
+  right: 0;
+  font: 800 clamp(4.5rem, 13vw, 11rem)/1 var(--sans);
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(75, 156, 211, 0.2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Back to top with scroll ring */
+.totop {
+  position: fixed;
+  right: clamp(0.9rem, 2.5vw, 1.6rem);
+  bottom: clamp(0.9rem, 2.5vw, 1.6rem);
+  z-index: 80;
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--navy);
+  color: #CFE6F7;
+  box-shadow: 0 12px 30px -10px rgba(12, 30, 46, 0.7);
+  transition: box-shadow 0.25s, transform 0.4s cubic-bezier(.34, 1.56, .64, 1);
+}
+.totop:hover { transform: translateY(-3px); box-shadow: 0 0 26px -2px rgba(75, 156, 211, 0.9); }
+.totop svg { width: 100%; height: 100%; }
+.tt-bg { fill: none; stroke: rgba(143, 195, 234, 0.2); stroke-width: 2.5; }
+.tt-fg { fill: none; stroke: #E8A23A; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; transform: rotate(-90deg); transform-box: fill-box; transform-origin: center; }
+.totop path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%; bottom: 1.6rem;
+  z-index: 120;
+  max-width: calc(100% - 2rem);
+  padding: 0.7rem 1.1rem;
+  border-radius: 10px;
+  background: rgba(12, 30, 46, 0.94);
+  border: 1px solid rgba(143, 195, 234, 0.3);
+  color: #EAF2F8;
+  font: 500 0.92rem/1.35 var(--sans);
+  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  translate: -50% 20px;
+  transition: opacity 0.3s, translate 0.5s cubic-bezier(.34, 1.56, .64, 1);
+  pointer-events: none;
+}
+.toast.show { opacity: 1; translate: -50% 0; }
+
+/* Command menu */
+.kbar {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding-top: 14vh;
+  background: rgba(6, 14, 22, 0);
+  transition: background-color 0.25s, -webkit-backdrop-filter 0.25s, backdrop-filter 0.25s;
+}
+.kbar[hidden] { display: none; }
+.kbar.open { background: rgba(6, 14, 22, 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.kbar-panel {
+  width: min(36rem, calc(100% - 2rem));
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(12, 30, 46, 0.97);
+  border: 1px solid rgba(143, 195, 234, 0.28);
+  box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.85), 0 0 40px -10px rgba(75, 156, 211, 0.35);
+  color: #EAF2F8;
+  opacity: 0;
+  transform: translateY(-12px) scale(0.97);
+  transition: opacity 0.22s, transform 0.4s cubic-bezier(.34, 1.56, .64, 1);
+}
+.kbar.open .kbar-panel { opacity: 1; transform: none; }
+.kbar-top { display: flex; align-items: center; gap: 0.7rem; padding: 0.95rem 1.1rem; border-bottom: 1px solid rgba(143, 195, 234, 0.16); }
+.kbar-top svg { width: 1.2rem; height: 1.2rem; color: #8FD0FA; flex: none; }
+.kbar-input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #F4F9FC; font: 500 1.05rem/1.3 var(--sans); }
+.kbar-input::placeholder { color: #7F9AB0; }
+.kbar-list { list-style: none; margin: 0; padding: 0.4rem; max-height: min(52vh, 24rem); overflow: auto; }
+.kbar-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.62rem 0.8rem; border-radius: 8px; font: 500 0.96rem/1.3 var(--sans); color: #CFE0EC; cursor: pointer; }
+.kbar-list li small { font-size: 0.78rem; color: #7F9AB0; white-space: nowrap; }
+.kbar-list li[aria-selected="true"] { background: linear-gradient(90deg, rgba(75, 156, 211, 0.3), rgba(75, 156, 211, 0.05)); color: #FFFFFF; box-shadow: inset 2px 0 0 #E8A23A; }
+.kbar-list li.empty { color: #8EA9BD; cursor: default; }
+.kbar-foot { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; padding: 0.65rem 1.1rem; border-top: 1px solid rgba(143, 195, 234, 0.12); font: 500 0.78rem/1.4 var(--sans); color: #7F9AB0; }
+.kbar kbd { margin-right: 0.25em; }
+
+/* Theme switch reveal */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Blueprint mode */
+.blueprint body {
+  background-image: linear-gradient(rgba(75, 156, 211, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(75, 156, 211, 0.1) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.blueprint main *, .blueprint .foot *, .blueprint .hero-text * { outline: 1px dashed rgba(75, 156, 211, 0.5); outline-offset: -1px; }
+.blueprint .card, .blueprint .chips li { background-color: transparent; }
+
+@keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } 100% { transform: translate(3%, 3%); } }
+@keyframes flip { from { transform: perspective(300px) rotateY(0deg) scale(1.3); } to { transform: perspective(300px) rotateY(360deg) scale(1); } }
+@keyframes glitchA {
+  0% { opacity: 0.9; clip-path: inset(12% 0 62% 0); transform: translate(-4px, 0); }
+  20% { clip-path: inset(55% 0 18% 0); transform: translate(3px, 0); }
+  40% { clip-path: inset(30% 0 45% 0); transform: translate(-2px, 1px); }
+  60% { clip-path: inset(75% 0 5% 0); transform: translate(4px, 0); }
+  80% { clip-path: inset(5% 0 80% 0); transform: translate(-3px, 0); }
+  100% { opacity: 0; }
+}
+@keyframes glitchB {
+  0% { opacity: 0.9; clip-path: inset(60% 0 15% 0); transform: translate(4px, 0); }
+  20% { clip-path: inset(10% 0 70% 0); transform: translate(-3px, -1px); }
+  40% { clip-path: inset(45% 0 35% 0); transform: translate(2px, 0); }
+  60% { clip-path: inset(2% 0 85% 0); transform: translate(-4px, 0); }
+  80% { clip-path: inset(70% 0 10% 0); transform: translate(3px, 0); }
+  100% { opacity: 0; }
+}
+@keyframes ghost { from { translate: 14% 0; } to { translate: -14% 0; } }
+@keyframes totopIn { from { opacity: 0; translate: 0 24px; scale: 0.6; pointer-events: none; } to { opacity: 1; translate: 0 0; scale: 1; pointer-events: auto; } }
+@keyframes ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+/* Skip link */
+.skip {
+  position: fixed;
+  left: 1rem; top: 1rem;
+  z-index: 300;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  background: #FFD08A;
+  color: #08182A;
+  font: 650 0.95rem/1 var(--sans);
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 0.2s;
+}
+.skip:focus { transform: none; }
+
+/* Print: content only */
+@media print {
+  .boot, .progress, .spot, #trail, .burst, .cursor, .toast, .kbar, .totop, .vp, .stage, .tools, .readout, .top, .typer,
+  .marquee, .viz, .graph-card, .feature-glow, .flow, .horizon, .hero::after, .sec::after, .stats, .skip, .dots, .more-btn, .gh-meta, dialog { display: none !important; }
+  * { animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .hero { display: block; min-height: 0; padding: 0 var(--edge) 1rem; background: #fff !important; color: #000; }
+  .hero-text { padding: 0; max-width: none; }
+  .name, .name .ch { color: #000; font-size: 28pt; }
+  .name .first { display: inline; }
+  .name .zh { color: #333; }
+  .lede, .lede-2, .hero a { color: #000 !important; }
+  .actions .btn { border: 0; padding: 0; background: none; color: #000 !important; }
+  .actions .btn svg { display: none; }
+  .btn.primary { display: none; }
+  .sec { display: block; padding: 1rem 0; break-inside: avoid-page; }
+  .sec > h2 { position: static; margin-bottom: 0.5rem; }
+  .card, .feature, .feature-inner { background: #fff !important; color: #000 !important; border: 0; padding: 0; }
+  .feature p, .feature h3, .feature .when, .feature .where, .feature .stack, .fig-title, .fig-sub, .fig-note, .loss *, .ablate * { color: #000 !important; }
+  .split { display: block; }
+  a { color: #000; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; }
+  .gauge { width: 7rem; }
+  .mega { -webkit-text-fill-color: #000; background: none; font-size: 18pt; }
+}
+
+/* Sound button */
+.theme-btn, .sound-btn { width: 2.3rem; padding: 0 !important; justify-content: center; }
+.sound-btn[aria-pressed="true"] { color: #FFD08A; border-color: rgba(232, 162, 58, 0.6) !important; }
+
+/* Detail dialogs */
+dialog.detail {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--on-navy);
+  width: 100%;
+  max-width: min(56rem, calc(100% - 2rem));
+  max-height: min(88vh, 60rem);
+  overflow: visible;
+}
+dialog.detail::backdrop { background: rgba(6, 14, 22, 0.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.detail-inner {
+  position: relative;
+  max-height: min(88vh, 60rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  padding: clamp(1.4rem, 4vw, 2.6rem);
+  background: radial-gradient(90% 60% at 100% 0%, #16385A 0%, rgba(22, 56, 90, 0) 70%), var(--navy);
+  border: 1px solid rgba(143, 195, 234, 0.28);
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.85), 0 0 60px -20px rgba(75, 156, 211, 0.5);
+}
+dialog.detail[open] .detail-inner { animation: dIn 0.5s cubic-bezier(.16, 1, .3, 1) both; }
+dialog.detail[open]::backdrop { animation: fadeIn 0.3s both; }
+dialog.detail.closing .detail-inner { animation: dOut 0.23s ease-in both; }
+dialog.detail.closing::backdrop { animation: fadeOut 0.23s both; }
+.detail h2 { font: 720 clamp(1.5rem, 3vw, 2rem)/1.15 var(--sans); font-stretch: 110%; letter-spacing: -0.015em; color: #F4F9FC; padding-right: 3rem; }
+.detail-sub { margin: 0.4rem 0 0; color: var(--on-navy-2); font-style: italic; }
+.detail p { margin: 0.9rem 0 0; color: #D9E7F1; max-width: 46rem; }
+.detail h3 { margin: 1.8rem 0 0.6rem; font: 650 1.05rem/1.3 var(--sans); color: #FFD08A; }
+.detail ul { margin: 0; padding-left: 1.2rem; max-width: 46rem; }
+.detail li { color: #D9E7F1; }
+.detail li + li { margin-top: 0.45rem; }
+.detail li::marker { color: var(--carolina); }
+.detail .links { margin-top: 1.6rem; }
+.detail .links a { color: #FFD08A; }
+.detail-x {
+  position: absolute;
+  top: 1rem; right: 1rem;
+  width: 2.4rem; height: 2.4rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(160, 205, 235, 0.35);
+  background: rgba(12, 30, 46, 0.6);
+  color: #CFE6F7;
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(.34, 1.56, .64, 1), border-color 0.2s;
+}
+.detail-x:hover { transform: rotate(90deg); border-color: rgba(160, 205, 235, 0.8); }
+.detail-x svg { width: 1.1rem; height: 1.1rem; }
+.strat { margin-top: 0.4rem; }
+.strat th { text-align: left; font-size: 0.8rem; font-weight: 500; color: var(--on-navy-2); padding: 0 0.9rem 0.5rem 0; border-bottom: 1px solid rgba(160, 200, 230, 0.18); }
+.strat td { padding: 0.65rem 0.9rem 0.65rem 0; border-bottom: 1px solid rgba(160, 200, 230, 0.1); vertical-align: top; font-size: 0.93rem; color: #D9E7F1; }
+.strat td:first-child { font-weight: 600; color: #F4F9FC; }
+.strat tr.best td { color: #FFD08A; }
+.more-btn {
+  font: 600 0.97rem/1.4 var(--sans);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.feature .more-btn { color: #FFD08A; }
+.more-btn:hover { text-decoration-thickness: 2px; }
+.keylist { display: grid; grid-template-columns: max-content 1fr; gap: 0.8rem 1.4rem; margin: 1.4rem 0 0; align-items: center; }
+.keylist dt { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; color: var(--on-navy-2); font: 500 0.85rem/1.4 var(--sans); }
+.keylist dd { margin: 0; color: #D9E7F1; }
+.detail kbd { font: 600 0.78rem/1 var(--sans); padding: 0.3em 0.5em; border-radius: 5px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); border-bottom-width: 2px; color: #EAF2F8; }
+dialog.keys { max-width: min(36rem, calc(100% - 2rem)); }
+
+/* Chart tooltip */
+.tip {
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 140;
+  display: grid;
+  gap: 0.15rem;
+  max-width: 19rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(8, 20, 32, 0.96);
+  border: 1px solid rgba(143, 195, 234, 0.35);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.7);
+  color: #D9E7F1;
+  font: 500 0.85rem/1.45 var(--sans);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.tip.show { opacity: 1; }
+.tip b { font-size: 0.76rem; font-weight: 650; color: #FFD08A; }
+.tip b + span { margin-bottom: 0.4rem; }
+.tip span:last-child { margin-bottom: 0; }
+.loss tbody tr[data-why] { cursor: help; }
+.loss tbody tr:focus-visible { outline: 2px solid var(--carolina); outline-offset: -2px; }
+
+/* Live GitHub line */
+.gh-meta { display: flex; align-items: center; gap: 0.45rem; margin: 0.7rem 0 0 !important; font: 500 0.85rem/1.4 var(--sans) !important; color: var(--ink-2); }
+.gh-meta svg { width: 0.8rem; height: 0.8rem; flex: none; color: #4CC38A; filter: drop-shadow(0 0 4px rgba(76, 195, 138, 0.8)); }
+.feature .gh-meta { color: var(--on-navy-2) !important; }
+
+/* Section dots */
+.dots {
+  position: fixed;
+  right: clamp(1rem, 2vw, 1.6rem);
+  top: 50%;
+  z-index: 70;
+  display: grid;
+  gap: 0.95rem;
+  transform: translate(14px, -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s, transform 0.5s cubic-bezier(.16, 1, .3, 1);
+}
+.past-hero .dots { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+.dots a {
+  position: relative;
+  display: block;
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--carolina);
+  background: var(--paper);
+  transition: transform 0.35s cubic-bezier(.34, 1.56, .64, 1), background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.dots a:hover { transform: scale(1.35); }
+.dots a.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 10px rgba(232, 162, 58, 0.8); }
+.dots a::after {
+  content: attr(data-label);
+  position: absolute;
+  right: calc(100% + 0.8rem);
+  top: 50%;
+  transform: translate(6px, -50%);
+  white-space: nowrap;
+  font: 600 0.82rem/1 var(--sans);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  padding: 0.45em 0.65em;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.25s;
+}
+.dots a:hover::after, .dots a:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+@media (max-width: 1100px) { .dots { display: none; } }
+
+@keyframes dIn { from { opacity: 0; transform: translateY(24px) scale(0.96); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes dOut { to { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes fadeOut { to { opacity: 0; } }
+
+/* Slope chart */
+.slope { margin-top: 1rem; }
+.sl-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font: 500 0.85rem/1.3 var(--sans); color: #C3D5E3; }
+.sl-legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.sl-legend i { width: 14px; height: 3px; border-radius: 2px; }
+.slope svg { display: block; max-width: 100%; height: auto; margin-top: 0.5rem; overflow: visible; }
+.sl-grid { stroke: rgba(160, 200, 230, 0.12); stroke-width: 1; }
+.sl-base { stroke: rgba(160, 200, 230, 0.3); stroke-width: 1; }
+.sl-ax { fill: var(--on-navy-2); font: 500 12px var(--sans); font-variant-numeric: tabular-nums; }
+.sl-c { text-anchor: middle; }
+.sl-line, .sl-dot, .sl-v, .sl-lab { pointer-events: none; }
+.sl-line { stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s cubic-bezier(.65, 0, .35, 1), opacity 0.25s; }
+.sl-s:nth-child(n) .sl-line { transition-delay: 0s; }
+.slope.drawn .sl-line { stroke-dashoffset: 0; }
+.sl-dot { stroke: #0C1E2E; stroke-width: 2; transition: opacity 0.25s, r 0.25s; }
+.sl-end { opacity: 0; transition: opacity 0.4s 1.2s, r 0.25s; }
+.slope.drawn .sl-end { opacity: 1; }
+.sl-hit { stroke: transparent; stroke-width: 18; cursor: pointer; }
+.sl-v { fill: #D9E7F1; font: 600 12px var(--sans); font-variant-numeric: tabular-nums; transition: opacity 0.25s; }
+.sl-lab { fill: #D9E7F1; font: 600 13px var(--sans); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.4s 1.2s; }
+.sl-n { fill: #F4F9FC; }
+.slope.drawn .sl-lab { opacity: 1; }
+.sl-s:focus { outline: none; }
+.sl-s:focus-visible .sl-line { stroke-width: 4; }
+.slope[data-hl] .sl-s .sl-line, .slope[data-hl] .sl-s .sl-dot, .slope[data-hl] .sl-s text { opacity: 0.22; }
+.slope[data-hl="0"] .sl-s[data-i="0"] *, .slope[data-hl="1"] .sl-s[data-i="1"] *, .slope[data-hl="2"] .sl-s[data-i="2"] * { opacity: 1; }
+.slope[data-hl] .sl-s .sl-hit { opacity: 1; }
+.sl-note { margin: 0.5rem 0 0 !important; font-size: 0.92rem; color: var(--on-navy-2) !important; }
+@media (prefers-reduced-motion: reduce) { .sl-line, .sl-end, .sl-lab { transition: none; } }
+
+/* Card sheen on reveal */
+.card { background-image: linear-gradient(110deg, transparent 38%, var(--sheen) 50%, transparent 62%); background-size: 260% 100%; background-repeat: no-repeat; background-position: 130% 0; }
+:root { --sheen: rgba(143, 208, 250, 0.22); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sheen: rgba(143, 208, 250, 0.08); } }
+:root[data-theme="dark"] { --sheen: rgba(143, 208, 250, 0.08); }
+@keyframes sheenIn { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+
+/* Live regions run their loops */
+.live { --play: running; }
+
+/* Keyframes */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes glint { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(400%); } }
+@keyframes ping { 0% { transform: scale(0.6); opacity: 0.75; } 100% { transform: scale(2.8); opacity: 0; } }
+@keyframes scanv { from { transform: translateY(-100%); } to { transform: translateY(260%); } }
+@keyframes frp { 0%, 100% { opacity: 0.1; } 35% { opacity: 0.85; } }
+@keyframes dash { to { stroke-dashoffset: -16; } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+@keyframes scan { from { transform: translateY(0); } to { transform: translateY(74px); } }
+@keyframes breathe { 0%, 100% { fill-opacity: 0.45; } 50% { fill-opacity: 0.95; } }
+@keyframes rip { 0% { transform: scale(0.3); opacity: 0.95; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes barsheen { 0%, 45% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes shimmer { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
+@keyframes chIn { from { opacity: 0; transform: translateY(0.5em) rotate(10deg) scale(0.9); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rise { from { opacity: 0; translate: 0 56px; scale: 0.96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes drawY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pop { from { opacity: 0; translate: 0 22px; scale: 0.7; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes slide { from { opacity: 0; translate: -46px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes simOut { to { scale: 1.14; opacity: 0.12; } }
+@keyframes textOut { to { translate: 0 -110px; opacity: 0; } }
+@keyframes hudOut { to { translate: 0 -50px; opacity: 0; } }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0 round 12px); } to { clip-path: inset(0 0 0 0 round 12px); } }
+
+/* Entrance on load */
+@media (prefers-reduced-motion: no-preference) {
+  .name .ch { display: inline-block; animation: chIn 1s cubic-bezier(.2, .9, .25, 1) both; animation-delay: calc(150ms + var(--i) * 60ms); }
+  .name .zh { animation: fadeUp 0.9s 0.75s both; }
+  .top { animation: fadeUp 0.8s 0.1s both; }
+  .lede { animation: fadeUp 0.9s 0.85s both; }
+  .lede-2 { animation: fadeUp 0.9s 0.95s both; }
+  .actions { animation: fadeUp 0.9s 1.05s both; }
+  .hud { animation: fadeUp 0.9s 1.2s both; }
+  .tools { animation: fadeUp 0.8s 0.2s both; }
+  .readout { animation: fadeUp 0.8s 0.35s both; }
+  .typer { animation: fadeUp 0.9s 0.8s both; }
+}
+
+/* Scroll-driven reveals */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .progress { animation: progress linear both; animation-timeline: scroll(root); }
+    .rv { animation: rise cubic-bezier(.16, 1, .3, 1) both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+    .card.rv { animation: rise cubic-bezier(.16, 1, .3, 1) both, sheenIn linear both; animation-timeline: view(), view(); animation-range: entry 0% entry 80%, entry 40% cover 45%; }
+    .sec::before { animation: draw cubic-bezier(.65, 0, .35, 1) both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+    .fill { animation: draw cubic-bezier(.16, 1, .3, 1) both; animation-timeline: view(); animation-range: entry 30% cover 50%; }
+    .viz { animation: wipe cubic-bezier(.65, 0, .35, 1) both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+    .chips li { animation: pop cubic-bezier(.34, 1.56, .64, 1) both; animation-timeline: view(); animation-range: entry calc(var(--i, 0) * 3%) entry calc(70% + var(--i, 0) * 3%); }
+    .timeline li { animation: slide cubic-bezier(.16, 1, .3, 1) both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .timeline::after { animation: drawY cubic-bezier(.65, 0, .35, 1) both; animation-timeline: view(); animation-range: cover 15% cover 60%; }
+    .hero { view-timeline: --hero block; }
+    .vp { animation: simOut linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
+    .hero-text { animation: textOut linear both; animation-timeline: --hero; animation-range: exit 0% exit 80%; }
+    .stage { animation: hudOut linear both; animation-timeline: --hero; animation-range: exit 0% exit 60%; }
+    .sec::after { animation: ghost linear both; animation-timeline: --sec; }
+    .totop { animation: totopIn linear both; animation-timeline: scroll(root); animation-range: 300px 700px; }
+    .tt-fg { animation: ring linear both; animation-timeline: scroll(root); }
+  }
+}
+
+@media (max-width: 860px) {
+  .readout { display: none; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1.5rem; }
+  .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .stage { order: -1; height: min(72svh, 640px); min-height: 460px; justify-content: center; padding-bottom: 0.75rem; }
+  .hud { justify-items: center; }
+  .hero-text { max-width: none; padding-top: 0.5rem; }
+  .sec { grid-template-columns: minmax(0, 1fr); }
+  .sec > h2 { position: static; }
+  .skillrow { grid-template-columns: minmax(0, 1fr); }
+  .skillrow h3 { line-height: 1.4; }
+}
+@media (max-width: 760px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .viz { max-width: 26rem; }
+  .gauge { justify-self: start; width: 10.5rem; }
+  .gauge-val b { font-size: 2rem; }
+}
+@media (max-width: 600px) {
+  .top { gap: 0.25rem 1.1rem; font-size: 0.9rem; max-width: calc(100% - 10.5rem); }
+  .kbar-btn span, .kbar-btn kbd { display: none; }
+  .kbar-btn { width: 2.3rem; padding: 0 !important; justify-content: center; }
+  .boot-log { font-size: 0.7rem; }
+  #skill-graph { height: 480px; }
+  .kbar-foot { display: none; }
+  .hud-title { display: none; }
+  .hud-bars { gap: 0.5rem; }
+  .grp i { width: 4px; }
+  .loss thead { display: none; }
+  .loss, .loss tbody, .loss tr, .loss td { display: block; width: 100%; }
+  .loss tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; padding: 0.85rem 0; border-bottom: 1px solid rgba(160, 200, 230, 0.12); }
+  .loss tr:last-child { border-bottom: 0; }
+  .loss td { padding: 0; border: 0; }
+  .loss .barcell { width: 100%; }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .facts dd + dt { margin-top: 0.7rem; }
+  .facts dt + dd { margin-top: 0.2rem; }
+  .timeline li { grid-template-columns: 2.3rem 2.8rem minmax(0, 1fr); gap: 0.7rem; }
+  .lvl { display: block; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#research">Skip to content</a>
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-inner">
+    <div class="boot-log"></div>
+    <div class="boot-bar"><i></i></div>
+    <p class="boot-skip">Click or press any key to skip</p>
+  </div>
+</div>
+<div class="progress" aria-hidden="true"></div>
+<div class="spot" aria-hidden="true"></div>
+<canvas id="trail" aria-hidden="true"></canvas>
+
+<header class="hero" id="top">
+  <div class="vp" aria-hidden="true">
+    <canvas id="sim3d"></canvas>
+    <canvas id="sim"></canvas>
+  </div>
+
+  <nav class="top" aria-label="Sections">
+    <a href="#research">Research</a>
+    <a href="#projects">Projects</a>
+    <a href="#education">Education</a>
+    <a href="#skills">Skills</a>
+    <a href="#honors">Honors</a>
+  </nav>
+
+  <div class="tools">
+    <button class="kbar-btn" type="button" aria-label="Open command menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Menu</span><kbd>Ctrl K</kbd></button>
+    <button class="sound-btn" type="button" aria-label="Turn sound on" aria-pressed="false"></button>
+    <button class="theme-btn" type="button" aria-label="Switch color theme"></button>
+  </div>
+  <div class="readout" aria-hidden="true">
+    <span>yaw <b id="ro-yaw">-36.0°</b></span>
+    <span>pitch <b id="ro-pitch">17.0°</b></span>
+    <span>grasp <b id="ro-grasp">0%</b></span>
+    <span>chunk <b>6 × 90 ms</b></span>
+    <span>Chapel Hill <b id="ro-clock">--:--</b></span>
+  </div>
+
+  <div class="hero-text">
+    <h1 class="name" aria-label="Bingxi Li, 李秉羲">
+      <span class="first" aria-hidden="true"><span class="ch" style="--i:0">B</span><span class="ch" style="--i:1">i</span><span class="ch" style="--i:2">n</span><span class="ch" style="--i:3">g</span><span class="ch" style="--i:4">x</span><span class="ch" style="--i:5">i</span></span>
+      <span class="last" aria-hidden="true"><span class="ch" style="--i:6">L</span><span class="ch" style="--i:7">i</span></span>
+      <span class="zh" lang="zh-CN" aria-hidden="true">李秉羲</span>
+    </h1>
+    <p class="typer"><span class="sr">Interested in embodied AI, robot learning, vision-language-action models, and reinforcement learning.</span><span aria-hidden="true">Interested in <span class="tw" data-words="embodied AI|robot learning|vision-language-action models|reinforcement learning">embodied AI</span><span class="caret"></span></span></p>
+    <p class="lede">Undergraduate researcher at UNC Chapel Hill. I work on robot learning for dexterous hands: simulation, teleoperation, reinforcement learning, and vision-language-action models.</p>
+    <p class="lede-2">Research assistant in <a href="https://dingmyu.github.io/">Prof. Mingyu Ding</a>'s <a href="https://ideal.cs.unc.edu/">IDEAL Lab</a>. Data science major, second major in computer science.</p>
+    <div class="actions">
+      <a class="btn primary" href="Bingxi_Li_CV.pdf">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 8.5h4M6 11h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        CV (PDF)
+      </a>
+      <a class="btn" href="mailto:bingxi@unc.edu">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m2 4.5 6 4.5 6-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        bingxi@unc.edu
+      </a>
+      <a class="btn" href="https://github.com/Abbott400097">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .2a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.4.7 0-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.4 7.4 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.3.5.8.5 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="hud">
+      <p class="hud-title">Joint targets for the 20 actuated joints of a Shadow Hand</p>
+      <div class="hud-bars" aria-hidden="true">
+        <div class="grp"><span><i></i><i></i></span><em>WR</em></div>
+        <div class="grp"><span><i></i><i></i><i></i></span><em>FF</em></div>
+        <div class="grp"><span><i></i><i></i><i></i></span><em>MF</em></div>
+        <div class="grp"><span><i></i><i></i><i></i></span><em>RF</em></div>
+        <div class="grp"><span><i></i><i></i><i></i><i></i></span><em>LF</em></div>
+        <div class="grp"><span><i></i><i></i><i></i><i></i><i></i></span><em>TH</em></div>
+      </div>
+      <p class="hud-note" title="Arrow keys orbit the camera when a button here has focus"><button type="button" id="turn">Turn the block</button> <button type="button" id="teleop" aria-pressed="false" title="Move the mouse over the hand to control it">Teleop</button> or drag to orbit</p>
+    </div>
+  </div>
+  <div class="horizon" aria-hidden="true"></div>
+</header>
+
+<nav class="dots" aria-label="Section progress">
+  <a href="#research" data-label="Research" aria-label="Research"></a>
+  <a href="#projects" data-label="Projects" aria-label="Projects"></a>
+  <a href="#education" data-label="Education" aria-label="Education"></a>
+  <a href="#skills" data-label="Skills" aria-label="Skills"></a>
+  <a href="#honors" data-label="Honors" aria-label="Honors"></a>
+</nav>
+
+<main>
+<div class="wrap">
+
+  <section class="stats rv" aria-label="Highlights">
+    <div class="stat"><b class="odo" data-value="20">20</b><p>actuators in the action space of the π0 Shadow Hand policy</p></div>
+    <div class="stat"><b class="odo" data-value="10">10</b><span class="plus">+</span><p>dexterous tasks recorded through Apple Vision Pro teleoperation</p></div>
+    <div class="stat"><b class="odo" data-value="580">580</b><span class="plus">+</span><p>campus events from five live sources, refreshed hourly in SignalMap</p></div>
+    <div class="stat"><b class="odo" data-value="1,236">1,236</b><p>OpenStreetMap building footprints drawn on that map</p></div>
+  </section>
+
+  <section class="sec" id="research" data-ghost="Research" aria-labelledby="h-research" tabindex="-1">
+    <h2 id="h-research" data-decode>Research</h2>
+    <div class="sec-body">
+      <article class="entry card split rv">
+        <div class="split-text">
+          <div class="entry-head">
+            <h3>Undergraduate research assistant, IDEAL Lab</h3>
+            <span class="when">Spring 2026</span>
+          </div>
+          <p class="where">Intelligent Dexterous Embodied AI Lab, advised by <a href="https://dingmyu.github.io/">Prof. Mingyu Ding</a>, UNC Chapel Hill</p>
+          <ul class="joints">
+            <li style="--i:0">Built multi-view camera observation pipelines for dexterous manipulation in Isaac Lab / DexBench, feeding visual inputs into reinforcement-learning environments.</li>
+            <li style="--i:1">Debugged Shadow Hand simulation environments and tuned joint stiffness, damping, and effort limits so dexterous-manipulation experiments in Isaac Lab ran stably.</li>
+            <li style="--i:2">Collected Apple Vision Pro teleoperation demonstrations for more than 10 dexterous-manipulation tasks with collaborators.</li>
+          </ul>
+        </div>
+        <div class="viz" data-viz="rig" aria-hidden="true"></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec" id="projects" data-ghost="Projects" aria-labelledby="h-projects">
+    <h2 id="h-projects" data-decode>Projects</h2>
+    <div class="sec-body">
+
+      <article class="entry feature rv" id="card-pi0">
+        <div class="feature-glow" aria-hidden="true"></div>
+        <div class="feature-inner">
+          <canvas class="flow" aria-hidden="true"></canvas>
+          <div class="entry-head">
+            <h3>Adapting π0 to a Shadow Hand</h3>
+            <span class="when">2026</span>
+          </div>
+          <p class="where">Independent research project</p>
+          <p>Can a general vision-language-action model become a useful policy for a 20-actuator robot hand on a single GPU? I fine-tuned Physical Intelligence's π0 with LoRA and built everything around it: simulated demonstrations, LeRobot conversion, normalization, training, and behavioral evaluation in MuJoCo, plus an experimental Isaac Lab integration.</p>
+          <p>The pipeline runs end to end. The full block-rotation task is still open, and the repository documents why, negative results included.</p>
+
+          <figure class="fig">
+            <figcaption>
+              <p class="fig-title">Training loss did not predict behavior</p>
+              <p class="fig-sub">Final training loss of π0 by demonstration source, and how the policy behaved at inference. Hover or focus a row to see why each source was tried.</p>
+            </figcaption>
+            <table class="loss">
+              <thead>
+                <tr><th scope="col">Demonstrations</th><th scope="col">Final training loss</th><th scope="col">Policy at inference</th></tr>
+              </thead>
+              <tbody>
+                <tr class="good" data-why="Produce narrower, structured commands" data-out="Strongest recorded evidence of learning; the checkpoint was later lost">
+                  <td class="src"><b>Reactive controller</b><small>100 episodes</small></td>
+                  <td class="barcell"><div class="meter"><div class="track"><div class="fill" style="--w: 11.1%"></div></div><span class="val" data-count="0.088">0.088</span></div></td>
+                  <td class="out"><span class="tag"><span class="dot"></span>Goal progress in 73% of episodes</span></td>
+                </tr>
+                <tr data-why="Search around a reactive prior" data-out="Low training loss, yet near-random inference">
+                  <td class="src"><b>Guided MPC</b><small>50 episodes</small></td>
+                  <td class="barcell"><div class="meter"><div class="track"><div class="fill" style="--w: 24.1%"></div></div><span class="val" data-count="0.190">0.190</span></div></td>
+                  <td class="out"><span class="tag"><span class="dot"></span>Close to a random policy</span></td>
+                </tr>
+                <tr data-why="Improve temporal coherence" data-out="Smoother commands, but no convincing learned-policy improvement">
+                  <td class="src"><b>Smoothed MPC</b><small>252 episodes</small></td>
+                  <td class="barcell"><div class="meter"><div class="track"><div class="fill" style="--w: 96.2%"></div></div><span class="val" data-count="0.760">0.760</span></div></td>
+                  <td class="out"><span class="tag"><span class="dot"></span>Close to a random policy</span></td>
+                </tr>
+                <tr data-why="Generate goal-directed demonstrations" data-out="Good controller progress, but the learned policies were near-random">
+                  <td class="src"><b>Random-shooting MPC</b><small>500 episodes</small></td>
+                  <td class="barcell"><div class="meter"><div class="track"><div class="fill" style="--w: 100%"></div></div><span class="val" data-count="0.790">0.790</span></div></td>
+                  <td class="out"><span class="tag"><span class="dot"></span>Close to a random policy</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="fig-note">Guided MPC reached a low loss and still behaved almost randomly. Only the narrower, structured reactive data produced a policy that made progress; that checkpoint was later lost and has not been reproduced yet.</p>
+          </figure>
+
+          <figure class="fig">
+            <figcaption>
+              <p class="fig-title">Action-space ablation</p>
+              <p class="fig-sub">Same data and recipe, exposing 7, 14, or all 20 action dimensions. Predicted action chunks kept temporal variation in every case, so dimensionality alone did not explain the failure.</p>
+            </figcaption>
+            <div class="slope" id="slope"></div>
+            <table class="ablate" aria-label="Ablation values">
+              <thead>
+                <tr><th scope="col">Action dims</th><th scope="col">Loss, step 0</th><th scope="col">Loss, step 400</th><th scope="col">Temporal std</th></tr>
+              </thead>
+              <tbody>
+                <tr><td data-count="7">7</td><td data-count="0.981">0.981</td><td data-count="0.313">0.313</td><td data-count="0.143">0.143</td></tr>
+                <tr><td data-count="14">14</td><td data-count="2.481">2.481</td><td data-count="0.615">0.615</td><td data-count="0.115">0.115</td></tr>
+                <tr><td data-count="20">20</td><td data-count="4.025">4.025</td><td data-count="0.877">0.877</td><td data-count="0.078">0.078</td></tr>
+              </tbody>
+            </table>
+          </figure>
+
+          <p class="stack">Python, PyTorch, OpenPI (π0), LoRA, MuJoCo, Isaac Lab, LeRobot</p>
+          <div class="links">
+            <a href="https://github.com/Abbott400097/openpi-dexterous-public">Code and research log</a>
+            <a href="https://github.com/Abbott400097/openpi-dexterous-public/blob/main/REPORT.pdf">Report (PDF)</a>
+            <button type="button" class="more-btn" data-open="d-pi0">All strategies and lessons</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="entry card split rv" id="card-fm">
+        <div class="split-text">
+          <div class="entry-head">
+            <h3>Foundation models from first principles</h3>
+            <span class="when">2026</span>
+          </div>
+          <p>Wrote a scalar autograd engine and a compact GPT-style training stack, then fine-tuned Qwen2.5-1.5B with LoRA, to understand backpropagation, attention, transformer training, and parameter-efficient fine-tuning from the ground up.</p>
+          <p class="stack">Python, PyTorch, Transformers, LoRA / PEFT, Qwen2.5</p>
+          <div class="links">
+            <a href="https://github.com/Abbott400097/micrograd">micrograd</a>
+            <a href="https://github.com/Abbott400097/lora_qwen">lora_qwen</a>
+          </div>
+        </div>
+        <div class="viz" data-viz="graph" aria-hidden="true"></div>
+      </article>
+
+      <article class="entry card split rv" id="card-signal">
+        <div class="split-text">
+          <div class="entry-head">
+            <h3>SignalMap, a live map of UNC campus events</h3>
+            <span class="when">2026</span>
+          </div>
+          <p>Pulls 580+ events from five live sources every hour, matches 74% of them to 86 campus buildings, and draws them over 1,236 OpenStreetMap building footprints colored by urgency, with fuzzy building search.</p>
+          <p class="stack">Next.js, React, TypeScript, Prisma, SQLite, Leaflet</p>
+          <div class="links">
+            <a href="https://github.com/Abbott400097/Signal-Map">Code</a>
+            <button type="button" class="more-btn" data-open="d-signal">Features and data</button>
+          </div>
+        </div>
+        <div class="viz" data-viz="map" aria-hidden="true"></div>
+      </article>
+
+    </div>
+  </section>
+</div>
+
+<div class="marquee" aria-hidden="true">
+  <div class="band a"><div class="track-m">
+    <span>Isaac Lab</span><i></i><span>MuJoCo</span><i></i><span>Shadow Hand</span><i></i><span>OpenPI</span><i></i><span>LeRobot</span><i></i><span>PyTorch</span><i></i><span>LoRA</span><i></i><span>Isaac Sim</span><i></i>
+    <span>Isaac Lab</span><i></i><span>MuJoCo</span><i></i><span>Shadow Hand</span><i></i><span>OpenPI</span><i></i><span>LeRobot</span><i></i><span>PyTorch</span><i></i><span>LoRA</span><i></i><span>Isaac Sim</span><i></i>
+  </div></div>
+  <div class="band b"><div class="track-m">
+    <span>Reinforcement learning</span><i></i><span>Teleoperation</span><i></i><span>Behavior cloning</span><i></i><span>VLA models</span><i></i><span>PPO</span><i></i><span>Multimodal learning</span><i></i>
+    <span>Reinforcement learning</span><i></i><span>Teleoperation</span><i></i><span>Behavior cloning</span><i></i><span>VLA models</span><i></i><span>PPO</span><i></i><span>Multimodal learning</span><i></i>
+  </div></div>
+</div>
+
+<div class="wrap">
+  <section class="sec" id="education" data-ghost="Education" aria-labelledby="h-education">
+    <h2 id="h-education" data-decode>Education</h2>
+    <div class="sec-body">
+      <article class="entry card split rv">
+        <div class="split-text">
+          <div class="entry-head">
+            <h3>University of North Carolina at Chapel Hill</h3>
+            <span class="when">Expected May 2029</span>
+          </div>
+          <dl class="facts">
+            <dt>Degree</dt><dd>B.S. in Data Science, second major in Computer Science</dd>
+            <dt>Coursework</dt>
+            <dd>
+              <ul class="chips">
+                <li style="--i:0">Data structures and algorithms</li>
+                <li style="--i:1">Linear algebra</li>
+                <li style="--i:2">Probability and statistics</li>
+              </ul>
+            </dd>
+          </dl>
+        </div>
+        <div class="gauge" style="--p: 98.2">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="gpaGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#4B9CD3"/>
+                <stop offset="0.7" stop-color="#8FD0FA"/>
+                <stop offset="1" stop-color="#E8A23A"/>
+              </linearGradient>
+            </defs>
+            <circle class="ticks" cx="60" cy="60" r="58" pathLength="120"/>
+            <circle class="bg" cx="60" cy="60" r="48"/>
+            <circle class="arc" cx="60" cy="60" r="48" pathLength="100"/>
+          </svg>
+          <div class="gauge-val"><b data-count="3.928">3.928</b><span>GPA out of 4.000</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec" id="skills" data-ghost="Skills" aria-labelledby="h-skills">
+    <h2 id="h-skills" data-decode>Skills</h2>
+    <div class="sec-body skillset">
+      <div class="skillrow">
+        <h3>Robotics and simulation</h3>
+        <ul class="chips">
+          <li style="--i:0">Isaac Lab</li><li style="--i:1">Isaac Sim</li><li style="--i:2">MuJoCo</li><li style="--i:3">Shadow Hand</li><li style="--i:4">Teleoperation</li><li style="--i:5">Reinforcement learning</li><li style="--i:6">Behavior cloning</li>
+        </ul>
+      </div>
+      <div class="skillrow">
+        <h3>Robot learning</h3>
+        <ul class="chips">
+          <li style="--i:0">PyTorch</li><li style="--i:1">LoRA</li><li style="--i:2">VLA / OpenPI</li><li style="--i:3">PPO</li><li style="--i:4">Behavior cloning</li><li style="--i:5">Multimodal learning</li>
+        </ul>
+      </div>
+      <div class="skillrow">
+        <h3>Programming</h3>
+        <ul class="chips">
+          <li style="--i:0">Python</li><li style="--i:1">C</li><li style="--i:2">Java</li><li style="--i:3">Linux</li><li style="--i:4">Git</li><li style="--i:5">Docker</li>
+        </ul>
+      </div>
+      <div class="skillrow">
+        <h3>Languages</h3>
+        <ul class="chips">
+          <li style="--i:0">Mandarin Chinese (native)</li><li style="--i:1">English (fluent)</li>
+        </ul>
+      </div>
+      <figure class="graph-card rv">
+        <canvas id="skill-graph" aria-hidden="true"></canvas>
+        <figcaption>Drag a node. Lines join related tools.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec" id="honors" data-ghost="Honors" aria-labelledby="h-honors">
+    <h2 id="h-honors" data-decode>Honors</h2>
+    <div class="sec-body">
+      <ol class="timeline">
+        <li style="--i:0"><span class="medal gold" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 6l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L16 20.7 10.1 24l1.3-6.6-4.9-4.5 6.6-.8z"/></svg></span><time>2024</time><span class="what">UK Chemistry Olympiad (UKChO) <b class="lvl gold">Global Gold</b></span></li>
+        <li style="--i:1"><span class="medal blue" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 6l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L16 20.7 10.1 24l1.3-6.6-4.9-4.5 6.6-.8z"/></svg></span><time>2024</time><span class="what">AIME <b class="lvl">Score 8</b></span></li>
+        <li style="--i:2"><span class="medal silver" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 6l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L16 20.7 10.1 24l1.3-6.6-4.9-4.5 6.6-.8z"/></svg></span><time>2023</time><span class="what">AIME qualifier, AMC 12B <b class="lvl">Certificate of Distinction</b></span></li>
+        <li style="--i:3"><span class="medal silver" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 6l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L16 20.7 10.1 24l1.3-6.6-4.9-4.5 6.6-.8z"/></svg></span><time>2023</time><span class="what">Hypatia Contest <b class="lvl">Distinction</b></span></li>
+        <li style="--i:4"><span class="medal gold" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 6l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L16 20.7 10.1 24l1.3-6.6-4.9-4.5 6.6-.8z"/></svg></span><time>2023</time><span class="what">Physics Bowl <b class="lvl gold">National Gold</b></span></li>
+        <li style="--i:5"><span class="medal gold" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 6l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L16 20.7 10.1 24l1.3-6.6-4.9-4.5 6.6-.8z"/></svg></span><time>2023</time><span class="what">British Physics Olympiad (BPhO) Round 1 <b class="lvl gold">Global Gold</b></span></li>
+      </ol>
+    </div>
+  </section>
+</div>
+</main>
+
+<dialog class="detail" id="d-pi0" aria-labelledby="d-pi0-t">
+  <div class="detail-inner">
+    <button class="detail-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <h2 id="d-pi0-t">Adapting π0 to a Shadow Hand</h2>
+    <p class="detail-sub">Independent research project, 2026</p>
+    <p>The goal was to see whether Physical Intelligence's π0 vision-language-action model could become a useful Shadow Hand policy under simulation and single-GPU limits. Most of the work went into producing demonstrations the model could actually learn from.</p>
+    <h3>Demonstration strategies I tried</h3>
+    <table class="strat">
+      <thead><tr><th scope="col">Strategy</th><th scope="col">Why I tried it</th><th scope="col">What happened</th></tr></thead>
+      <tbody>
+        <tr><td>Random actions</td><td>Validate the complete data and training path</td><td>Useful as a smoke test, not as task-learning data</td></tr>
+        <tr class="best"><td>Reactive / keyframe controller</td><td>Produce narrower, structured commands</td><td>Strongest recorded evidence of learning; the checkpoint was later lost</td></tr>
+        <tr><td>Random-shooting MPC</td><td>Generate goal-directed demonstrations</td><td>Good controller progress, but the learned policies were near-random</td></tr>
+        <tr><td>Smoothed MPC</td><td>Improve temporal coherence</td><td>Smoother commands, no convincing learned-policy improvement</td></tr>
+        <tr><td>Guided MPC</td><td>Search around a reactive prior</td><td>Low training loss, yet near-random inference</td></tr>
+        <tr><td>PPO in Isaac Lab</td><td>Learn demonstrations from reward</td><td>The attempted policy did little; the collector produced one-frame episodes</td></tr>
+      </tbody>
+    </table>
+    <h3>What worked</h3>
+    <ul>
+      <li>The MuJoCo pipeline runs from collection through LeRobot conversion, normalization, LoRA training, policy loading, and evaluation.</li>
+      <li>The Shadow Hand transforms support the full 20-actuator action vector and controlled 7, 14, and 20-dimensional slices.</li>
+      <li>The reactive-controller run gave the strongest signal: 73% of evaluation episodes showed positive goal progress, with median progress of +0.091.</li>
+    </ul>
+    <h3>What I learned</h3>
+    <ul>
+      <li>Behavioral evaluation is essential. Lower flow-matching loss did not consistently mean a better policy.</li>
+      <li>Broad, rapidly changing action distributions likely hurt fitting, while narrower reactive data gave the strongest signal.</li>
+      <li>Leaving the desired goal out of the policy state can look like model failure when the real problem is observation design.</li>
+      <li>Simulation collection bugs can silently invalidate a whole training route. The PPO collector at first saved only one frame per episode.</li>
+      <li>On a 24 GB RTX 5090, the practical recipe was LoRA, batch size 4, no EMA, and fewer steps than the upstream reference.</li>
+    </ul>
+    <h3>Next</h3>
+    <p>Rebuild the reactive dataset and checkpoint, add gradient accumulation for a larger effective batch, train longer, archive exact evaluation artifacts, try an easier rotation variant, and only then revisit a higher-DOF extension.</p>
+    <div class="links">
+      <a href="https://github.com/Abbott400097/openpi-dexterous-public">Code and research log</a>
+      <a href="https://github.com/Abbott400097/openpi-dexterous-public/blob/main/REPORT.pdf">Report (PDF)</a>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="detail" id="d-signal" aria-labelledby="d-signal-t">
+  <div class="detail-inner">
+    <button class="detail-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <h2 id="d-signal-t">SignalMap</h2>
+    <p class="detail-sub">A real-time map of what is happening across UNC Chapel Hill, 2026</p>
+    <p>SignalMap pulls 580+ events from five live sources, including Heel Life, the UNC Calendar, the Libraries, and Athletics, and matches 74% of them to 86 campus buildings.</p>
+    <h3>What it does</h3>
+    <ul>
+      <li>Draws 1,236 building footprints from OpenStreetMap, with fly-to zoom and a 3D lift on the selected building.</li>
+      <li>Colors buildings by event urgency, from gray through green, amber, and orange to red.</li>
+      <li>Highlights Campus Life Experience (CLE) credit events, so students can find events that count toward graduation requirements.</li>
+      <li>Fuzzy search across building names and aliases.</li>
+      <li>Re-ingests the data every hour in the background.</li>
+      <li>A bottom panel lists happening-now and upcoming events for a building, with countdown timers.</li>
+    </ul>
+    <h3>Built with</h3>
+    <p>Next.js, React, TypeScript, Prisma, SQLite, and Leaflet.</p>
+    <div class="links"><a href="https://github.com/Abbott400097/Signal-Map">Code</a></div>
+  </div>
+</dialog>
+
+<footer class="foot">
+  <div class="wrap">
+    <a class="mega" href="mailto:bingxi@unc.edu">bingxi@unc.edu</a>
+    <div class="foot-links">
+      <button type="button" class="copy-btn" aria-live="polite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="cp-a" x="8.5" y="8.5" width="11" height="11" rx="2"/><path class="cp-b" d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/><path class="cp-ok" d="m5 12.5 4.5 4.5L19 7.5" pathLength="1"/></svg>
+        <span>Copy email</span>
+      </button>
+      <a href="Bingxi_Li_CV.pdf">CV (PDF)</a>
+      <a href="https://github.com/Abbott400097">GitHub</a>
+      <a href="#top">Back to top</a>
+    </div>
+    <div class="foot-meta">
+      <span>Bingxi Li, Chapel Hill, NC</span>
+      <span>Updated October 2026</span>
+    </div>
+  </div>
+  <a class="totop" href="#top" aria-label="Back to top">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="tt-bg" cx="24" cy="24" r="21"/><circle class="tt-fg" cx="24" cy="24" r="21" pathLength="100"/><path d="M24 30V18m-5.5 5.5L24 18l5.5 5.5"/></svg>
+  </a>
+</footer>
+
+<script src="sim.js"></script>
+<script src="hero3d.js"></script>
+<script src="fx.js"></script>
+<script src="extras.js"></script>
+<script src="more.js"></script>
+</body>
+</html>
