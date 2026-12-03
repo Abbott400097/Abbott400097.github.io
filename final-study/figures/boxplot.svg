@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="760" viewBox="0 0 700 760" font-family="'DejaVu Sans', sans-serif">
+<rect width="700" height="760" fill="#ffffff"/>
+<path d="M 78 710 V 50" stroke="#7a726b" stroke-width="1.5" fill="none"/>
+<path d="M 70 710 H 78" stroke="#7a726b" stroke-width="1.5"/>
+<text x="64" y="717" font-size="20" text-anchor="end" fill="#7a726b">0</text>
+<path d="M 70 600 H 78" stroke="#7a726b" stroke-width="1.5"/>
+<text x="64" y="607" font-size="20" text-anchor="end" fill="#7a726b">10</text>
+<path d="M 70 490 H 78" stroke="#7a726b" stroke-width="1.5"/>
+<text x="64" y="497" font-size="20" text-anchor="end" fill="#7a726b">20</text>
+<path d="M 70 380 H 78" stroke="#7a726b" stroke-width="1.5"/>
+<text x="64" y="387" font-size="20" text-anchor="end" fill="#7a726b">30</text>
+<path d="M 70 270 H 78" stroke="#7a726b" stroke-width="1.5"/>
+<text x="64" y="277" font-size="20" text-anchor="end" fill="#7a726b">40</text>
+<path d="M 70 160 H 78" stroke="#7a726b" stroke-width="1.5"/>
+<text x="64" y="167" font-size="20" text-anchor="end" fill="#7a726b">50</text>
+<path d="M 70 50 H 78" stroke="#7a726b" stroke-width="1.5"/>
+<text x="64" y="57" font-size="20" text-anchor="end" fill="#7a726b">60</text>
+<path d="M 128 677 H 560" stroke="#f16924" stroke-width="1.5" stroke-dasharray="6 5" fill="none"/>
+<path d="M 128 149 H 560" stroke="#f16924" stroke-width="1.5" stroke-dasharray="6 5" fill="none"/>
+<text x="128" y="139" font-size="17" fill="#bb511c">Q3 + 1.5 × IQR = 51</text>
+<text x="128" y="701" font-size="17" fill="#bb511c">Q1 − 1.5 × IQR = 3</text>
+<path d="M 166 578 H 214" stroke="#c8beb4" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+<path d="M 166 479 H 214" stroke="#c8beb4" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+<path d="M 166 413 H 214" stroke="#c8beb4" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+<path d="M 166 347 H 214" stroke="#c8beb4" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+<path d="M 166 259 H 214" stroke="#c8beb4" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+<path d="M 166 72 H 214" stroke="#c8beb4" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+<circle cx="150" cy="578" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="545" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="523" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="512" r="6" fill="#2f2a26"/>
+<circle cx="143" cy="479" r="6" fill="#2f2a26"/>
+<circle cx="157" cy="479" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="468" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="446" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="435" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="424" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="402" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="391" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="380" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="369" r="6" fill="#2f2a26"/>
+<circle cx="143" cy="347" r="6" fill="#2f2a26"/>
+<circle cx="157" cy="347" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="325" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="292" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="259" r="6" fill="#2f2a26"/>
+<circle cx="150" cy="72" r="6" fill="#2f2a26"/>
+<path d="M 275 347 V 259 M 275 479 V 578" stroke="#2f2a26" stroke-width="2.5" fill="none"/>
+<path d="M 249 578 H 301" stroke="#2f2a26" stroke-width="2.5"/>
+<path d="M 249 259 H 301" stroke="#2f2a26" stroke-width="2.5"/>
+<rect x="220" y="347" width="110" height="132" fill="#fdf1e8" stroke="#2f2a26" stroke-width="2.5"/>
+<path d="M 220 413 H 330" stroke="#f16924" stroke-width="4"/>
+<circle cx="275" cy="72" r="9.5" fill="#f16924" stroke="#2f2a26" stroke-width="1.5"/>
+<text x="352" y="354" font-size="20" fill="#2f2a26">Q3</text>
+<text x="352" y="420" font-size="20" font-weight="700" fill="#bb511c">Median</text>
+<text x="352" y="486" font-size="20" fill="#2f2a26">Q1</text>
+<text x="352" y="79" font-size="20" fill="#bb511c">Outlier (58)</text>
+<text x="352" y="255" font-size="18" fill="#7a726b">Largest value inside</text>
+<text x="352" y="277" font-size="18" fill="#7a726b">the fences (41)</text>
+<text x="352" y="574" font-size="18" fill="#7a726b">Smallest value inside</text>
+<text x="352" y="596" font-size="18" fill="#7a726b">the fences (12)</text>
+<path d="M 552 479 H 560 V 347 H 552" stroke="#2f2a26" stroke-width="2" fill="none"/>
+<text x="572" y="420" font-size="20" fill="#2f2a26">IQR</text>
+<path d="M 552 347 H 560 V 149 H 552" stroke="#2f2a26" stroke-width="2" fill="none"/>
+<text x="572" y="255" font-size="20" fill="#2f2a26">1.5 × IQR</text>
+<path d="M 552 677 H 560 V 479 H 552" stroke="#2f2a26" stroke-width="2" fill="none"/>
+<text x="572" y="585" font-size="20" fill="#2f2a26">1.5 × IQR</text>
+</svg>

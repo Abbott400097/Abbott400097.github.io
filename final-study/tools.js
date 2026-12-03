@@ -169,6 +169,12 @@ window.StatTools = (() => {
   }
 
   const field = id => document.getElementById(id);
+  function mathOutput(id, value) {
+    const node = field(id);
+    if (!node) return;
+    node.innerHTML = window.StudyMath.text(value, false);
+    window.StudyMath.typeset(node);
+  }
   function value(id, format = x => String(x)) {
     const x = Number(field(id).value);
     field(`${id}-value`).value = format(x);
@@ -185,7 +191,7 @@ window.StatTools = (() => {
     larger?.curve(selected, null, { fill: '#7755d545' });
     larger?.curve(selected, purple);
     larger?.curve(base, teal, { dash: [6, 5] });
-    field('sampling-result').value = `E[X̄] = 50　｜　理论标准误 SD(X̄) = ${se.toFixed(2)}　｜　n = 4 时 SD(X̄) = ${(sd / 2).toFixed(2)}　｜　大约 95% 的 X̄ 落在 [${(50 - 1.96 * se).toFixed(2)}, ${(50 + 1.96 * se).toFixed(2)}] 内。`;
+    mathOutput('sampling-result', String.raw`\(\mathbb E[\overline X]=50\)　｜　\(\operatorname{SD}(\overline X)=${se.toFixed(2)}\)　｜　\(n=4\) 时为 \(${(sd / 2).toFixed(2)}\)。大约 \(95\%\) 的样本均值落在 \([${(50 - 1.96 * se).toFixed(2)},\,${(50 + 1.96 * se).toFixed(2)}]\) 内。`);
   }
 
   function regression() {
@@ -202,7 +208,8 @@ window.StatTools = (() => {
     const chart = plot(field('regression-chart'), 0, 9, -5, 25, { xTicks: [1, 2, 3, 4, 5, 6, 7, 8], yTicks: [0, 5, 10, 15, 20], xLabel: '解释变量 x', yLabel: 'y' });
     chart?.line(1, fitted(1), 8, fitted(8), purple, 2.5);
     for (const p of points) { chart?.line(p.x, fitted(p.x), p.x, p.y, '#9d79c8', 1.4, [4, 3]); chart?.dot(p.x, p.y, teal); }
-    field('regression-result').value = `截距 = ${a.toFixed(2)}　｜　拟合斜率 = ${b.toFixed(2)}　｜　残差平方和 SSR = ${residualSS.toFixed(2)}　｜　R² ${totalSS > 0 ? '= ' + (1 - residualSS / totalSS).toFixed(3) : '未定义（y 无变异）'}`;
+    const fit = totalSS > 0 ? String.raw`\(R^2=${(1 - residualSS / totalSS).toFixed(3)}\)` : String.raw`\(R^2\) 未定义（因变量无变异）`;
+    mathOutput('regression-result', String.raw`\(\hat\beta_0=${a.toFixed(2)}\)　｜　\(\hat\beta_1=${b.toFixed(2)}\)　｜　\(\mathrm{SSR}=${residualSS.toFixed(2)}\)　｜　${fit}`);
   }
 
   function testing() {
@@ -222,7 +229,7 @@ window.StatTools = (() => {
     if (tail !== 'left') chart?.line(bound, 0, bound, .39, teal, 1.3, [4, 4]);
     chart?.line(z, 0, z, .43, purple, 2.1);
     const cv = tail === 'two' ? `±${bound.toFixed(3)}` : (tail === 'left' ? -bound : bound).toFixed(3);
-    field('testing-result').value = `p = ${p.toFixed(4)}　｜　临界 z = ${cv}　｜　α = ${alpha.toFixed(2)} 时${p <= alpha ? '拒绝' : '不拒绝'} H₀。`;
+    mathOutput('testing-result', String.raw`\(p=${p.toFixed(4)}\)　｜　临界值 \(z^*=${cv.replace('±', '\\pm ')}\)　｜　\(\alpha=${alpha.toFixed(2)}\) 时${p <= alpha ? '拒绝' : '不拒绝'} \(H_0\)。`);
   }
 
   const drawers = { sampling, regression, testing };
