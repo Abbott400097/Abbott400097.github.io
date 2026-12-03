@@ -35,7 +35,7 @@ window.PlainGuide = (() => {
       '</div><p class="guide-feedback" aria-live="polite"></p></fieldset>';
   }
 
-  function view(chapter) {
+  function view(chapter, label = '从零开始') {
     const guide = guides[chapter];
     if (!guide) return '';
     const exampleLinks = examplesFor(chapter).map(example =>
@@ -48,7 +48,7 @@ window.PlainGuide = (() => {
       (step.link ? '<p class="guide-further">' + link(step.link) + '</p>' : '') + '</section>'
     ).join('');
     return '<details id="plain-guide" class="plain-guide" data-chapter="' + chapter + '"><summary>' +
-      '<span class="guide-tag">从零开始</span><span class="guide-summary-title">' + math(guide.title) + '</span></summary>' +
+      '<span class="guide-tag">' + e(label) + '</span><span class="guide-summary-title">' + math(guide.title) + '</span></summary>' +
       '<div class="guide-body"><div class="guide-first-look">' + paragraphs(firstLook[chapter]) + '</div>' +
       '<p class="guide-lead">' + math(guide.lead) + '</p>' + steps +
       '<details class="guide-exam"><summary>展开英文考题与答法</summary><dl>' +
@@ -166,6 +166,33 @@ window.PlainGuide = (() => {
     drawSamples();
   }
 
+  const tailDegrees = 24;
+  const tailX = t => 25 + (t + 5) * 45;
+  const tailY = t => 146 - 121 * (1 + t * t / tailDegrees) ** (-(tailDegrees + 1) / 2);
+
+  function tailLine(from, to) {
+    return Array.from({ length: 101 }, (_, i) => {
+      const t = from + (to - from) * i / 100;
+      return tailX(t).toFixed(2) + ',' + tailY(t).toFixed(2);
+    }).join(' L');
+  }
+
+  function tailArea(from, to) {
+    return '<path class="guide-tainted-tail" d="M' + tailX(from) + ',146 L' + tailLine(from, to) + ' L' + tailX(to) + ',146Z"/>';
+  }
+
+  const tailTicks = [-4, -2, 0, 2, 4].map(t => '<text x="' + tailX(t) + '" y="171" text-anchor="middle">' + t + '</text>').join('');
+  const tailCurve = '<path class="guide-t-curve" d="M' + tailLine(-5, 5) + '"/>';
+
+  function tailPlot(t, tail, description) {
+    const far = Math.abs(t);
+    const region = tail === 'two' ? tailArea(-5, -far) + tailArea(far, 5) : tail === 'left' ? tailArea(-5, t) : tailArea(t, 5);
+    const x = tailX(t);
+    return '<svg viewBox="0 0 500 184" class="guide-tail-plot" role="img" aria-label="' + e(description) +
+      '"><path class="guide-axis" d="M25,146 H475"/>' + region + tailCurve +
+      '<line class="guide-observed" x1="' + x + '" x2="' + x + '" y1="14" y2="146"/>' + tailTicks + '</svg>';
+  }
+
   function tails(panel) {
     panel.innerHTML = '<p class="guide-demo-title">先选你要查的问题，再看涂上的部分</p>' +
       '<div class="guide-controls"><label>题目问什么？ <select data-tail><option value="two">有没有变？</option><option value="right">有没有变慢？</option><option value="left">有没有变快？</option></select></label>' +
@@ -179,31 +206,20 @@ window.PlainGuide = (() => {
     const result = panel.querySelector('[data-p-result]');
     const graph = panel.querySelector('[data-tail-chart]');
     const time = panel.querySelector('[data-time]');
-    const df = 24;
-    const cdf = value => window.StatTools.studentCdf(value, df);
-    const x = t => 25 + (t + 5) * 45;
-    const y = t => 146 - 121 * (1 + t * t / df) ** (-(df + 1) / 2);
-    const point = t => x(t).toFixed(2) + ',' + y(t).toFixed(2);
-    const line = (from, to) => Array.from({ length: 101 }, (_, i) => point(from + (to - from) * i / 100)).join(' L');
-    const area = (from, to) => '<path class="guide-tainted-tail" d="M' + x(from) + ',146 L' + line(from, to) + ' L' + x(to) + ',146Z"/>';
-    const tickMarks = [-4, -2, 0, 2, 4].map(t => '<text x="' + x(t) + '" y="171" text-anchor="middle">' + t + '</text>').join('');
-    const curve = '<path class="guide-t-curve" d="M' + line(-5, 5) + '"/>';
+    const cdf = value => window.StatTools.studentCdf(value, tailDegrees);
 
     function reflect() {
       const mean = Number(slider.value);
       const t = (mean - 10) / 0.4;
       const far = Math.abs(t);
       const p = select.value === 'two' ? 2 * (1 - cdf(far)) : select.value === 'left' ? cdf(t) : 1 - cdf(t);
-      const region = select.value === 'two' ? area(-5, -far) + area(far, 5) : select.value === 'left' ? area(-5, t) : area(t, 5);
       const label = t.toFixed(2);
       const decision = p <= Number(alpha.value) ? '拒绝旧基准' : '证据不足，未拒绝旧基准';
       time.textContent = mean.toFixed(1);
       result.innerHTML = math(raw`这次的距离 \(t=` + label + raw`\)，涂色面积 \(p=` + p.toFixed(4) +
         raw`\)（\(` + (p * 100).toFixed(2) + raw`\%\)）。` + decision + '。');
       typeset(result);
-      graph.innerHTML = '<svg viewBox="0 0 500 184" class="guide-tail-plot" role="img" aria-label="' + e('距旧基准 ' + label +
-        ' 个标准误，涂色面积 ' + p.toFixed(4)) + '"><path class="guide-axis" d="M25,146 H475"/>' + region + curve +
-        '<line class="guide-observed" x1="' + x(t) + '" x2="' + x(t) + '" y1="14" y2="146"/>' + tickMarks + '</svg>';
+      graph.innerHTML = tailPlot(t, select.value, '距旧基准 ' + label + ' 个标准误，涂色面积 ' + p.toFixed(4));
     }
 
     select.addEventListener('change', reflect);
@@ -232,5 +248,5 @@ window.PlainGuide = (() => {
     });
   }
 
-  return { view, examples, mount };
+  return { view, examples, mount, tailPlot };
 })();

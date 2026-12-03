@@ -130,7 +130,7 @@ function chapter(lesson) {
   const related = final.questions.filter(question => question.chapter === lesson.id || question.chapters?.includes(lesson.id));
   const unit = unitById.get(lesson.id);
   if (!unit) return notFound();
-  return `${window.CourseStudio.chapter(unit, lesson)}
+  const review = `
     <section class="section" id="lesson-formulas"><h2>公式与条件</h2>${formulaList(chapterFormulae(lesson))}</section>
     <section class="section" id="lesson-example"><h2>综合例题</h2>${unit.worked ? window.CourseStudio.guided(unit.worked, '从题干到解释') : `<div class="card reading">${paras(lesson.example.prompt)}${list(lesson.example.steps, 'ol')}<p class="answer">${mathText(lesson.example.answer)}</p></div>`}</section>
     <section class="section"><h2>常见失分点</h2><div class="card reading">${list(lesson.pitfalls)}</div></section>
@@ -140,6 +140,9 @@ function chapter(lesson) {
     ${window.StudyPath.nextStep(lesson.id)}
     <p class="source">${esc(lesson.source || `课程资料 · 第 ${lesson.id} 章原版与课堂批注`)}</p>
     <div class="in-page-links">${i > 0 ? btnLink(chapterLink(lessons[i - 1]), '上一章') : btnLink('#home', '学习路线')}<button class="${done ? 'secondary' : 'primary'}" data-complete="${lesson.id}" type="button" aria-pressed="${done}">${done ? '已完成 · 撤销' : '标记本章已完成'}</button>${i + 1 < lessons.length ? btnLink(chapterLink(lessons[i + 1]), '下一章') : btnLink('#exam', '去模拟考')}</div>`;
+  return window.CourseStudio.chapter(unit, lesson) + (window.LectureCoach.has(unit.id)
+    ? `<details class="lecture-access lecture-support"><summary>公式汇总、自测和老师原题</summary><div class="lecture-access-body">${review}</div></details>`
+    : review);
 }
 
 function formulas() {
@@ -292,7 +295,9 @@ function submitExam() {
 function goTo(id) {
   const target = document.getElementById(id);
   if (!target) return;
-  if (target.matches('details')) target.open = true;
+  for (let container = target.closest('details'); container; container = container.parentElement?.closest('details')) {
+    container.open = true;
+  }
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
   target.focus({ preventScroll: true });
   target.scrollIntoView({ block: 'start' });
@@ -306,6 +311,8 @@ function render(focus = true) {
   if (state.exam?.end <= Date.now() && !state.exam.submitted) { state.exam.submitted = Date.now(); save(); }
   const [page, part] = route;
   const selected = page.startsWith('ch-') ? getLesson(page.slice(3)) : null;
+  const localTargets = { path: 'study-path', original: 'original-practice', guide: 'plain-guide' };
+  const target = selected && part ? localTargets[part] || (part.startsWith('example-') ? part : part.startsWith('section-') ? `topic-${part.slice(8)}` : `lesson-${part.startsWith('topic-') ? 'explain' : part}`) : '';
   const views = { home, path: window.StudyPath.overview, formulas, lab: () => part === 'classic' ? window.StatTools.view(labScope) : window.CourseStudio.diagramIndex(window.CourseUnits), exam, practice: () => practice(part), original: () => window.StudyOriginals.library(part), review, coverage };
   for (const link of document.querySelectorAll('[data-nav]')) {
     const destination = page.startsWith('ch-') ? 'home' : page === 'practice' ? 'exam' : page;
@@ -321,15 +328,12 @@ function render(focus = true) {
   if (page === 'lab' && part === 'classic') window.StatTools.setup(labScope);
   if (page === 'formulas') paintFormulas();
   if (document.querySelector('#lookup-controls')) window.StatTools.setupLookup();
+  window.LectureCoach.mount(main, target);
   typeset(main);
   if (selected) window.CourseStudio.mount(main, unitById.get(selected.id));
   window.PlainGuide.mount(main);
   if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
-  if (selected && part) {
-    const localTargets = { path: 'study-path', original: 'original-practice', guide: 'plain-guide' };
-    const target = localTargets[part] || (part.startsWith('example-') ? part : part.startsWith('section-') ? `topic-${part.slice(8)}` : `lesson-${part.startsWith('topic-') ? 'explain' : part}`);
-    goTo(target);
-  }
+  if (target) goTo(target);
   if (page === 'original' && part) goTo('original-entry');
 }
 
