@@ -245,5 +245,5 @@ window.StatTools = (() => {
     for (const tab of tabs) field(`${tab.id}-pane`).addEventListener('input', drawers[tab.id]);
     select(scope);
   }
-  return { hero, view, select, setup, stop, lookup, setupLookup };
+  return { hero, view, select, setup, stop, lookup, setupLookup, studentCdf };
 })();

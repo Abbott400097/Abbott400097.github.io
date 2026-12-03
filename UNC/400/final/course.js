@@ -82,13 +82,16 @@ window.CourseStudio = (() => {
   function chapter(unit, legacyLesson) {
     const sources = (window.StudyFigures || []).filter(figure => figure.chapter === unit.id);
     const notes = topicNotes(unit.id);
-    return `<header class="lesson-header course-header"><p class="eyebrow">第 ${unit.id} 章 · <span lang="en">${escape(legacyLesson.english)}</span></p><h1>${math(unit.title || legacyLesson.title)}</h1><p>${math(unit.intro)}</p><div class="section-nav"><button class="quiet" type="button" data-jump="study-path">接着上章学</button><button class="quiet" type="button" data-jump="course-contents">本章目录</button><button class="quiet" type="button" data-jump="lesson-formulas">公式</button><button class="quiet" type="button" data-jump="lesson-quiz">精选自测</button><button class="quiet" type="button" data-jump="original-practice">原题与答案</button></div></header>
+    const guide = window.PlainGuide.view(unit.id);
+    return `<header class="lesson-header course-header"><p class="eyebrow">第 ${unit.id} 章 · <span lang="en">${escape(legacyLesson.english)}</span></p><h1>${math(unit.title || legacyLesson.title)}</h1><p>${math(unit.intro)}</p><div class="section-nav">${guide ? `<button class="quiet" type="button" data-jump="plain-guide">从零开始</button>` : ''}<button class="quiet" type="button" data-jump="study-path">接着上章学</button><button class="quiet" type="button" data-jump="course-contents">本章目录</button><button class="quiet" type="button" data-jump="lesson-formulas">公式</button><button class="quiet" type="button" data-jump="lesson-quiz">精选自测</button><button class="quiet" type="button" data-jump="original-practice">原题与答案</button></div></header>
+    ${guide}
     ${window.StudyPath.panel(unit.id)}
     <div id="course-contents" class="course-outline"><div><h2>这一章要解决什么？</h2><ul>${unit.goals.map(goal => `<li>${math(goal)}</li>`).join('')}</ul></div><nav aria-label="本章小节"><h2>按小节阅读</h2>${unit.sections.map((section, index) => `<a href="${href(unit, section)}"><span>${index + 1}.</span><span>${math(section.title)}</span>${section.figure ? '<small>含演示</small>' : ''}</a>`).join('')}</nav></div>
     <div id="lesson-explain" class="course-sections">${unit.sections.map((section, index) => {
       const note = notes?.sections?.[section.id];
       const preceding = unit.sections[index - 1];
       return `<section class="course-section" id="${target(section)}"><header><div class="section-source"><p class="chapter-section-number">${unit.id}.${index + 1}</p>${sourceBadge(unit.id, note, true)}</div><h2>${math(section.title)}</h2>${section.hook ? `<p class="section-hook">${math(section.hook)}</p>` : ''}${note?.sourceNote ? `<p class="caption source-note-inline">${math(note.sourceNote)}</p>` : ''}</header>
+      ${window.PlainGuide.examples(unit.id, section.id)}
       ${preceding ? `<p class="section-back caption">需要前一步？ <a class="text-link" href="${href(unit, preceding)}">${math(preceding.title)}</a></p>` : ''}${primer(note)}
       <div class="course-reading">${section.paragraphs.map(part => `<p>${math(part)}</p>`).join('')}</div>
       ${(section.math || []).map(block => formulaPanel(block, unit, note)).join('')}${interactive(unit, section)}${sources.filter(figure => figure.section === section.id).map(sourceFigure).join('')}${guided(section.guided)}${examLanguage(note?.exam)}${section.recall ? `<details class="recall"><summary>${math(section.recall.prompt)}</summary><p>${math(section.recall.answer)}</p></details>` : ''}</section>`;

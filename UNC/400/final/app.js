@@ -292,6 +292,7 @@ function submitExam() {
 function goTo(id) {
   const target = document.getElementById(id);
   if (!target) return;
+  if (target.matches('details')) target.open = true;
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
   target.focus({ preventScroll: true });
   target.scrollIntoView({ block: 'start' });
@@ -322,9 +323,11 @@ function render(focus = true) {
   if (document.querySelector('#lookup-controls')) window.StatTools.setupLookup();
   typeset(main);
   if (selected) window.CourseStudio.mount(main, unitById.get(selected.id));
+  window.PlainGuide.mount(main);
   if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
   if (selected && part) {
-    const target = part === 'path' ? 'study-path' : part === 'original' ? 'original-practice' : part.startsWith('section-') ? `topic-${part.slice(8)}` : `lesson-${part.startsWith('topic-') ? 'explain' : part}`;
+    const localTargets = { path: 'study-path', original: 'original-practice', guide: 'plain-guide' };
+    const target = localTargets[part] || (part.startsWith('example-') ? part : part.startsWith('section-') ? `topic-${part.slice(8)}` : `lesson-${part.startsWith('topic-') ? 'explain' : part}`);
     goTo(target);
   }
   if (page === 'original' && part) goTo('original-entry');
