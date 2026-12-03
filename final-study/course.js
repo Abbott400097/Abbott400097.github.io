@@ -13,6 +13,29 @@ window.CourseStudio = (() => {
   const target = section => `topic-${section.id}`;
   const href = (unit, section) => `#ch-${unit.id}/section-${section.id}`;
   const seriesColor = (series, index) => colors[series.color] || palette[index % palette.length];
+  const topicNotes = id => window.LessonNotesA?.[id] || window.LessonNotesB?.[id];
+
+  function pageRange(ranges = []) {
+    return ranges.map(([from, to = from]) => from === to ? from : `${from}–${to}`).join('、');
+  }
+
+  function sourceBadge(id, note, annotated = false) {
+    if (!note?.pages?.length) return '';
+    const extra = annotated && note.annotatedPages?.length ? `<span class="slide-badge annotated-badge">批注版 PDF 第 ${escape(pageRange(note.annotatedPages))} 页</span>` : '';
+    return `<span class="slide-badges"><span class="slide-badge">PPT ${id} 原版 PDF 第 ${escape(pageRange(note.pages))} 页</span>${extra}</span>`;
+  }
+
+  function primer(note) {
+    if (!note) return '';
+    const terms = (note.terms || []).map(([zh, en]) => `<div><dt>${math(zh)}</dt><dd lang="en">${math(en)}</dd></div>`).join('');
+    const symbols = (note.symbols || []).map(symbol => `<div class="symbol-entry"><dt>\\(${escape(symbol.tex)}\\)</dt><dd><span>${math(symbol.zh)}</span><span lang="en">${math(symbol.en)}</span>${symbol.unit ? `<small>${math(symbol.unit)}</small>` : ''}</dd></div>`).join('');
+    return `<div class="section-primer">${terms ? `<div class="term-column"><h3>中英术语</h3><dl class="term-list">${terms}</dl></div>` : ''}${symbols ? `<div class="symbol-column"><h3>这节的符号与单位</h3><dl class="symbol-list">${symbols}</dl></div>` : ''}</div>`;
+  }
+
+  function examLanguage(exam) {
+    if (!exam?.prompt) return '';
+    return `<div class="exam-language"><h3>英文考试会怎么问</h3><p class="english-stem" lang="en">${math(exam.prompt)}</p>${exam.meaning ? `<p class="caption">${math(exam.meaning)}</p>` : ''}<details><summary>参考答法 / Model answer</summary><p lang="en">${math(exam.answer)}</p></details></div>`;
+  }
 
   function numberedList(items) {
     return `<ol class="course-steps">${items.map(item => `<li>${math(item)}</li>`).join('')}</ol>`;
@@ -24,8 +47,8 @@ window.CourseStudio = (() => {
       <details><summary>展开分步推导</summary>${numberedList(block.steps)}<p class="course-answer">${math(block.answer)}</p></details></div>`;
   }
 
-  function formulaPanel(block) {
-    return `<div class="course-equation"><h4>${math(block.label)}</h4><div class="equation-scroll" tabindex="0">\\[${escape(block.tex)}\\]</div>
+  function formulaPanel(block, unit, note) {
+    return `<div class="course-equation"><div class="equation-heading"><h4>${math(block.label)}</h4>${sourceBadge(unit.id, note)}</div><div class="equation-scroll" tabindex="0">\\[${escape(block.tex)}\\]</div>
       ${block.meaning ? `<p>${math(block.meaning)}</p>` : ''}</div>`;
   }
 
@@ -58,10 +81,18 @@ window.CourseStudio = (() => {
 
   function chapter(unit, legacyLesson) {
     const sources = (window.StudyFigures || []).filter(figure => figure.chapter === unit.id);
-    return `<header class="lesson-header course-header"><p class="eyebrow">第 ${unit.id} 章 · ${escape(legacyLesson.english)}</p><h1>${escape(unit.title || legacyLesson.title)}</h1><p>${math(unit.intro)}</p><div class="section-nav"><button class="quiet" type="button" data-jump="course-contents">本章目录</button><button class="quiet" type="button" data-jump="lesson-formulas">公式</button><button class="quiet" type="button" data-jump="lesson-quiz">精选自测</button><button class="quiet" type="button" data-jump="original-practice">原题检验</button></div></header>
+    const notes = topicNotes(unit.id);
+    return `<header class="lesson-header course-header"><p class="eyebrow">第 ${unit.id} 章 · <span lang="en">${escape(legacyLesson.english)}</span></p><h1>${escape(unit.title || legacyLesson.title)}</h1><p>${math(unit.intro)}</p><div class="section-nav"><button class="quiet" type="button" data-jump="study-path">接着上章学</button><button class="quiet" type="button" data-jump="course-contents">本章目录</button><button class="quiet" type="button" data-jump="lesson-formulas">公式</button><button class="quiet" type="button" data-jump="lesson-quiz">精选自测</button><button class="quiet" type="button" data-jump="original-practice">原题与答案</button></div></header>
+    ${window.StudyPath.panel(unit.id)}
     <div id="course-contents" class="course-outline"><div><h2>这一章要解决什么？</h2><ul>${unit.goals.map(goal => `<li>${math(goal)}</li>`).join('')}</ul></div><nav aria-label="本章小节"><h2>按小节阅读</h2>${unit.sections.map((section, index) => `<a href="${href(unit, section)}"><span>${index + 1}.</span> ${math(section.title)}${section.figure ? '<small>含演示</small>' : ''}</a>`).join('')}</nav></div>
-    <div id="lesson-explain" class="course-sections">${unit.sections.map((section, index) => `<section class="course-section" id="${target(section)}"><header><p class="chapter-section-number">${unit.id}.${index + 1}</p><h2>${math(section.title)}</h2>${section.hook ? `<p class="section-hook">${math(section.hook)}</p>` : ''}</header><div class="course-reading">${section.paragraphs.map(part => `<p>${math(part)}</p>`).join('')}</div>
-      ${(section.math || []).map(formulaPanel).join('')}${interactive(unit, section)}${sources.filter(figure => figure.section === section.id).map(sourceFigure).join('')}${guided(section.guided)}${section.recall ? `<details class="recall"><summary>${math(section.recall.prompt)}</summary><p>${math(section.recall.answer)}</p></details>` : ''}</section>`).join('')}</div>
+    <div id="lesson-explain" class="course-sections">${unit.sections.map((section, index) => {
+      const note = notes?.sections?.[section.id];
+      const preceding = unit.sections[index - 1];
+      return `<section class="course-section" id="${target(section)}"><header><div class="section-source"><p class="chapter-section-number">${unit.id}.${index + 1}</p>${sourceBadge(unit.id, note, true)}</div><h2>${math(section.title)}</h2>${section.hook ? `<p class="section-hook">${math(section.hook)}</p>` : ''}${note?.sourceNote ? `<p class="caption source-note-inline">${math(note.sourceNote)}</p>` : ''}</header>
+      ${preceding ? `<p class="section-back caption">需要前一步？ <a class="text-link" href="${href(unit, preceding)}">${math(preceding.title)}</a></p>` : ''}${primer(note)}
+      <div class="course-reading">${section.paragraphs.map(part => `<p>${math(part)}</p>`).join('')}</div>
+      ${(section.math || []).map(block => formulaPanel(block, unit, note)).join('')}${interactive(unit, section)}${sources.filter(figure => figure.section === section.id).map(sourceFigure).join('')}${guided(section.guided)}${examLanguage(note?.exam)}${section.recall ? `<details class="recall"><summary>${math(section.recall.prompt)}</summary><p>${math(section.recall.answer)}</p></details>` : ''}</section>`;
+    }).join('')}</div>
     ${sources.some(figure => !unit.sections.some(section => section.id === figure.section)) ? `<section class="section"><h2>对照图</h2>${sources.filter(figure => !unit.sections.some(section => section.id === figure.section)).map(sourceFigure).join('')}</section>` : ''}
     <section class="section card course-takeaways"><h2>合上讲义，试着复述</h2><ul>${unit.takeaway.map(item => `<li>${math(item)}</li>`).join('')}</ul></section>`;
   }
@@ -72,6 +103,14 @@ window.CourseStudio = (() => {
         const diagrams = unit.sections.filter(section => section.figure);
         return `<section class="card"><h2>${unit.id} · ${escape(unit.title || unit.english)}</h2><div class="chapter-list">${diagrams.map(section => `<a href="${href(unit, section)}">${math(section.figure.title)}</a>`).join('')}</div></section>`;
       }).join('')}</div>`;
+  }
+
+  function sourceIndex(units) {
+    return `<section class="section" id="ppt-index"><div class="section-head"><h2>逐章核对 PPT</h2></div><p>页码从每份 PDF 的第一页算起。十章的标题与议程页用于导航，各教学页可在下方找到对应小节。展开一章，可从课件页段跳到讲解。一个主题多次出现时会列出多个页段。</p><div class="decision">${units.map(unit => {
+      const note = topicNotes(unit.id);
+      const sections = note?.sections || {};
+      return `<details><summary>第 ${unit.id} 章 · ${escape(unit.english || unit.title)} ${note?.pages ? `<span class="caption">（原版 ${note.pages} 页）</span>` : ''}</summary><div class="table-wrap"><table><thead><tr><th scope="col">讲解与考点</th><th scope="col">原版 PDF 页</th><th scope="col">批注版 PDF 页</th></tr></thead><tbody>${unit.sections.map(section => `<tr><td><a class="text-link" href="${href(unit, section)}">${math(section.title)}</a></td><td>${escape(pageRange(sections[section.id]?.pages))}</td><td>${escape(pageRange(sections[section.id]?.annotatedPages))}</td></tr>`).join('')}</tbody></table></div>${note?.gaps?.length ? `<h3 class="scope-heading">原案例、软件演示与延伸阅读</h3><ul>${note.gaps.map(item => `<li>${math(item)}</li>`).join('')}</ul>` : ''}</details>`;
+    }).join('')}</div></section>`;
   }
 
   function niceTicks(bounds, targetCount, includeEnds = false) {
@@ -235,5 +274,5 @@ window.CourseStudio = (() => {
     for (const observer of observers.splice(0)) observer.disconnect();
   }
 
-  return { chapter, diagramIndex, guided, mount, stop };
+  return { chapter, diagramIndex, guided, mount, stop, sourceIndex, topicNotes, pageRange };
 })();
