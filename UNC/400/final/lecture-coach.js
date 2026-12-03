@@ -25,7 +25,7 @@ window.LectureCoach = (() => {
   }
 
   function exampleTable(table) {
-    return '<div class="coach-table"><table><thead><tr>' + table.head.map(heading => '<th scope="col">' + math(heading) + '</th>').join('') +
+    return '<div class="coach-table" lang="en"><table><thead><tr>' + table.head.map(heading => '<th scope="col">' + math(heading) + '</th>').join('') +
       '</tr></thead><tbody>' + table.rows.map(row => '<tr>' + row.map((value, column) =>
         column === 0 ? '<th scope="row">' + math(value) + '</th>' : '<td>' + math(value) + '</td>'
       ).join('') + '</tr>').join('') + '</tbody></table></div>';
@@ -40,15 +40,15 @@ window.LectureCoach = (() => {
       point: item.value,
       description: item.value + ' ' + unit
     } : {
-      label: item.label, left: item.lo, right: item.hi, description: item.lo + ' 至 ' + item.hi + ' ' + unit
+      label: item.label, left: item.lo, right: item.hi, description: item.lo + ' to ' + item.hi + ' ' + unit
     });
     const numbers = rows.flatMap(row => [row.left, row.right]).concat(visual.domain || []);
     const min = Math.min(reference, ...numbers);
     const max = Math.max(reference, ...numbers);
     const pad = Math.max((max - min) * .135, .1);
     const position = value => (value - min + pad) / (max - min + 2 * pad) * 100;
-    return '<figure class="coach-number-lines"><figcaption>' + (visual.caption ? math(visual.caption) :
-      '虚线位置为 ' + escape(reference) + ' ' + escape(unit)) + '</figcaption>' +
+    return '<figure class="coach-number-lines" lang="en"><figcaption>' + (visual.caption ? math(visual.caption) :
+      'The dashed line marks ' + escape(reference) + ' ' + escape(unit) + '.') + '</figcaption>' +
       rows.map(row => '<div class="coach-line-row"><span>' + math(row.label) +
         '</span><div class="coach-track" aria-hidden="true"><i class="coach-reference" style="left:' + position(reference) + '%"></i>' +
         '<i class="coach-segment" style="left:' + position(row.left) + '%;width:' + (position(row.right) - position(row.left)) + '%"></i>' +
@@ -59,8 +59,8 @@ window.LectureCoach = (() => {
   function graph(visual) {
     if (!visual) return '';
     if (visual.kind === 'tails') {
-      return '<figure class="coach-tail">' + window.PlainGuide.tailPlot(visual.reference, visual.tail, '涂色表示和这次一样极端或更极端的范围') +
-        '<figcaption>' + math('竖线是这次的检验统计量。涂色是用来算 \\(p\\) 值的面积。') + '</figcaption></figure>';
+      return '<figure class="coach-tail" lang="en">' + window.PlainGuide.tailPlot(visual.reference, visual.tail, 'Shading marks results at least as extreme as the observed statistic.') +
+        '<figcaption>' + math('The vertical line marks the observed test statistic. The shaded area gives the \\(p\\)-value.') + '</figcaption></figure>';
     }
     return numberLines(visual);
   }
@@ -98,23 +98,24 @@ window.LectureCoach = (() => {
       const incorrect = Number.isInteger(response.choice) && response.choice !== step.correct;
       const id = 'coach-question-' + host.dataset.lectureCoach;
       const hint = !revealed && (response.hint || incorrect)
-        ? '<p class="coach-hint" tabindex="-1">' + (incorrect ? '再试一次。' : '提示 · ') + math(step.hint) + '</p>'
+        ? '<p class="coach-hint" lang="en" tabindex="-1">' + (incorrect ? 'Try again. ' : '') + math(step.hint) + '</p>'
         : '';
-      const takeaway = revealed ? '<div class="coach-feedback" tabindex="-1"><p><strong>' +
-        (response.choice === step.correct ? '答对了。' : '一起看这一步。') + '</strong> ' + math(step.explain) + '</p>' +
-        (step.visual?.before ? '' : graph(step.visual)) + '</div>' : '';
+      const translation = step.explainZh ? '<details class="coach-translation"><summary>中文解析</summary><p lang="zh-CN">' + math(step.explainZh) + '</p></details>' : '';
+      const takeaway = revealed ? '<div class="coach-feedback" tabindex="-1"><p lang="en"><strong>' +
+        (response.choice === step.correct ? 'Correct.' : 'Answer.') + '</strong> ' + math(step.explain) + '</p>' +
+        (step.visual?.before ? '' : graph(step.visual)) + translation + '</div>' : '';
       const back = index > 0 ? '<button type="button" class="coach-link" data-coach-action="back">上一步</button>' : '';
       const next = index + 1 < steps.length ? '<button type="button" class="coach-primary" data-coach-action="next">下一步</button>' :
         '<a class="coach-primary" href="' + escape(host.dataset.next) + '">' + escape(host.dataset.nextLabel) + '</a>';
       host.innerHTML = '<div class="coach-progress"><span>第 ' + (index + 1) + ' / ' + steps.length +
         ' 步</span><progress max="' + steps.length + '" value="' + (index + Number(revealed)) + '" aria-label="已走完的步骤"></progress></div>' +
-        (step.setup ? '<p class="coach-setup">' + math(step.setup) + '</p>' : '') +
+        (step.setup ? '<p class="coach-setup" lang="en">' + math(step.setup) + '</p>' : '') +
         (step.table ? exampleTable(step.table) : '') +
         (step.visual?.before ? graph(step.visual) : '') +
-        '<h3 id="' + id + '" class="coach-question" tabindex="-1">' + math(step.prompt) + '</h3><div class="coach-choices" role="group" aria-labelledby="' + id + '">' +
+        '<h3 id="' + id + '" class="coach-question" lang="en" tabindex="-1">' + math(step.prompt) + '</h3><div class="coach-choices" lang="en" role="group" aria-labelledby="' + id + '">' +
         step.options.map((option, choice) => {
           const mark = revealed && choice === step.correct ? ' data-mark="correct"' : incorrect && response.choice === choice ? ' data-mark="retry"' : '';
-          const explanation = mark.includes('correct') ? '<span class="sr-only">，正确选项</span>' : '';
+          const explanation = mark.includes('correct') ? '<span class="sr-only"> (correct choice)</span>' : '';
           return '<button type="button" data-coach-action="answer" data-choice="' + choice + '"' + mark + (revealed ? ' disabled' : '') +
             '><span class="coach-letter" aria-hidden="true">' + String.fromCharCode(65 + choice) + '</span><span>' + math(option) + explanation + '</span></button>';
         }).join('') + '</div>' + hint + takeaway + '<div class="coach-actions">' + back +

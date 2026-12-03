@@ -189,6 +189,23 @@
   margin: 0;
 }
 
+.coach-translation {
+  margin-top: 7px;
+  border-top: 1px solid #bad8ce;
+  padding-top: 5px;
+}
+
+.coach-translation summary {
+  width: fit-content;
+  font-size: .86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coach-translation p {
+  margin-top: 5px;
+}
+
 .coach-actions {
   display: flex;
   align-items: center;
