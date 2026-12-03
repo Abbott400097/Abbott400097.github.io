@@ -16,7 +16,7 @@ window.StudyMath = (() => {
   const sub = Object.fromEntries(Array.from('₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵧ').map((key, index) => [key, '0123456789+-=()aehijklmnoprstuvxy'[index]]));
   const sup = Object.fromEntries(Array.from('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᵍʰᶦʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ·').map((key, index) => [key, '0123456789+-=()abcdeghijklmnoprstuvwxyz.'[index]]));
   const functionWords = new Set(['P', 'E', 'Var', 'Cov', 'Corr', 'sd', 'se', 'SE', 'SD', 'MSE', 'SSR', 'SST', 'SSE', 'IQR', 'df', 'MAE', 'CDF', 'PMF', 'PDF', 'CI', 'Bin', 'Binomial', 'Bernoulli', 'Uniform', 'Normal', 'Geom', 'exp', 'log', 'ln', 'min', 'max', 'sign', 'sgn', 'short', 'long', 'auxiliary', 'median', 'obs', 'tenure', 'age', 'power', 'bias', 'sqrt']);
-  const mathRun = /[A-Za-z0-9\u0300-\u036f\u0370-\u03ff¹²³⁰-ₜᵃ-ᶻʰʲˡˢˣʸᵧ∑Σ∫∅∈∉∪∩≤≥≠≈∼∂∞√×÷·±∓−–→↔⇒∝⊥∣%$+*\/^_=<>\[\](){}|,.!;:?'′″… \t-]+/gu;
+  const mathRun = /[A-Za-z0-9\u0300-\u036f\u0370-\u03ff¹²³⁰-ₜᵃ-ᶻʰʲˡˢˣʸᵧ∑Σ∫∅∈∉∪∩≤≥≠≈∼∂∞√×÷·±∓−–→↔⇒∝⊥∣%$+*\/^_~=<>\[\](){}|,.!;:?'′″… \t-]+/gu;
   const fragment = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g;
   const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const bracketPairs = { '(': ')', '[': ']', '{': '}' };
@@ -136,7 +136,7 @@ window.StudyMath = (() => {
     return /\d|[\u0300-\u03ff¹²³⁰-ₜᵃ-ᶻ∑∫∅∈∉∪∩≤≥≠≈∂∞√×÷·±∓−→↔=∼]/u.test(value) || /[A-Za-z][([{_^]/.test(value);
   }
 
-  function styledLegacy(text) {
+  function styledLegacy(text, prose, terms) {
     // Keep prose and R code separate so the same renderer can serve exam and study screens.
     const source = String(text ?? '').replace(/(?<!\d)0\/1(?!\d)/g, '0 或 1').replace(/\p{Script=Latin}/gu, char => {
       const decomposed = char.normalize('NFD');
@@ -162,24 +162,32 @@ window.StudyMath = (() => {
       const unit = source.slice(afterWord).match(/^\s*(?:个)?(?:百分点(?:\s*[\/／]\s*年)?|分钟|小时|秒钟|毫秒|千克|公斤|克|千米|公里|米|厘米|毫米|万元|美元|元|岁|年|人|次|件|笔|组|张|分)(?!钟以)/u)?.[0];
       const numericEnding = /\d$/.test(word) && !/[a-z]\d$/i.test(word);
       const attached = unit && numericEnding ? unit.trim().replace(/\s+/g, '') : '';
-      result += escape(source.slice(offset, at));
+      if (at < offset) continue;
+      result += prose(source.slice(offset, at));
       if (code) result += `<code class="inline-code">${escape(word)}</code>`;
       else result += `\\(${escape(convert(word))}${asciiUnit ? `\\,\\mathrm{${asciiUnit[1]}}` : attached ? `\\,\\text{${escape(attached)}}` : ''}\\)`;
       offset = afterWord + (attached ? unit.length : 0);
+      if (attached && terms && !code) result += terms.unitLabel(attached, source.slice(offset));
+      const joined = !code && !attached ? terms?.mathSuffix(word, source.slice(offset)) : null;
+      if (joined) { result += joined.html; offset += joined.length; }
     }
-    return result + escape(source.slice(offset));
+    return result + prose(source.slice(offset));
   }
 
-  function text(value, legacy = true) {
+  function text(value, legacy = true, annotate = true) {
     const source = String(value ?? '');
-    if (!legacy) return escape(source);
+    const terms = annotate && /\p{Script=Han}/u.test(source) ? window.StudyTermLabels?.writer() : null;
+    const prose = terms?.prose || escape;
+    const style = legacy ? part => styledLegacy(part, prose, terms) : prose;
     let result = '';
     let last = 0;
     for (const math of source.matchAll(fragment)) {
-      result += styledLegacy(source.slice(last, math.index)) + escape(math[0]);
+      result += style(source.slice(last, math.index)) + escape(math[0]);
       last = math.index + math[0].length;
+      const joined = math[0].startsWith('\\(') ? terms?.mathSuffix(math[0].slice(2, -2), source.slice(last)) : null;
+      if (joined) { result += joined.html; last += joined.length; }
     }
-    return result + styledLegacy(source.slice(last));
+    return result + style(source.slice(last));
   }
 
   const options = {

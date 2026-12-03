@@ -63,7 +63,7 @@ function save() {
 const getLesson = id => lessons.find(lesson => lesson.id === id);
 const getQuestion = id => final.questions.find(q => String(q.id) === String(id));
 const chapterLink = (lesson, suffix = '') => `#ch-${lesson.id}${suffix}`;
-const lessonLinks = ids => ids.map(id => getLesson(id)).filter(Boolean).map(lesson => `<a href="${chapterLink(lesson)}">${esc(lesson.id)}　${esc(lesson.title)}</a>`).join('');
+const lessonLinks = ids => ids.map(id => getLesson(id)).filter(Boolean).map(lesson => `<a href="${chapterLink(lesson)}">${esc(lesson.id)}　${mathText(lesson.title, false)}</a>`).join('');
 const list = (items = [], tag = 'ul', useMath = true) => `<${tag}>${items.map(item => `<li>${useMath ? mathText(item) : esc(item)}</li>`).join('')}</${tag}>`;
 const paras = text => String(text || '').split(/\n{2,}/).map(part => `<p>${mathText(part)}</p>`).join('');
 const heading = (title, label, description = '') => `<div class="page-head"><p class="eyebrow">${esc(label)}</p><h1>${esc(title)}</h1>${description ? `<p>${esc(description)}</p>` : ''}</div>`;
@@ -81,15 +81,15 @@ function side() {
 
 function home() {
   const next = lessons.find(lesson => !state.completed[lesson.id]) || lessons[0];
-  return `<section class="hero"><div><p class="eyebrow">ECON 400 · FINAL REVIEW</p><h1>从数据出发<span>学会统计推断</span></h1><p>从概率、分布和最小平方讲起。读懂公式，动手算题，再用一套完整的模拟考检验掌握程度。</p><div class="actions">${next ? btnLink(chapterLink(next), next.id === '01' ? '从第 1 章开始' : `继续第 ${Number(next.id)} 章`, true) : ''}${btnLink('#exam', '查看模拟考')}</div></div><figure class="hero-figure"><canvas id="hero-plot" role="img" aria-label="两个以同一总体均值为中心的抽样分布。样本量越大，分布越窄。">样本量越大，样本均值的标准误越小。</canvas><figcaption>样本越多，样本均值通常越稳定。</figcaption></figure></section>
+  return `<section class="hero"><div><p class="eyebrow">ECON 400 · FINAL REVIEW</p><h1>从数据出发<span>学会统计推断</span></h1><p>${mathText('从概率、概率分布和最小二乘讲起。读懂公式，动手算题，再用一套完整的模拟考检验掌握程度。', false)}</p><div class="actions">${next ? btnLink(chapterLink(next), next.id === '01' ? '从第 1 章开始' : `继续第 ${Number(next.id)} 章`, true) : ''}${btnLink('#exam', '查看模拟考')}</div></div><figure class="hero-figure"><canvas id="hero-plot" role="img" aria-label="两个以同一总体均值为中心的抽样分布。样本量越大，分布越窄。">样本量越大，样本均值的标准误越小。</canvas><figcaption>${mathText('样本越多，样本均值通常越稳定。', false)}</figcaption></figure></section>
     <div class="quick-strip"><a href="#path">十章怎么连起来<small>用同一个例子串起来</small></a><a href="#formulas">公式速查<small>公式、使用条件、PPT 页码</small></a><a href="#original">老师原题与答案<small>英文原题、题后解析</small></a></div>
-    <section class="section"><div class="section-head"><h2>学习路线</h2><a class="text-link" href="#coverage">查看考点对照</a></div><div class="grid-3">${groups.map(group => `<article class="card route-card"><h3>${esc(group.name)}</h3><p class="caption">${esc(group.description)}</p><div class="chapter-list">${lessonLinks(group.ids)}</div></article>`).join('')}</div></section>
-    <section class="section"><div class="section-head"><h2>按考纲安排复习</h2></div><div class="grid-2"><article class="card"><h3>把复习时间集中到第 6–10 章</h3><p>考纲预计约 75% 的分数来自后半学期。先补足条件概率、期望和方差，再做回归解释、抽样分布、区间与检验的混合题。</p></article><article class="card"><h3>用三轮练习检验掌握程度</h3><p>第一轮看推导并闭卷做章末题。第二轮完整计时，写出统计量、条件和语境结论。第三轮按错因复盘，再尝试复述解题步骤。</p></article></div></section>
+    <section class="section"><div class="section-head"><h2>学习路线</h2><a class="text-link" href="#coverage">查看考点对照</a></div><div class="grid-3">${groups.map(group => `<article class="card route-card"><h3>${mathText(group.name, false)}</h3><p class="caption">${mathText(group.description, false)}</p><div class="chapter-list">${lessonLinks(group.ids)}</div></article>`).join('')}</div></section>
+    <section class="section"><div class="section-head"><h2>按考纲安排复习</h2></div><div class="grid-2"><article class="card"><h3>把复习时间集中到第 6–10 章</h3><p>${mathText('考纲预计约 75% 的分数来自后半学期。先补足条件概率、期望和方差，再做回归解释、抽样分布、置信区间与假设检验的混合题。', false)}</p></article><article class="card"><h3>用三轮练习检验掌握程度</h3><p>${mathText('第一轮看推导并闭卷做章末题。第二轮完整计时，写出统计量、条件和语境结论。第三轮按错因复盘，再尝试复述解题步骤。', false)}</p></article></div></section>
     <section class="section"><div class="section-head"><h2>从题干找到方法</h2></div><div class="decision">
-    <details><summary>题目给了条件，要求从总体缩小到某一组</summary><p>先把分母改成已知组。反向推断用贝叶斯。若变量是连续的，先看联合密度的支持域，再按条件切片。<a class="text-link" href="#ch-02"> 条件概率</a> · <a class="text-link" href="#ch-05">联合分布</a></p></details>
-    <details><summary>题目问一个因素变动后预测值怎样变</summary><p>先认变量单位和函数形式。其他控制变量固定后求两个预测值之差，或求局部边际效应。检验因果解释还要讨论识别假设。<a class="text-link" href="#ch-07"> 多元回归</a></p></details>
-    <details><summary>题目给样本统计量，问精度或总体参数范围</summary><p>区分总体数据的波动和估计量的标准误。算区间时写估计值 ± 临界值 × 标准误，再解释重复抽样覆盖。<a class="text-link" href="#ch-09"> 置信区间</a></p></details>
-    <details><summary>题目声称某个参数等于指定值</summary><p>先用备择假设决定哪一端算极端，再在 H₀ 之下求统计量和 p 值。结尾写显著性水平、你的决定、对原问题的证据。<a class="text-link" href="#ch-10"> 假设检验</a></p></details></div></section>`;
+    <details><summary>${mathText('题目给了条件，要求从总体缩小到某一组', false)}</summary><p>${mathText('先把分母改成已知组。反向推断用贝叶斯定理。若变量是连续的，先看联合密度的支持域，再按条件切片。', false)} <a class="text-link" href="#ch-02">${mathText('条件概率', false)}</a> · <a class="text-link" href="#ch-05">${mathText('联合分布', false)}</a></p></details>
+    <details><summary>${mathText('题目问一个因素变动后预测值怎样变', false)}</summary><p>${mathText('先认变量单位和函数形式。其他控制变量固定后求两个预测值之差，或求局部边际效应。检验因果解释还要讨论识别假设。', false)} <a class="text-link" href="#ch-07">${mathText('多元回归', false)}</a></p></details>
+    <details><summary>${mathText('题目给样本统计量，问精度或总体参数范围', false)}</summary><p>${mathText('区分总体数据的波动和估计量的标准误。算区间时写估计值 ± 临界值 × 标准误，再解释重复抽样覆盖。', false)} <a class="text-link" href="#ch-09">${mathText('置信区间', false)}</a></p></details>
+    <details><summary>${mathText('题目声称某个参数等于指定值', false)}</summary><p>${mathText('先用备择假设决定哪一端算极端，再在 H₀ 之下求统计量和 p 值。结尾写显著性水平、你的决定、对原问题的证据。')} <a class="text-link" href="#ch-10">${mathText('假设检验', false)}</a></p></details></div></section>`;
 }
 
 function formulaList(formulas) {
@@ -182,7 +182,7 @@ function coverage() {
     { title: '从一个样本到总体结论', detail: '抽样分布给统计量的精度。置信区间反映估计不确定性。假设检验衡量数据与指定参数值的相容程度。', ids: ['08', '09', '10'] }
   ];
   return `${heading('资料与考点', 'COVERAGE', '沿着概念图从数据、模型走到推断。下表用原练习题号索引对应考点和本站的新题。')}
-    <section class="section"><h2>概念图</h2><div class="concept-grid">${map.map(node => `<article class="card"><h3>${esc(node.title)}</h3><p>${esc(node.detail)}</p><div class="chapter-list">${lessonLinks(node.ids)}</div></article>`).join('')}</div></section>
+    <section class="section"><h2>概念图</h2><div class="concept-grid">${map.map(node => `<article class="card"><h3>${mathText(node.title, false)}</h3><p>${mathText(node.detail, false)}</p><div class="chapter-list">${lessonLinks(node.ids)}</div></article>`).join('')}</div></section>
     ${window.CourseStudio.sourceIndex(window.CourseUnits)}
     <section class="section"><div class="section-head"><h2>原练习与原创题对照</h2><a class="text-link" href="#original">打开老师原题</a></div><div class="card table-wrap"><table class="coverage"><thead><tr><th scope="col">原资料题号</th><th scope="col">考查技能</th><th scope="col">章节</th><th scope="col">本站题号</th></tr></thead><tbody>${final.coverage.map(row => `<tr><td>${esc(row.label)}</td><td>${mathText(row.skill)}</td><td>${row.chapters.map(id => `<a href="#ch-${id}/original">${esc(id)}</a>`).join(' · ')}</td><td>${row.practice.map(id => `<a href="#practice/${id}">${esc(id)}</a>`).join(' · ')}</td></tr>`).join('')}</tbody></table></div></section>
     <section class="section"><h2>原题答案补充</h2><div class="card reading">${list([
@@ -220,7 +220,7 @@ function question(q, mode) {
   const results = mode === 'results';
   const canReveal = !active && !(state.exam?.end && !state.exam.submitted);
   const language = window.ExamEnglish?.[q.id];
-  return `<article class="question card" id="question-${q.id}"><div class="q-head"><h3>第 ${esc(q.id)} 题 / Question ${esc(q.id)}</h3><small>${esc(q.points)} 分 · points</small></div><div class="tags">${active ? '' : (q.topics || []).map(topic => `<span class="pill">${esc(topic)}</span>`).join('')}</div>${examStem(language?.prompt, q.prompt)}${questionTable(q.visual)}${q.note && !active ? `<p class="caption">${esc(q.note)}</p>` : ''}
+  return `<article class="question card" id="question-${q.id}"><div class="q-head"><h3>第 ${esc(q.id)} 题 / Question ${esc(q.id)}</h3><small>${esc(q.points)} 分 · points</small></div><div class="tags">${active ? '' : (q.topics || []).map(topic => `<span class="pill"><span>${mathText(topic, false)}</span></span>`).join('')}</div>${examStem(language?.prompt, q.prompt)}${questionTable(q.visual)}${q.note && !active ? `<p class="caption">${mathText(q.note)}</p>` : ''}
     ${q.parts.map((part, index) => {
       const [translatedPrompt, translatedAnswer] = language?.parts?.[index] || [];
       const answer = translatedAnswer || language?.options?.[part.correct] || part.answer.replace(/、/g, '; ');
@@ -337,7 +337,8 @@ function search() {
     { title: `${lesson.id} · ${lesson.title}`, text: `${lesson.english} ${lesson.intro}`, href: chapterLink(lesson) },
     ...(unitById.get(lesson.id)?.sections || []).map(section => {
       const note = window.CourseStudio.topicNotes(lesson.id)?.sections?.[section.id];
-      const keywords = [...(note?.terms || []).flat(), ...(note?.symbols || []).map(symbol => symbol.en)].join(' ');
+      const inlineNames = window.StudyTermLabels.namesIn([section.title, ...section.paragraphs].join(' '));
+      const keywords = [...(note?.terms || []).flat(), ...(note?.symbols || []).map(symbol => symbol.en), ...inlineNames].join(' ');
       return { title: section.title, text: `${keywords} ${section.paragraphs.join(' ')}`, href: chapterLink(lesson, `/section-${section.id}`) };
     }),
     ...lesson.formulas.map(f => ({ title: f.name, text: `${f.expr} · ${f.when}`, href: chapterLink(lesson, '/formulas') }))

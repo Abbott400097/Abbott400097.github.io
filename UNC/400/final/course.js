@@ -27,8 +27,8 @@ window.CourseStudio = (() => {
 
   function primer(note) {
     if (!note) return '';
-    const terms = (note.terms || []).map(([zh, en]) => `<div><dt>${math(zh)}</dt><dd lang="en">${math(en)}</dd></div>`).join('');
-    const symbols = (note.symbols || []).map(symbol => `<div class="symbol-entry"><dt>\\(${escape(symbol.tex)}\\)</dt><dd><span>${math(symbol.zh)}</span><span lang="en">${math(symbol.en)}</span>${symbol.unit ? `<small>${math(symbol.unit)}</small>` : ''}</dd></div>`).join('');
+    const terms = (note.terms || []).map(([zh, en]) => `<div><dt>${text(zh, false, false)}</dt><dd lang="en">${math(en)}</dd></div>`).join('');
+    const symbols = (note.symbols || []).map(symbol => `<div class="symbol-entry"><dt>\\(${escape(symbol.tex)}\\)</dt><dd><span>${text(symbol.zh, false, false)}</span><span lang="en">${math(symbol.en)}</span>${symbol.unit ? `<small>${math(symbol.unit)}</small>` : ''}</dd></div>`).join('');
     return `<div class="section-primer">${terms ? `<div class="term-column"><h3>中英术语</h3><dl class="term-list">${terms}</dl></div>` : ''}${symbols ? `<div class="symbol-column"><h3>这节的符号与单位</h3><dl class="symbol-list">${symbols}</dl></div>` : ''}</div>`;
   }
 
@@ -55,7 +55,7 @@ window.CourseStudio = (() => {
   function controlHtml(figId, control) {
     const id = `${figId}-${control.key}`;
     if (control.options) {
-      const optionText = label => String(label).replace(/\\[()[\]]/g, '').replace(/\\(?:mathrm|text)\{([^}]*)\}/g, '$1').replace(/\\[,;!%]/g, match => match === '\\%' ? '%' : ' ');
+      const optionText = label => window.StudyTermLabels.plain(String(label).replace(/\\[()[\]]/g, '').replace(/\\(?:mathrm|text)\{([^}]*)\}/g, '$1').replace(/\\[,;!%]/g, match => match === '\\%' ? '%' : ' '));
       return `<div class="figure-control"><label for="${id}">${math(control.label)}</label><select class="field" id="${id}" data-control="${escape(control.key)}">${control.options.map(option => `<option value="${escape(option.value)}" ${String(option.value) === String(control.value) ? 'selected' : ''}>${escape(optionText(option.label))}</option>`).join('')}</select></div>`;
     }
     return `<div class="figure-control"><div class="figure-control-heading"><label for="${id}">${math(control.label)}</label><output for="${id}" id="${id}-value"></output></div><input id="${id}" type="range" data-control="${escape(control.key)}" min="${escape(control.min)}" max="${escape(control.max)}" step="${escape(control.step)}" value="${escape(control.value)}"></div>`;
@@ -82,9 +82,9 @@ window.CourseStudio = (() => {
   function chapter(unit, legacyLesson) {
     const sources = (window.StudyFigures || []).filter(figure => figure.chapter === unit.id);
     const notes = topicNotes(unit.id);
-    return `<header class="lesson-header course-header"><p class="eyebrow">第 ${unit.id} 章 · <span lang="en">${escape(legacyLesson.english)}</span></p><h1>${escape(unit.title || legacyLesson.title)}</h1><p>${math(unit.intro)}</p><div class="section-nav"><button class="quiet" type="button" data-jump="study-path">接着上章学</button><button class="quiet" type="button" data-jump="course-contents">本章目录</button><button class="quiet" type="button" data-jump="lesson-formulas">公式</button><button class="quiet" type="button" data-jump="lesson-quiz">精选自测</button><button class="quiet" type="button" data-jump="original-practice">原题与答案</button></div></header>
+    return `<header class="lesson-header course-header"><p class="eyebrow">第 ${unit.id} 章 · <span lang="en">${escape(legacyLesson.english)}</span></p><h1>${math(unit.title || legacyLesson.title)}</h1><p>${math(unit.intro)}</p><div class="section-nav"><button class="quiet" type="button" data-jump="study-path">接着上章学</button><button class="quiet" type="button" data-jump="course-contents">本章目录</button><button class="quiet" type="button" data-jump="lesson-formulas">公式</button><button class="quiet" type="button" data-jump="lesson-quiz">精选自测</button><button class="quiet" type="button" data-jump="original-practice">原题与答案</button></div></header>
     ${window.StudyPath.panel(unit.id)}
-    <div id="course-contents" class="course-outline"><div><h2>这一章要解决什么？</h2><ul>${unit.goals.map(goal => `<li>${math(goal)}</li>`).join('')}</ul></div><nav aria-label="本章小节"><h2>按小节阅读</h2>${unit.sections.map((section, index) => `<a href="${href(unit, section)}"><span>${index + 1}.</span> ${math(section.title)}${section.figure ? '<small>含演示</small>' : ''}</a>`).join('')}</nav></div>
+    <div id="course-contents" class="course-outline"><div><h2>这一章要解决什么？</h2><ul>${unit.goals.map(goal => `<li>${math(goal)}</li>`).join('')}</ul></div><nav aria-label="本章小节"><h2>按小节阅读</h2>${unit.sections.map((section, index) => `<a href="${href(unit, section)}"><span>${index + 1}.</span><span>${math(section.title)}</span>${section.figure ? '<small>含演示</small>' : ''}</a>`).join('')}</nav></div>
     <div id="lesson-explain" class="course-sections">${unit.sections.map((section, index) => {
       const note = notes?.sections?.[section.id];
       const preceding = unit.sections[index - 1];
@@ -101,7 +101,7 @@ window.CourseStudio = (() => {
     return `<div class="page-head"><p class="eyebrow">VISUAL EXPLORATIONS</p><h1>按概念找图解</h1><p>进入小节即可看到推导、交互图和读图任务。先预测改变一个参数会发生什么，再操作验证。</p><div class="actions"><a class="secondary" href="#lab/classic">打开三个综合实验</a></div></div>
       <div class="diagram-index">${units.map(unit => {
         const diagrams = unit.sections.filter(section => section.figure);
-        return `<section class="card"><h2>${unit.id} · ${escape(unit.title || unit.english)}</h2><div class="chapter-list">${diagrams.map(section => `<a href="${href(unit, section)}">${math(section.figure.title)}</a>`).join('')}</div></section>`;
+        return `<section class="card"><h2>${unit.id} · ${math(unit.title || unit.english)}</h2><div class="chapter-list">${diagrams.map(section => `<a href="${href(unit, section)}">${math(section.figure.title)}</a>`).join('')}</div></section>`;
       }).join('')}</div>`;
   }
 
@@ -161,8 +161,8 @@ window.CourseStudio = (() => {
     line(left, bottom, right, bottom); line(left, top, left, bottom);
     if (y0 < 0 && y1 > 0) line(left, Y(0), right, Y(0));
     ctx.font = '600 12px system-ui, sans-serif';
-    ctx.fillText(spec.xLabel || '', (left + right) / 2, height - 11, width - 12);
-    ctx.textAlign = 'left'; ctx.fillText(spec.yLabel || '', 11, 12, width - 18);
+    ctx.fillText(window.StudyTermLabels.plain(spec.xLabel), (left + right) / 2, height - 11, width - 64);
+    ctx.textAlign = 'left'; ctx.fillText(window.StudyTermLabels.plain(spec.yLabel), 11, 12, width - 18);
     ctx.save();
     ctx.beginPath(); ctx.rect(left - 1, top - 1, right - left + 2, bottom - top + 2); ctx.clip();
     const ordered = spec.series.map((series, index) => ({ series, index })).sort((a, b) => Number(b.series.kind === 'area') - Number(a.series.kind === 'area'));

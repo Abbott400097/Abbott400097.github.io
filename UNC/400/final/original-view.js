@@ -38,7 +38,7 @@ window.StudyOriginals = (() => {
     if (!groups.length) return '';
     return `<section class="section original-section" id="original-practice"><div class="section-head"><h2>原题检验</h2><a class="text-link" href="#original">查看全部原题</a></div>
       <p>按考点展开英文原题。先写下条件、算式和结论，再在题图下展开英文答案和中文解释。</p>
-      <div class="original-grid">${groups.map(([name, refs, supplementary = []]) => `<article class="card original-group"><h3>${escape(name)}</h3>${refs.map(originalItem).join('')}${supplementary.length ? `<div class="actions"><span class="caption">${refs.length ? '同类补练' : '用站内原创题检验'}</span>${supplementary.map(id => `<a class="secondary" href="#practice/${id}">练习 ${id}</a>`).join('')}</div>` : ''}</article>`).join('')}</div></section>`;
+      <div class="original-grid">${groups.map(([name, refs, supplementary = []]) => `<article class="card original-group"><h3>${text(name, false)}</h3>${refs.map(originalItem).join('')}${supplementary.length ? `<div class="actions"><span class="caption">${refs.length ? '同类补练' : '用站内原创题检验'}</span>${supplementary.map(id => `<a class="secondary" href="#practice/${id}">练习 ${id}</a>`).join('')}</div>` : ''}</article>`).join('')}</div></section>`;
   }
 
   function library(ref) {

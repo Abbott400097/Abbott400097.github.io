@@ -105,7 +105,7 @@ window.StudyPath = (() => {
     if (!stage) return '';
     const previous = stages[i - 1];
     const next = stages[i + 1];
-    return `<section id="study-path" class="study-path"><div class="study-path-heading"><div><p class="caption">贯穿十章的通勤问题</p><h2>${E(stage.question)}</h2><p class="chapter-en" lang="en">${E(stage.en)}</p></div><a class="text-link" href="#path">完整路线</a></div>
+    return `<section id="study-path" class="study-path"><div class="study-path-heading"><div><p class="caption">贯穿十章的通勤问题</p><h2>${M(stage.question)}</h2><p class="chapter-en" lang="en">${E(stage.en)}</p></div><a class="text-link" href="#path">完整路线</a></div>
       <p>${M(stage.start)}</p><ol class="walkthrough">${stage.steps.map(step => `<li>${M(step)}</li>`).join('')}</ol>${dataTable()}
       <div class="study-path-actions">${previous ? `<a class="secondary" href="${link(previous)}">回看第 ${previous.id} 章的例子</a>` : ''}<a class="secondary" href="#ch-${id}/section-${stage.section}">去本章推导</a></div>
       <p class="handoff"><b>${next ? `第 ${next.id} 章要回答` : '做英文模考前'}</b> ${M(stage.handoff)}</p></section>`;
@@ -116,11 +116,11 @@ window.StudyPath = (() => {
     const stage = stages[i];
     if (!stage) return '';
     const next = stages[i + 1];
-    return `<aside class="next-study"><h2>进入下一步前</h2><p>${E(stage.check)}</p><p>${M(stage.handoff)}</p><a class="primary" href="${next ? link(next) : '#exam'}">${next ? `继续同一个例子 · 第 ${next.id} 章` : '用英文模考检验'}</a></aside>`;
+    return `<aside class="next-study"><h2>进入下一步前</h2><p>${M(stage.check)}</p><p>${M(stage.handoff)}</p><a class="primary" href="${next ? link(next) : '#exam'}">${next ? `继续同一个例子 · 第 ${next.id} 章` : '用英文模考检验'}</a></aside>`;
   }
 
   function overview() {
-    return `<div class="page-head"><p class="eyebrow">LEARNING SEQUENCE</p><h1>用同一个问题学完十章</h1><p>每次只加一个新的工具。先看它回答了哪一个上一步留下的问题，再进对应小节推导。</p></div>${dataTable()}<div class="course-roadmap">${stages.map(stage => `<article class="card"><a href="${link(stage)}" class="path-stage-link"><span class="eyebrow">第 ${stage.id} 章</span><h2>${E(stage.question)}</h2><span lang="en">${E(stage.en)}</span></a><p>${M(stage.handoff)}</p></article>`).join('')}</div>`;
+    return `<div class="page-head"><p class="eyebrow">LEARNING SEQUENCE</p><h1>用同一个问题学完十章</h1><p>每次只加一个新的工具。先看它回答了哪一个上一步留下的问题，再进对应小节推导。</p></div>${dataTable()}<div class="course-roadmap">${stages.map(stage => `<article class="card"><a href="${link(stage)}" class="path-stage-link"><span class="eyebrow">第 ${stage.id} 章</span><h2>${M(stage.question)}</h2><span lang="en">${E(stage.en)}</span></a><p>${M(stage.handoff)}</p></article>`).join('')}</div>`;
   }
 
   return { panel, nextStep, overview };

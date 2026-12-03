@@ -50,8 +50,8 @@ window.StatTools = (() => {
   }
 
   function lookup() {
-    return `<details class="card lookup"><summary>查 Z / t 表</summary><p class="caption">输入统计量查看左尾、右尾和双尾概率，也可用累计概率反查临界值。</p>
-      <div id="lookup-controls" class="lab-controls"><label for="lookup-dist">参考分布<select class="field" id="lookup-dist"><option value="normal">标准正态 Z</option><option value="t">Student t</option></select></label><label id="lookup-df-label" for="lookup-df" hidden>自由度<input class="field" id="lookup-df" type="number" min="1" max="10000" step="1" value="9"></label><label for="lookup-stat">统计量<input class="field" id="lookup-stat" type="number" step="any" value="1.96"></label><label for="lookup-prob">累计概率 P(X ≤ c)<input class="field" id="lookup-prob" type="number" min="0.000001" max="0.999999" step="any" value="0.975"></label></div>
+    return `<details class="card lookup"><summary>查 Z / t 表</summary><p class="caption">${annotated('输入统计量查看左尾、右尾和双尾概率，也可用累计概率反查临界值。')}</p>
+      <div id="lookup-controls" class="lab-controls"><label for="lookup-dist"><span>${annotated('参考分布')}</span><select class="field" id="lookup-dist"><option value="normal">标准正态 (Standard normal Z)</option><option value="t">Student t</option></select></label><label id="lookup-df-label" for="lookup-df" hidden><span>${annotated('自由度')}</span><input class="field" id="lookup-df" type="number" min="1" max="10000" step="1" value="9"></label><label for="lookup-stat"><span>${annotated('统计量')}</span><input class="field" id="lookup-stat" type="number" step="any" value="1.96"></label><label for="lookup-prob"><span>${annotated('累计概率 P(X ≤ c)')}</span><input class="field" id="lookup-prob" type="number" min="0.000001" max="0.999999" step="any" value="0.975"></label></div>
       <output class="lab-results" id="lookup-result"></output></details>`;
   }
 
@@ -111,10 +111,10 @@ window.StatTools = (() => {
     if (!dark) line(xMin, yMin, xMin, yMax, '#8996b0');
     ctx.font = '12px system-ui,sans-serif'; ctx.fillStyle = textColor; ctx.textAlign = 'center';
     for (const x of xTicks) ctx.fillText(String(x), X(x), bottom + 15);
-    ctx.fillText(xLabel, (left + right) / 2, h - 6);
+    ctx.fillText(window.StudyTermLabels.plain(xLabel), (left + right) / 2, h - 6, w - 68);
     ctx.textAlign = 'right';
     for (const y of yTicks) ctx.fillText(String(y), left - 5, Y(y) + 4);
-    ctx.textAlign = 'left'; ctx.fillText(yLabel, left + 5, top + 4);
+    ctx.textAlign = 'left'; ctx.fillText(window.StudyTermLabels.plain(yLabel), left + 5, top + 4, w - left - 16);
     function curve(fn, color, { a = xMin, b = xMax, fill, base = yMin, width = 2.5, dash = [] } = {}) {
       if (a >= b) return;
       ctx.beginPath();
@@ -157,15 +157,16 @@ window.StatTools = (() => {
     });
   }
 
-  const slider = (id, label, min, max, step, value) => `<label for="${id}">${label}<input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"><output for="${id}" id="${id}-value"></output></label>`;
+  const annotated = value => window.StudyMath.text(value);
+  const slider = (id, label, min, max, step, value) => `<label for="${id}"><span>${annotated(label)}</span><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"><output for="${id}" id="${id}-value"></output></label>`;
   const chartLabel = '图表的数值总结显示在下方。';
 
   function view(scope) {
     return `<div class="page-head"><p class="eyebrow">INTERACTIVE LAB</p><h1>交互图解</h1><p>拖动参数，先预测结果会怎么变，再用图和公式解释。</p></div>
-    <div class="filters" aria-label="图解主题">${tabs.map(tab => `<button type="button" data-lab="${tab.id}" aria-pressed="${scope === tab.id}">${tab.title}</button>`).join('')}</div>
-    <section id="sampling-pane" class="card lab-pane" ${scope === 'sampling' ? '' : 'hidden'}><h2>样本更大，均值估计有多稳？</h2><p>设总体均值 μ = 50，数据独立来自正态总体。曲线是重复抽样时 X̄ 的分布。虚线保持 n = 4 供比较。</p><div class="lab-controls">${slider('sample-size','样本量 n',4,144,1,16)}${slider('pop-sd','总体标准差 σ',4,24,1,12)}</div><canvas id="sampling-chart" role="img" aria-label="从同一总体抽样的两条样本均值密度曲线。${chartLabel}"></canvas><output class="lab-results" id="sampling-result"></output><ol class="lab-steps"><li>把 n 从 16 拉到 64，观察 SE 怎样变。</li><li>固定 n 再提高 σ。哪个条件会增加估计的不确定性？</li></ol><a class="text-link" href="#ch-08">复习抽样分布</a></section>
-    <section id="regression-pane" class="card lab-pane" ${scope === 'regression' ? '' : 'hidden'}><h2>最小平方如何决定斜率？</h2><p>8 个点的 x 固定。改变斜率或散布，重新拟合截距和斜率。虚线段是每个观测的残差。</p><div class="lab-controls">${slider('true-slope','生成数据的斜率',-2,2,.1,1.1)}${slider('noise','散布幅度',0,4,.1,2)}</div><canvas id="regression-chart" role="img" aria-label="散点、最小平方拟合线和残差线段。${chartLabel}"></canvas><output class="lab-results" id="regression-result"></output><ol class="lab-steps"><li>把散布调到零，看看 R² 和残差平方和。再让生成斜率也等于零。</li><li>对比固定斜率时的两种散布。拟合斜率与生成斜率是两个量。</li></ol><a class="text-link" href="#ch-06">复习简单回归</a></section>
-    <section id="testing-pane" class="card lab-pane" ${scope === 'testing' ? '' : 'hidden'}><h2>检验方向怎样改变 p 值？</h2><p>在标准正态零分布下，紫线标记观测 z。浅紫面积对应 p 值。虚线标记所选 α 的临界值。</p><div class="lab-controls">${slider('z-stat','观测统计量 z',-3.8,3.8,.1,1.8)}${slider('test-alpha','显著性水平 α (%)',1,15,1,5)}<label for="test-tail">备择假设方向<select id="test-tail" class="field"><option value="two">双尾 ≠</option><option value="right">右尾 &gt;</option><option value="left">左尾 &lt;</option></select></label></div><canvas id="testing-chart" role="img" aria-label="标准正态零分布、尾部面积与临界值。${chartLabel}"></canvas><output class="lab-results" id="testing-result"></output><ol class="lab-steps"><li>保持 z = 1.8 和 α = 5%，分别选择右尾、左尾与双尾。</li><li>双尾 z 检验与使用同一标准误的 1 − α 置信区间相对应。t 检验要按其自由度取临界值。</li></ol><div class="actions"><a class="text-link" href="#ch-09">复习置信区间</a><a class="text-link" href="#ch-10">复习假设检验</a></div></section>`;
+    <div class="filters" aria-label="图解主题">${tabs.map(tab => `<button type="button" data-lab="${tab.id}" aria-pressed="${scope === tab.id}">${annotated(tab.title)}</button>`).join('')}</div>
+    <section id="sampling-pane" class="card lab-pane" ${scope === 'sampling' ? '' : 'hidden'}><h2>${annotated('样本更大，均值估计有多稳？')}</h2><p>${annotated('设总体均值 μ = 50，数据独立来自正态总体。曲线是重复抽样时 X̄ 的抽样分布。虚线保持 n = 4 供比较。')}</p><div class="lab-controls">${slider('sample-size','样本量 n',4,144,1,16)}${slider('pop-sd','总体标准差 σ',4,24,1,12)}</div><canvas id="sampling-chart" role="img" aria-label="从同一总体抽样的两条样本均值密度曲线。${chartLabel}"></canvas><output class="lab-results" id="sampling-result"></output><ol class="lab-steps"><li>${annotated('把 n 从 16 拉到 64，观察抽样标准差怎样变。')}</li><li>${annotated('固定 n 再提高 σ。哪个条件会增加估计的不确定性？')}</li></ol><a class="text-link" href="#ch-08">${annotated('复习抽样分布')}</a></section>
+    <section id="regression-pane" class="card lab-pane" ${scope === 'regression' ? '' : 'hidden'}><h2>${annotated('最小二乘如何决定斜率？')}</h2><p>${annotated('8 个点的 x 固定。改变斜率或散布，重新拟合截距和斜率。虚线段是每个观测的残差。')}</p><div class="lab-controls">${slider('true-slope','生成数据的斜率',-2,2,.1,1.1)}${slider('noise','散布幅度',0,4,.1,2)}</div><canvas id="regression-chart" role="img" aria-label="散点、最小平方拟合线和残差线段。${chartLabel}"></canvas><output class="lab-results" id="regression-result"></output><ol class="lab-steps"><li>${annotated('把散布调到零，看看 R² 和残差平方和。再让生成斜率也等于零。')}</li><li>${annotated('对比固定斜率时的两种散布。拟合斜率与生成斜率是两个量。')}</li></ol><a class="text-link" href="#ch-06">${annotated('复习简单回归')}</a></section>
+    <section id="testing-pane" class="card lab-pane" ${scope === 'testing' ? '' : 'hidden'}><h2>${annotated('检验方向怎样改变 p 值？')}</h2><p>${annotated('在标准正态零分布下，紫线标记观测 z。浅紫面积对应 p 值。虚线标记所选 α 的临界值。')}</p><div class="lab-controls">${slider('z-stat','观测统计量 z',-3.8,3.8,.1,1.8)}${slider('test-alpha','显著性水平 α (%)',1,15,1,5)}<label for="test-tail"><span>${annotated('备择假设方向')}</span><select id="test-tail" class="field"><option value="two">双尾 (two-tailed) ≠</option><option value="right">右尾 (right-tailed) &gt;</option><option value="left">左尾 (left-tailed) &lt;</option></select></label></div><canvas id="testing-chart" role="img" aria-label="标准正态零分布、尾部面积与临界值。${chartLabel}"></canvas><output class="lab-results" id="testing-result"></output><ol class="lab-steps"><li>${annotated('保持 z = 1.8 和 α = 5%，分别选择右尾、左尾与双尾。')}</li><li>${annotated('双尾 z 检验与使用同一标准误的 1 − α 置信区间相对应。t 检验要按其自由度取临界值。')}</li></ol><div class="actions"><a class="text-link" href="#ch-09">${annotated('复习置信区间')}</a><a class="text-link" href="#ch-10">${annotated('复习假设检验')}</a></div></section>`;
   }
 
   const field = id => document.getElementById(id);

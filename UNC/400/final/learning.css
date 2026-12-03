@@ -51,6 +51,20 @@
 .scope-heading { margin-top: 12px; font-size: 16px; }
 
 .source-note-inline { margin: 8px 0 0; }
+.term-label {
+  color: #405476;
+  font-size: .88em;
+  font-weight: 650;
+  letter-spacing: normal;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+
+:is(h1, h2, h3) .term-label { font-size: .65em; }
+.course-outline nav a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+.course-outline nav a > span { min-width: 0; }
+.formula .term-label { font-size: .9em; }
+.hero .term-label { color: #dfd3ff; }
 .section-back { margin-bottom: 10px; }
 .section-primer {
   display: grid;
