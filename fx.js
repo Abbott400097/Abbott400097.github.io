@@ -133,6 +133,131 @@ ${cm}
   const builders = { rig: rigSVG, graph: graphSVG, map: mapSVG };
   $$('.viz[data-viz]').forEach((el) => { el.innerHTML = builders[el.dataset.viz](); });
 
+  // Synchronized gripper commands with different object outcomes.
+  function initActionMemory(canvas) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const width = 248, height = 186;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const phase = (t, start, end) => easeInOut(Math.max(0, Math.min(1, (t - start) / (end - start))));
+    ctx.scale(canvas.width / width, canvas.height / height);
+
+    function path(points) {
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      points.slice(1).forEach((point) => ctx.lineTo(...point));
+    }
+
+    function stroke(points, color, weight = 1) {
+      path(points);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = weight;
+      ctx.stroke();
+    }
+
+    function drawFloor(center) {
+      const point = (i, j) => [center + (i - j) * 8, 123 + (i + j) * 4];
+      for (let k = -3; k <= 3; k++) {
+        stroke([point(k, -3), point(k, 3)], '#2A506D', 0.7);
+        stroke([point(-3, k), point(3, k)], '#2A506D', 0.7);
+      }
+    }
+
+    function drawBlock(x, y) {
+      const top = [x, y - 7], left = [x - 11, y - 1];
+      const right = [x + 11, y - 1], middle = [x, y + 5], bottom = [x, y + 17];
+      const faces = [
+        { points: [left, middle, bottom, [x - 11, y + 11]], color: '#8D592F' },
+        { points: [middle, right, [x + 11, y + 11], bottom], color: '#B77738' },
+        { points: [top, right, middle, left], color: '#E5A650' },
+      ];
+      for (const { points, color } of faces) {
+        path(points);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = '#FFD08A';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+    }
+
+    function drawGripper(x, y, close) {
+      const jaw = 17 - 5 * close;
+      stroke([[x, y - 17], [x, y - 5]], '#729FBF', 2);
+      for (const side of [-1, 1]) {
+        stroke([[x + side * 8, y + 3], [x + side * jaw, y + 11],
+          [x + side * jaw, y + 22], [x + side * (jaw - 2), y + 24]], '#91C7ED', 2.2);
+      }
+      ctx.beginPath();
+      ctx.roundRect(x - 14, y - 6, 28, 13, 3);
+      ctx.fillStyle = '#1A4161';
+      ctx.fill();
+      ctx.strokeStyle = '#A8D6F5';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#A8D6F5';
+      ctx.fill();
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineJoin = ctx.lineCap = 'round';
+      const approach = phase(t, 0.08, 0.39);
+      const close = phase(t, 0.40, 0.54);
+      const lift = phase(t, 0.55, 0.86);
+      const offsetX = -14 + 14 * approach + 9 * lift;
+      const gripY = 59 + 26 * approach - 30 * lift;
+
+      ctx.textAlign = 'center';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillStyle = '#A8C9E2';
+      ctx.fillText('Same control commands', 124, 23);
+      stroke([[17, 34], [231, 34]], '#355775', 0.8);
+      stroke([[124, 44], [124, 143]], '#345470', 0.8);
+
+      for (const [center, pickedUp] of [[62, true], [179, false]]) {
+        drawFloor(center);
+        ctx.setLineDash([2, 4]);
+        stroke([[center - 14, 59], [center, 85], [center + 9, 55]], '#5984A9', 0.8);
+        ctx.setLineDash([]);
+        drawBlock(pickedUp ? center + 9 * lift : center + 28, pickedUp ? 108 - 30 * lift : 108);
+        drawGripper(center + offsetX, gripY, close);
+        ctx.font = '600 10px system-ui, sans-serif';
+        ctx.fillStyle = pickedUp ? '#FFD08A' : '#B5CCE0';
+        ctx.fillText(pickedUp ? 'Object lifted' : 'Object stays put', center, 163);
+      }
+    }
+
+    let frame = 0;
+    const showOutcome = () => {
+      cancelAnimationFrame(frame);
+      draw(1);
+    };
+    draw(1);
+    motion.addEventListener('change', showOutcome);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || motion.matches) {
+        showOutcome();
+        return;
+      }
+      const start = performance.now();
+      draw(0);
+      function animate(now) {
+        const progress = Math.min(1, (now - start) / 3400);
+        draw(progress);
+        if (progress < 1) frame = requestAnimationFrame(animate);
+      }
+      frame = requestAnimationFrame(animate);
+    }, { threshold: 0.35 });
+    observer.observe(canvas);
+  }
+
+  const actionMemory = $('#action-memory-viz');
+  if (actionMemory) initActionMemory(actionMemory);
+
   // ---------- Run loops only while visible ----------
   const smil = (root, on) => $$('svg', root).forEach((s) => {
     if (!s.pauseAnimations) return;

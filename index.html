@@ -493,6 +493,7 @@ ul.joints li::after {
   box-shadow: 0 24px 50px -28px rgba(12, 30, 46, 0.8);
 }
 .viz svg { display: block; width: 100%; height: 100%; }
+.viz canvas { display: block; width: 100%; height: 100%; }
 .viz::before {
   content: "";
   position: absolute;
@@ -1594,13 +1595,18 @@ dialog.keys { max-width: min(36rem, calc(100% - 2rem)); }
   <section class="sec" id="research" data-ghost="Research" aria-labelledby="h-research" tabindex="-1">
     <h2 id="h-research" data-decode>Research</h2>
     <div class="sec-body">
-      <article class="entry card rv" id="vla-memory">
-        <div class="entry-head">
-          <h3>Memory for vision-language-action policies</h3>
-          <span class="when">October 2026 – Present</span>
+      <article class="entry card split rv" id="vla-memory">
+        <div class="split-text">
+          <div class="entry-head">
+            <h3>Action as Memory</h3>
+            <span class="when">October 2026 – Present</span>
+          </div>
+          <p class="where">Research intern, <a href="https://tasl-lab.github.io/">Trustworthy Autonomous Systems Laboratory (TASL)</a>, Georgia Tech</p>
+          <p>At Georgia Tech’s Trustworthy Autonomous Systems Laboratory (TASL), I lead the experimental design and technical execution of the Action as Memory project, working with Litian Gong in Prof. Jiachen Li’s group. I develop memory mechanisms for robot policies and build the training and closed-loop evaluation pipelines to test them. I benchmarked π₀.₅ and FrameSamp+Modul checkpoints on 760 paired RoboMME episodes. In a separate Diffusion Policy study, I identified a recurring failure in which the robot stopped before its first successful grasp. To investigate, I designed simulation experiments that replay identical control commands while changing whether the robot actually picks up or deposits an object. Those experiments now guide my work on how policies use visual history, past actions, and robot state to distinguish attempted actions from completed steps in long-horizon manipulation.</p>
         </div>
-        <p class="where">Research intern, <a href="https://tasl-lab.github.io/">Trustworthy Autonomous Systems Laboratory (TASL)</a>, Georgia Tech</p>
-        <p>I work with Litian Gong in Prof. Jiachen Li’s lab on whether a robot’s past actions can complement visual memory in long-horizon manipulation. I evaluated released π0.5 baseline and FrameSamp+Modul checkpoints on 760 paired <a href="https://github.com/RoboMME/robomme_benchmark">RoboMME</a> episodes and examined failures and timeouts. I’m now using Diffusion Policy to compare a policy that uses visual history with one that also sees the robot’s executed actions, testing whether that extra information helps it track task progress.</p>
+        <div class="viz">
+          <canvas id="action-memory-viz" width="744" height="558" role="img" aria-label="Illustration of two grippers following the same commands. One lifts its block, and the other leaves its block on the table."></canvas>
+        </div>
       </article>
       <article class="entry card split rv">
         <div class="split-text">
@@ -1922,7 +1928,7 @@ dialog.keys { max-width: min(36rem, calc(100% - 2rem)); }
 
 <script src="sim.js"></script>
 <script src="hero3d.js"></script>
-<script src="fx.js"></script>
+<script src="fx.js?v=action-memory"></script>
 <script src="extras.js"></script>
 <script src="more.js"></script>
 </body>
