@@ -1538,8 +1538,8 @@ dialog.keys { max-width: min(36rem, calc(100% - 2rem)); }
       <span class="zh" lang="zh-CN" aria-hidden="true">李秉羲</span>
     </h1>
     <p class="typer"><span class="sr">Interested in embodied AI, robot learning, vision-language-action models, and reinforcement learning.</span><span aria-hidden="true">Interested in <span class="tw" data-words="embodied AI|robot learning|vision-language-action models|reinforcement learning">embodied AI</span><span class="caret"></span></span></p>
-    <p class="lede">Undergraduate researcher at UNC Chapel Hill. I work on robot learning for dexterous hands: simulation, teleoperation, reinforcement learning, and vision-language-action models.</p>
-    <p class="lede-2">Research assistant in <a href="https://dingmyu.github.io/">Prof. Mingyu Ding</a>'s <a href="https://ideal.cs.unc.edu/">IDEAL Lab</a>. Data science major, second major in computer science.</p>
+    <p class="lede">Undergraduate researcher at UNC Chapel Hill. I work on robot learning, with a focus on policy memory and dexterous manipulation.</p>
+    <p class="lede-2">Data science major, pursuing a second major in computer science. I’m currently a research intern at <a href="#vla-memory">Georgia Tech’s TASL</a>.</p>
     <div class="actions">
       <a class="btn primary" href="Bingxi_Li_CV.pdf">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 8.5h4M6 11h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -1594,6 +1594,14 @@ dialog.keys { max-width: min(36rem, calc(100% - 2rem)); }
   <section class="sec" id="research" data-ghost="Research" aria-labelledby="h-research" tabindex="-1">
     <h2 id="h-research" data-decode>Research</h2>
     <div class="sec-body">
+      <article class="entry card rv" id="vla-memory">
+        <div class="entry-head">
+          <h3>Memory for vision-language-action policies</h3>
+          <span class="when">October 2026 – Present</span>
+        </div>
+        <p class="where">Research intern, <a href="https://tasl-lab.github.io/">Trustworthy Autonomous Systems Laboratory (TASL)</a>, Georgia Tech</p>
+        <p>I work with Litian Gong in Prof. Jiachen Li’s lab on whether a robot’s past actions can complement visual memory in long-horizon manipulation. I evaluated released π0.5 baseline and FrameSamp+Modul checkpoints on 760 paired <a href="https://github.com/RoboMME/robomme_benchmark">RoboMME</a> episodes and examined failures and timeouts. I’m now using Diffusion Policy to compare a policy that uses visual history with one that also sees the robot’s executed actions, testing whether that extra information helps it track task progress.</p>
+      </article>
       <article class="entry card split rv">
         <div class="split-text">
           <div class="entry-head">
@@ -1904,7 +1912,7 @@ dialog.keys { max-width: min(36rem, calc(100% - 2rem)); }
     </div>
     <div class="foot-meta">
       <span>Bingxi Li, Chapel Hill, NC</span>
-      <span>Updated October 2026</span>
+      <span>Updated December 2026</span>
     </div>
   </div>
   <a class="totop" href="#top" aria-label="Back to top">
