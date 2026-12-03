@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="从概率和数据出发，学会回归与统计推断。ECON 400 中文期末复习、交互图表、章节自测与模拟考试。">
+  <title>ECON 400 · 期末复习</title>
+  <link rel="stylesheet" href="katex/katex.min.css">
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="course.css?v=2">
+  <link rel="stylesheet" href="learning.css?v=3">
+  <script defer src="katex/katex.min.js"></script>
+  <script defer src="katex/auto-render.min.js"></script>
+  <script defer src="math-format.js?v=3"></script>
+  <script defer src="formula-tex.js?v=3"></script>
+  <script defer src="study-path.js?v=3"></script>
+  <script defer src="course.js?v=3"></script>
+  <script defer src="course-foundations.js?v=3"></script>
+  <script defer src="course-models.js?v=3"></script>
+  <script defer src="course-inference.js?v=3"></script>
+  <script defer src="lesson-notes-a.js?v=3"></script>
+  <script defer src="lesson-notes-b.js?v=3"></script>
+  <script defer src="source-figures.js?v=2"></script>
+  <script defer src="original-data.js?v=2"></script>
+  <script defer src="original-topics.js?v=2"></script>
+  <script defer src="original-answers.js?v=3"></script>
+  <script defer src="original-view.js?v=3"></script>
+  <script defer src="foundations.js"></script>
+  <script defer src="inference.js"></script>
+  <script defer src="practice.js"></script>
+  <script defer src="exam-english.js?v=3"></script>
+  <script defer src="quiz-english.js?v=3"></script>
+  <script defer src="tools.js?v=3"></script>
+  <script defer src="app.js?v=3"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳到正文</a>
+  <header class="top">
+    <div class="top-inner">
+      <a class="wordmark" href="#home" aria-label="ECON 400 首页"><span class="mark" aria-hidden="true">Σ</span><span>ECON <b>400</b></span></a>
+      <nav class="top-links" aria-label="主导航">
+        <a href="#home" data-nav="home">学习路线</a>
+        <a href="#formulas" data-nav="formulas">公式</a>
+        <a href="#lab" data-nav="lab">图解</a>
+        <a href="#exam" data-nav="exam">模拟考</a>
+      </nav>
+      <button id="search-open" class="search-button" type="button" aria-haspopup="dialog" aria-label="搜索课程"><span class="search-icon" aria-hidden="true"></span><span class="search-label">搜索</span><kbd aria-hidden="true">/</kbd></button>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="学习目录">
+      <button id="sidebar-toggle" class="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-body" type="button">章节目录 <span aria-hidden="true">☰</span></button>
+      <div id="sidebar-body" class="sidebar-body"></div>
+    </aside>
+    <main id="content" tabindex="-1">
+      <noscript>请开启 JavaScript 以查看课程、练习和模拟考试。</noscript>
+      <p id="loading">正在加载课程…</p>
+    </main>
+  </div>
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <div class="dialog-head"><h2 id="search-title">搜索课程</h2><form method="dialog"><button class="quiet" type="submit">关闭</button></form></div>
+    <label class="sr-only" for="search-input">输入关键词</label>
+    <input id="search-input" type="search" placeholder="例如：边际效应、p-value、抽样分布" autocomplete="off">
+    <div id="search-results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>
