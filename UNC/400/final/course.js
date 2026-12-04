@@ -12,8 +12,10 @@ window.CourseStudio = (() => {
   const key = (unit, section) => `${unit.id}-${section.id}`;
   const target = section => `topic-${section.id}`;
   const href = (unit, section) => `#ch-${unit.id}/section-${section.id}`;
+  const figureHref = (unit, section) => `#ch-${unit.id}/figure-${section.id}`;
   const seriesColor = (series, index) => colors[series.color] || palette[index % palette.length];
   const topicNotes = id => window.LessonNotesA?.[id] || window.LessonNotesB?.[id];
+  const chapterFigures = unit => (window.StudyFigures || []).filter(figure => figure.chapter === unit.id);
 
   function pageRange(ranges = []) {
     return ranges.map(([from, to = from]) => from === to ? from : `${from}–${to}`).join('、');
@@ -65,7 +67,7 @@ window.CourseStudio = (() => {
     const figure = section.figure;
     if (!figure) return '';
     const figId = `figure-${key(unit, section)}`;
-    return `<figure class="course-figure" data-course-figure="${key(unit, section)}" aria-labelledby="${figId}-label">
+    return `<figure class="course-figure" id="figure-${section.id}" data-course-figure="${key(unit, section)}" aria-labelledby="${figId}-label">
       <div class="figure-head"><h3 id="${figId}-label">${math(figure.title)}</h3><button class="quiet figure-reset" type="button" data-reset>重置</button></div>
       <figcaption>${math(figure.caption)}</figcaption>
       <div class="figure-controls">${figure.controls.map(control => controlHtml(figId, control)).join('')}</div>
@@ -79,40 +81,55 @@ window.CourseStudio = (() => {
     return `<figure class="source-figure"><a class="source-image" href="${escape(figure.file)}" target="_blank" rel="noopener"><img src="${escape(figure.file)}" width="${escape(figure.width)}" height="${escape(figure.height)}" alt="${escape(figure.alt)}" decoding="async" loading="lazy"></a><figcaption><h3>${math(figure.title)}</h3><p>${math(figure.caption)}</p><p class="caption">${escape(figure.creator)} · <a class="text-link" href="${escape(figure.url)}" target="_blank" rel="noopener">原图</a>${license}</p></figcaption></figure>`;
   }
 
-  function chapter(unit, legacyLesson) {
-    const sources = (window.StudyFigures || []).filter(figure => figure.chapter === unit.id);
+  function sectionFooter(unit, index) {
+    const previous = unit.sections[index - 1];
+    const next = unit.sections[index + 1];
+    return `<nav class="in-page-links course-section-footer" aria-label="小节翻页">
+      ${previous ? `<a class="secondary" href="${href(unit, previous)}">上一小节</a>` : ''}
+      <a class="primary" href="${next ? href(unit, next) : `#ch-${unit.id}/quiz`}">${next ? '下一小节' : '做本章自测'}</a>
+    </nav>`;
+  }
+
+  function chapter(unit) {
+    const sources = chapterFigures(unit);
     const notes = topicNotes(unit.id);
     const coach = window.LectureCoach;
     const coached = coach.has(unit.id);
-    const guide = window.PlainGuide.view(unit.id, coached ? '通勤综合图解' : undefined);
-    const outline = `${window.StudyPath.panel(unit.id)}
-    <div id="course-contents" class="course-outline"><div><h2>这一章要解决什么？</h2><ul>${unit.goals.map(goal => `<li>${math(goal)}</li>`).join('')}</ul></div><nav aria-label="本章小节"><h2>按小节阅读</h2>${unit.sections.map((section, index) => `<a href="${href(unit, section)}"><span>${index + 1}.</span><span>${math(section.title)}</span>${section.figure ? '<small>含演示</small>' : ''}</a>`).join('')}</nav></div>`;
-    const header = `<header class="lesson-header course-header${coached ? ' coached-header' : ''}"><p class="eyebrow">第 ${unit.id} 章 · <span lang="en">${escape(legacyLesson.english)}</span></p><h1>${math(unit.title || legacyLesson.title)}</h1>${coached ? '' : `<p>${math(unit.intro)}</p>`}
-    <div class="section-nav">${coached ? '' : `<button class="quiet" type="button" data-jump="study-path">接着上章学</button><button class="quiet" type="button" data-jump="course-contents">本章目录</button>`}<button class="quiet" type="button" data-jump="lesson-formulas">公式</button><button class="quiet" type="button" data-jump="lesson-quiz">精选自测</button><button class="quiet" type="button" data-jump="original-practice">原题与答案</button></div></header>`;
-    const sections = `<div id="lesson-explain" class="course-sections">${unit.sections.map((section, index) => {
+    return `<div id="lesson-explain" class="course-sections">${unit.sections.map((section, index) => {
       const note = notes?.sections?.[section.id];
-      const preceding = unit.sections[index - 1];
       const lesson = coach.lesson(unit.id, section.id);
       const introduction = `${section.hook ? `<p class="section-hook">${math(section.hook)}</p>` : ''}${note?.sourceNote ? `<p class="caption source-note-inline">${math(note.sourceNote)}</p>` : ''}`;
-      const material = `${preceding ? `<p class="section-back caption">需要前一步？ <a class="text-link" href="${href(unit, preceding)}">${math(preceding.title)}</a></p>` : ''}${primer(note)}
+      const material = `${primer(note)}
       <div class="course-reading">${section.paragraphs.map(part => `<p>${math(part)}</p>`).join('')}</div>
       ${(section.math || []).map(block => formulaPanel(block, unit, note)).join('')}${interactive(unit, section)}${sources.filter(figure => figure.section === section.id).map(sourceFigure).join('')}${guided(section.guided)}${examLanguage(note?.exam)}${section.recall ? `<details class="recall"><summary>${math(section.recall.prompt)}</summary><p>${math(section.recall.answer)}</p></details>` : ''}`;
-      return `<section class="course-section${coached ? ' coached-section' : ''}" id="${target(section)}"><header><div class="section-source"><p class="chapter-section-number">${unit.id}.${index + 1}</p>${sourceBadge(unit.id, note, true)}</div><h2>${lesson ? text(lesson.title, false, false) : math(section.title)}</h2>${lesson ? '' : introduction}</header>
+      return `<section class="course-section${coached ? ' coached-section' : ''}" id="${target(section)}"${index > 0 ? ' hidden' : ''}><header><div class="section-source"><p class="chapter-section-number">${unit.id}.${index + 1}</p>${sourceBadge(unit.id, note, true)}</div><h2>${lesson ? text(lesson.title, false, false) : math(section.title)}</h2>${lesson ? '' : introduction}</header>
       ${lesson ? coach.view(unit, section, index) : ''}${window.PlainGuide.examples(unit.id, section.id)}
-      ${lesson ? `<details class="lecture-access"><summary>展开原讲义、公式和图解</summary><div class="lecture-access-body"><h3>${math(section.title)}</h3>${introduction}${material}</div></details>` : material}</section>`;
+      ${lesson ? `<details class="lecture-access"><summary>展开原讲义、公式和图解</summary><div class="lecture-access-body"><h3>${math(section.title)}</h3>${introduction}${material}</div></details>` : material + sectionFooter(unit, index)}</section>`;
     }).join('')}</div>`;
-    const takeaways = `${sources.some(figure => !unit.sections.some(section => section.id === figure.section)) ? `<section class="section"><h2>对照图</h2>${sources.filter(figure => !unit.sections.some(section => section.id === figure.section)).map(sourceFigure).join('')}</section>` : ''}
-    <section class="section card course-takeaways"><h2>合上讲义，试着复述</h2><ul>${unit.takeaway.map(item => `<li>${math(item)}</li>`).join('')}</ul></section>`;
-    return coached
-      ? `${header}${coach.navigation(unit)}${sections}${guide}<details class="lecture-access lecture-support"><summary>学习路线、本章目录和要点</summary><div class="lecture-access-body"><p>${math(unit.intro)}</p>${outline}${takeaways}</div></details>`
-      : `${header}${outline}${sections}${takeaways}`;
+  }
+
+  function chapterNotes(unit) {
+    const extraFigures = chapterFigures(unit).filter(figure => !unit.sections.some(section => figure.section === section.id));
+    return `<div id="chapter-notes">
+      <section class="section"><h2>这一章要解决什么？</h2><p>${math(unit.intro)}</p><ul>${unit.goals.map(goal => `<li>${math(goal)}</li>`).join('')}</ul></section>
+      ${extraFigures.length ? `<section class="section"><h2>对照图</h2>${extraFigures.map(sourceFigure).join('')}</section>` : ''}
+      <section class="section card course-takeaways"><h2>合上讲义，试着复述</h2><ul>${unit.takeaway.map(item => `<li>${math(item)}</li>`).join('')}</ul></section>
+    </div>`;
+  }
+
+  function select(root, targetId) {
+    const sections = [...root.querySelectorAll('#lesson-explain .course-section')];
+    const requested = targetId ? root.querySelector('#' + CSS.escape(targetId))?.closest('.course-section') : null;
+    const active = sections.includes(requested) ? requested : sections[0];
+    sections.forEach(section => { section.hidden = section !== active; });
+    return active;
   }
 
   function diagramIndex(units) {
-    return `<div class="page-head"><p class="eyebrow">VISUAL EXPLORATIONS</p><h1>按概念找图解</h1><p>进入小节即可看到推导、交互图和读图任务。先预测改变一个参数会发生什么，再操作验证。</p><div class="actions"><a class="secondary" href="#lab/classic">打开三个综合实验</a></div></div>
+    return `<div class="page-head"><p class="eyebrow">VISUAL EXPLORATIONS</p><h1>按概念找图解</h1><p>选一个图解，先预测参数变化的结果，再操作验证。</p><div class="actions"><a class="secondary" href="#lab/classic">打开三个综合实验</a></div></div>
       <div class="diagram-index">${units.map(unit => {
         const diagrams = unit.sections.filter(section => section.figure);
-        return `<section class="card"><h2>${unit.id} · ${math(unit.title || unit.english)}</h2><div class="chapter-list">${diagrams.map(section => `<a href="${href(unit, section)}">${math(section.figure.title)}</a>`).join('')}</div></section>`;
+        return `<section class="card"><h2>${unit.id} · ${math(unit.title || unit.english)}</h2><div class="chapter-list">${diagrams.map(section => `<a href="${figureHref(unit, section)}">${math(section.figure.title)}</a>`).join('')}</div></section>`;
       }).join('')}</div>`;
   }
 
@@ -285,5 +302,5 @@ window.CourseStudio = (() => {
     for (const observer of observers.splice(0)) observer.disconnect();
   }
 
-  return { chapter, diagramIndex, guided, mount, stop, sourceIndex, topicNotes, pageRange };
+  return { chapter, chapterNotes, select, diagramIndex, guided, mount, stop, sourceIndex, topicNotes, pageRange };
 })();

@@ -13,12 +13,13 @@
   <link rel="stylesheet" href="learning.css?v=4">
   <link rel="stylesheet" href="plain-guide.css?v=5">
   <link rel="stylesheet" href="lecture-coach.css?v=7">
+  <link rel="stylesheet" href="study-interface.css?v=8">
   <script defer src="katex/katex.min.js"></script>
   <script defer src="katex/auto-render.min.js"></script>
   <script defer src="math-format.js?v=4"></script>
   <script defer src="formula-tex.js?v=3"></script>
   <script defer src="study-path.js?v=4"></script>
-  <script defer src="course.js?v=6"></script>
+  <script defer src="course.js?v=8"></script>
   <script defer src="course-foundations.js?v=4"></script>
   <script defer src="course-models.js?v=4"></script>
   <script defer src="course-inference.js?v=3"></script>
@@ -32,7 +33,7 @@
   <script defer src="original-data.js?v=2"></script>
   <script defer src="original-topics.js?v=2"></script>
   <script defer src="original-answers.js?v=3"></script>
-  <script defer src="original-view.js?v=4"></script>
+  <script defer src="original-view.js?v=8"></script>
   <script defer src="foundations.js"></script>
   <script defer src="inference.js"></script>
   <script defer src="practice.js"></script>
@@ -46,8 +47,8 @@
   <script defer src="lecture-steps-08.js?v=7"></script>
   <script defer src="lecture-steps-09.js?v=7"></script>
   <script defer src="lecture-steps-10.js?v=7"></script>
-  <script defer src="lecture-coach.js?v=7"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="lecture-coach.js?v=8"></script>
+  <script defer src="app.js?v=8"></script>
 </head>
 <body>
   <a class="skip" href="#content">跳到正文</a>
@@ -55,17 +56,17 @@
     <div class="top-inner">
       <a class="wordmark" href="#home" aria-label="ECON 400 首页"><span class="mark" aria-hidden="true">Σ</span><span>ECON <b>400</b></span></a>
       <nav class="top-links" aria-label="主导航">
-        <a href="#home" data-nav="home">学习路线</a>
-        <a href="#formulas" data-nav="formulas">公式</a>
-        <a href="#lab" data-nav="lab">图解</a>
+        <a href="#home" data-nav="home">学习</a>
+        <a href="#original" data-nav="original">老师原题</a>
         <a href="#exam" data-nav="exam">模拟考</a>
+        <a href="#resources" data-nav="resources">资料</a>
       </nav>
-      <button id="search-open" class="search-button" type="button" aria-haspopup="dialog" aria-label="搜索课程"><span class="search-icon" aria-hidden="true"></span><span class="search-label">搜索</span><kbd aria-hidden="true">/</kbd></button>
+      <div class="top-actions"><button id="sidebar-toggle" class="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-body" type="button" hidden>章节目录</button>
+      <button id="search-open" class="search-button" type="button" aria-haspopup="dialog" aria-label="搜索课程"><span class="search-icon" aria-hidden="true"></span><span class="search-label">搜索</span><kbd aria-hidden="true">/</kbd></button></div>
     </div>
   </header>
   <div class="layout">
-    <aside class="sidebar" aria-label="学习目录">
-      <button id="sidebar-toggle" class="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-body" type="button">章节目录 <span aria-hidden="true">☰</span></button>
+    <aside class="sidebar" aria-label="学习目录" hidden>
       <div id="sidebar-body" class="sidebar-body"></div>
     </aside>
     <main id="content" tabindex="-1">

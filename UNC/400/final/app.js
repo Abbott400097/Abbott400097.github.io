@@ -48,9 +48,10 @@ let formulaScope = 'all';
 let labScope = 'sampling';
 let route = [];
 let timer;
+let searchIndex;
 
 function restore() {
-  const empty = { completed: {}, checked: {}, exam: null };
+  const empty = { completed: {}, checked: {}, exam: null, resume: null };
   try { return { ...empty, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; }
   catch { return empty; }
 }
@@ -71,25 +72,40 @@ const btnLink = (href, label, primary = false) => `<a class="${primary ? 'primar
 const jump = (id, label) => `<button class="quiet" type="button" data-jump="${esc(id)}">${esc(label)}</button>`;
 const fieldId = (q, index) => `${q.id}-${index}`;
 
-function side() {
+function courseProgress() {
   const count = lessons.filter(lesson => state.completed[lesson.id]).length;
   const total = lessons.length || 10;
+  return { count, total };
+}
+
+function side(selected) {
+  sidebar.hidden = !selected;
+  sidebarToggle.hidden = !selected;
+  if (!selected) {
+    sidebarBody.replaceChildren();
+    return;
+  }
+  const { count, total } = courseProgress();
+  const activeTopic = main.querySelector('.course-section:not([hidden])')?.id;
   sidebarBody.innerHTML = `<div class="side-progress"><div>学习进度 <span>${count} / ${total} 章</span></div><div class="progress-track" role="progressbar" aria-label="已完成章节" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${count}"><i style="width:${count / total * 100}%"></i></div></div>
-    ${groups.map(group => `<div class="side-group"><p class="side-label">${esc(group.name)}</p>${group.ids.map(getLesson).filter(Boolean).map(lesson => `<a class="side-link" href="${chapterLink(lesson)}" ${route[0] === `ch-${lesson.id}` ? 'aria-current="page"' : ''}><span class="side-num">${lesson.id}</span>${esc(lesson.title)}${state.completed[lesson.id] ? '<span class="side-done" aria-label="已完成">✓</span>' : ''}</a>`).join('')}</div>`).join('')}
-    <div class="side-group"><p class="side-label">复习入口</p><a class="side-link" href="#path">十章怎么连起来</a><a class="side-link" href="#original">老师原题与答案</a><a class="side-link" href="#review">错题复习</a><a class="side-link" href="#coverage">PPT 与考点核对</a></div>`;
+    <nav aria-label="章节与小节">${groups.map(group => `<div class="side-group"><p class="side-label">${esc(group.name)}</p>${group.ids.map(getLesson).filter(Boolean).map(lesson => {
+      const current = lesson.id === selected.id;
+      const topics = current ? unitById.get(lesson.id)?.sections || [] : [];
+      return `<a class="side-link" href="${chapterLink(lesson)}" ${current ? 'aria-current="page"' : ''}><span class="side-num">${lesson.id}</span>${esc(lesson.title)}${state.completed[lesson.id] ? '<span class="side-done" aria-label="已完成">✓</span>' : ''}</a>${topics.length ? `<ul class="side-topics">${topics.map(section => `<li><a href="${chapterLink(lesson, `/section-${section.id}`)}"${activeTopic === `topic-${section.id}` ? ' aria-current="location"' : ''}>${mathText(window.LectureCoach.lesson(lesson.id, section.id)?.title || section.title, false, false)}</a></li>`).join('')}</ul>` : ''}`;
+    }).join('')}</div>`).join('')}</nav>`;
 }
 
 function home() {
-  const next = lessons.find(lesson => !state.completed[lesson.id]) || lessons[0];
-  return `<section class="hero"><div><p class="eyebrow">ECON 400 · FINAL REVIEW</p><h1>从数据出发<span>学会统计推断</span></h1><p>${mathText('从概率、概率分布和最小二乘讲起。读懂公式，动手算题，再用一套完整的模拟考检验掌握程度。', false)}</p><div class="actions">${next ? btnLink(chapterLink(next), next.id === '01' ? '从第 1 章开始' : `继续第 ${Number(next.id)} 章`, true) : ''}${btnLink('#exam', '查看模拟考')}</div></div><figure class="hero-figure"><canvas id="hero-plot" role="img" aria-label="两个以同一总体均值为中心的抽样分布。样本量越大，分布越窄。">样本量越大，样本均值的标准误越小。</canvas><figcaption>${mathText('样本越多，样本均值通常越稳定。', false)}</figcaption></figure></section>
-    <div class="quick-strip"><a href="#path">十章怎么连起来<small>用同一个例子串起来</small></a><a href="#formulas">公式速查<small>公式、使用条件、PPT 页码</small></a><a href="#original">老师原题与答案<small>英文原题、题后解析</small></a></div>
-    <section class="section"><div class="section-head"><h2>学习路线</h2><a class="text-link" href="#coverage">查看考点对照</a></div><div class="grid-3">${groups.map(group => `<article class="card route-card"><h3>${mathText(group.name, false)}</h3><p class="caption">${mathText(group.description, false)}</p><div class="chapter-list">${lessonLinks(group.ids)}</div></article>`).join('')}</div></section>
-    <section class="section"><div class="section-head"><h2>按考纲安排复习</h2></div><div class="grid-2"><article class="card"><h3>把复习时间集中到第 6–10 章</h3><p>${mathText('考纲预计约 75% 的分数来自后半学期。先补足条件概率、期望和方差，再做回归解释、抽样分布、置信区间与假设检验的混合题。', false)}</p></article><article class="card"><h3>用三轮练习检验掌握程度</h3><p>${mathText('第一轮看推导并闭卷做章末题。第二轮完整计时，写出统计量、条件和语境结论。第三轮按错因复盘，再尝试复述解题步骤。', false)}</p></article></div></section>
-    <section class="section"><div class="section-head"><h2>从题干找到方法</h2></div><div class="decision">
-    <details><summary>${mathText('题目给了条件，要求从总体缩小到某一组', false)}</summary><p>${mathText('先把分母改成已知组。反向推断用贝叶斯定理。若变量是连续的，先看联合密度的支持域，再按条件切片。', false)} <a class="text-link" href="#ch-02">${mathText('条件概率', false)}</a> · <a class="text-link" href="#ch-05">${mathText('联合分布', false)}</a></p></details>
-    <details><summary>${mathText('题目问一个因素变动后预测值怎样变', false)}</summary><p>${mathText('先认变量单位和函数形式。其他控制变量固定后求两个预测值之差，或求局部边际效应。检验因果解释还要讨论识别假设。', false)} <a class="text-link" href="#ch-07">${mathText('多元回归', false)}</a></p></details>
-    <details><summary>${mathText('题目给样本统计量，问精度或总体参数范围', false)}</summary><p>${mathText('区分总体数据的波动和估计量的标准误。算区间时写估计值 ± 临界值 × 标准误，再解释重复抽样覆盖。', false)} <a class="text-link" href="#ch-09">${mathText('置信区间', false)}</a></p></details>
-    <details><summary>${mathText('题目声称某个参数等于指定值', false)}</summary><p>${mathText('先用备择假设决定哪一端算极端，再在 H₀ 之下求统计量和 p 值。结尾写显著性水平、你的决定、对原问题的证据。')} <a class="text-link" href="#ch-10">${mathText('假设检验', false)}</a></p></details></div></section>`;
+  const previous = state.resume && getLesson(state.resume.id);
+  const lastSection = previous && unitById.get(previous.id)?.sections.find(section => section.id === state.resume.section);
+  const next = previous || lessons.find(lesson => !state.completed[lesson.id]) || lessons[0];
+  const nextHref = chapterLink(next, lastSection ? `/section-${lastSection.id}` : '');
+  const { count, total } = courseProgress();
+  return `<section class="study-landing"><div class="landing-main"><p class="landing-label" lang="en">ECON 400</p><h1>期末复习</h1>
+    <p>${previous ? `上次学到第 ${Number(previous.id)} 章 · ${mathText(lastSection?.title || previous.title, false, false)}` : '10 章讲义、英文练习和计时模考。'}</p>
+    <a class="landing-action" data-resume href="${nextHref}">${previous ? '继续学习' : `从第 ${Number(next.id)} 章开始`} <span aria-hidden="true">→</span></a></div>
+    <div class="landing-progress"><div><span>已完成</span><strong>${count}<small> / ${total} 章</small></strong></div><progress max="${total}" value="${count}" aria-label="已完成章节"></progress></div></section>
+    <section class="curriculum" aria-labelledby="curriculum-title"><h2 id="curriculum-title">课程目录</h2><div class="curriculum-grid">${groups.map(group => `<section class="curriculum-group"><h3>${esc(group.name)}</h3><ul>${group.ids.map(getLesson).filter(Boolean).map(lesson => `<li><a class="curriculum-row" href="${chapterLink(lesson)}"><span class="curriculum-number">${lesson.id}</span><span class="curriculum-title"><strong>${esc(lesson.title)}</strong><small lang="en">${esc(lesson.english)}</small></span><span class="curriculum-end"${state.completed[lesson.id] ? ' aria-label="已完成"' : ' aria-hidden="true"'}>${state.completed[lesson.id] ? '✓' : '›'}</span></a></li>`).join('')}</ul></section>`).join('')}</div></section>`;
 }
 
 function formulaList(formulas) {
@@ -120,34 +136,54 @@ function quizCard(lesson, check, index, displayIndex = index) {
   const selected = state.checked[key];
   const reveal = Number.isInteger(selected);
   const english = window.QuizEnglish?.[key];
-  return `<article class="card quiz-card" data-quiz="${key}"><fieldset><legend class="sr-only" lang="${english ? 'en' : 'zh-CN'}">${esc(english?.prompt || check.q)}</legend><h3>第 ${displayIndex + 1} 题 / Question ${displayIndex + 1}</h3>${examStem(english?.prompt, check.q)}${optionList(check.opts, `quiz-${key}`, selected, check.correct, reveal, english?.options)}</fieldset><details class="quiz-key" ${reveal ? 'open' : ''}><summary>题后答案 / Answer</summary><div class="feedback ${reveal ? selected === check.correct ? 'good' : 'bad' : ''}" aria-live="polite">${quizAnswer(check, english, selected)}</div></details></article>`;
+  return `<article class="card quiz-card" id="quiz-${key}" data-quiz="${key}"><fieldset><legend class="sr-only" lang="${english ? 'en' : 'zh-CN'}">${esc(english?.prompt || check.q)}</legend><h3>第 ${displayIndex + 1} 题 / Question ${displayIndex + 1}</h3>${examStem(english?.prompt, check.q)}${optionList(check.opts, `quiz-${key}`, selected, check.correct, reveal, english?.options)}</fieldset><details class="quiz-key" ${reveal ? 'open' : ''}><summary>题后答案 / Answer</summary><div class="feedback ${reveal ? selected === check.correct ? 'good' : 'bad' : ''}" aria-live="polite">${quizAnswer(check, english, selected)}</div></details></article>`;
 }
 
-function chapter(lesson) {
-  if (!lesson) return notFound();
+function chapterQuiz(lesson, focus) {
   const i = lessons.indexOf(lesson);
-  const done = !!state.completed[lesson.id];
-  const related = final.questions.filter(question => question.chapter === lesson.id || question.chapters?.includes(lesson.id));
+  const next = lessons[i + 1];
+  const indices = shortQuiz[lesson.id];
+  const questions = focus && lesson.checks[Number(focus)] && !indices.includes(Number(focus)) ? [...indices, Number(focus)] : indices;
+  return `<section class="section lesson-quiz-view" id="lesson-quiz"><div class="section-head"><h2>章节自测</h2><span class="caption">${questions.length} 题</span></div><div class="quiz">${questions.map((index, position) => quizCard(lesson, lesson.checks[index], index, position)).join('')}</div>
+    <div class="in-page-links">${btnLink(`#original/ch-${lesson.id}`, '做本章原题')}${next ? btnLink(chapterLink(next), '进入下一章', true) : btnLink('#exam', '去模拟考', true)}</div></section>`;
+}
+
+function chapterMaterials(unit, lesson) {
+  return `<section class="chapter-materials" id="lesson-materials"><div class="resource-list">
+    <a href="#formulas/ch-${lesson.id}"><strong>本章公式</strong><span>公式、条件和课件页码</span></a>
+    ${window.LectureCoach.has(unit.id) ? `<a href="${chapterLink(lesson, '/guide')}"><strong>通勤实验</strong><span>用按钮和滑块观察这章的变化</span></a>` : ''}
+    <a href="#coverage"><strong>课件与考点</strong><span>核对课件页段和对应练习</span></a>
+    </div>${window.StudyPath.panel(lesson.id)}
+    <details class="lecture-access" id="lesson-example"><summary>综合例题</summary><div class="lecture-access-body">${unit.worked ? window.CourseStudio.guided(unit.worked, '从题干到解释') : `<div class="reading">${paras(lesson.example.prompt)}${list(lesson.example.steps, 'ol')}<p class="answer">${mathText(lesson.example.answer)}</p></div>`}</div></details>
+    <details class="lecture-access"><summary>常见失分点</summary><div class="lecture-access-body">${list(lesson.pitfalls)}</div></details>
+    ${window.CourseStudio.chapterNotes(unit)}
+    ${window.StudyPath.nextStep(lesson.id)}
+    <p class="source">${esc(lesson.source || `课程资料 · 第 ${lesson.id} 章原版与课堂批注`)}</p></section>`;
+}
+
+function chapter(lesson, view, focus) {
   const unit = unitById.get(lesson.id);
   if (!unit) return notFound();
-  const review = `
-    <section class="section" id="lesson-formulas"><h2>公式与条件</h2>${formulaList(chapterFormulae(lesson))}</section>
-    <section class="section" id="lesson-example"><h2>综合例题</h2>${unit.worked ? window.CourseStudio.guided(unit.worked, '从题干到解释') : `<div class="card reading">${paras(lesson.example.prompt)}${list(lesson.example.steps, 'ol')}<p class="answer">${mathText(lesson.example.answer)}</p></div>`}</section>
-    <section class="section"><h2>常见失分点</h2><div class="card reading">${list(lesson.pitfalls)}</div></section>
-    <section class="section" id="lesson-quiz"><h2>章节自测 · ${shortQuiz[lesson.id].length} 题</h2><p>先写出理由，再选答案查看解析。</p><div class="quiz">${shortQuiz[lesson.id].map((index, position) => quizCard(lesson, lesson.checks[index], index, position)).join('')}</div></section>
-    ${window.StudyOriginals.section(lesson.id)}
-    ${related.length ? `<p class="actions">${btnLink(`#practice/${related[0].id}`, '看对应期末练习')}${btnLink('#coverage', '考点对照')}</p>` : ''}
-    ${window.StudyPath.nextStep(lesson.id)}
-    <p class="source">${esc(lesson.source || `课程资料 · 第 ${lesson.id} 章原版与课堂批注`)}</p>
-    <div class="in-page-links">${i > 0 ? btnLink(chapterLink(lessons[i - 1]), '上一章') : btnLink('#home', '学习路线')}<button class="${done ? 'secondary' : 'primary'}" data-complete="${lesson.id}" type="button" aria-pressed="${done}">${done ? '已完成 · 撤销' : '标记本章已完成'}</button>${i + 1 < lessons.length ? btnLink(chapterLink(lessons[i + 1]), '下一章') : btnLink('#exam', '去模拟考')}</div>`;
-  return window.CourseStudio.chapter(unit, lesson) + (window.LectureCoach.has(unit.id)
-    ? `<details class="lecture-access lecture-support"><summary>公式汇总、自测和老师原题</summary><div class="lecture-access-body">${review}</div></details>`
-    : review);
+  const done = !!state.completed[lesson.id];
+  const tabs = [
+    ['lecture', chapterLink(lesson), '讲义'],
+    ['quiz', chapterLink(lesson, '/quiz'), '自测'],
+    ['original', `#original/ch-${lesson.id}`, '本章原题'],
+    ['materials', chapterLink(lesson, '/materials'), '本章资料']
+  ];
+  const active = view === 'guide' ? 'materials' : view;
+  const content = view === 'quiz' ? chapterQuiz(lesson, focus) : view === 'materials' ? chapterMaterials(unit, lesson) :
+    view === 'guide' ? window.PlainGuide.view(lesson.id, '通勤实验') : window.CourseStudio.chapter(unit);
+  return `<header class="lesson-workspace-head"><div><p class="lesson-kicker">第 ${Number(lesson.id)} 章 <span lang="en">${esc(lesson.english)}</span></p><h1>${esc(lesson.title)}</h1></div>
+    <button class="chapter-complete" data-complete="${lesson.id}" type="button" aria-pressed="${done}">${done ? '✓ 已学完' : '标为学完'}</button>
+    <nav class="chapter-tabs" aria-label="本章内容">${tabs.map(([id, href, label]) => `<a href="${href}"${id === active ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav></header>${content}`;
 }
 
 function formulas() {
+  const chapter = getLesson(formulaScope);
   const scopes = [{ id: 'all', name: '全部' }, { id: 'reference', name: '考场公式' }, ...groups.map((group, index) => ({ id: String(index), name: group.name }))];
-  return `${heading('公式速查', 'REFERENCE', '按章查找表达式和使用条件。复习时先判断题型，再看对应公式。')}
+  if (chapter) scopes.push({ id: chapter.id, name: `第 ${Number(chapter.id)} 章` });
+  return `${heading('公式速查', 'REFERENCE', '按章查找表达式和使用条件。')}
     <label for="formula-input" class="sr-only">筛选公式</label><input id="formula-input" type="search" placeholder="筛选公式、符号或用途">
     <div class="filters" aria-label="公式范围">${scopes.map(s => `<button type="button" data-formula="${s.id}" aria-pressed="${s.id === formulaScope}">${esc(s.name)}</button>`).join('')}</div><div id="formula-results" aria-live="polite"></div>`;
 }
@@ -155,8 +191,9 @@ function formulas() {
 function paintFormulas() {
   const query = document.querySelector('#formula-input').value.trim().toLowerCase();
   const reference = examReference.map(section => ({ title: section.name, items: section.items }));
-  const selected = formulaScope === 'all' ? lessons : groups[Number(formulaScope)]?.ids.map(getLesson).filter(Boolean) || [];
-  const sections = [...(formulaScope === 'reference' || (formulaScope === 'all' && query) ? reference : []), ...selected.map(lesson => ({ title: `${lesson.id} · ${lesson.title}`, href: chapterLink(lesson, '/formulas'), items: chapterFormulae(lesson) }))];
+  const chapter = getLesson(formulaScope);
+  const selected = chapter ? [chapter] : formulaScope === 'all' ? lessons : groups[Number(formulaScope)]?.ids.map(getLesson).filter(Boolean) || [];
+  const sections = [...(formulaScope === 'reference' || (formulaScope === 'all' && query) ? reference : []), ...selected.map(lesson => ({ title: `${lesson.id} · ${lesson.title}`, href: `#formulas/ch-${lesson.id}`, items: chapterFormulae(lesson) }))];
   const results = sections.map(section => {
     const items = section.items.filter(f => `${section.title} ${f.name} ${f.expr} ${f.tex} ${f.when}`.toLowerCase().includes(query));
     return items.length ? `<section class="section"><h2>${section.href ? `<a href="${section.href}">${esc(section.title)}</a>` : esc(section.title)}</h2>${formulaList(items)}</section>` : '';
@@ -172,9 +209,27 @@ function review() {
     return Number.isInteger(selected) && selected !== check.correct ? [{ lesson, check, index }] : [];
   }));
   const mockMissed = state.exam?.submitted ? final.questions.filter(q => q.kind === 'choice' && state.exam.choices[q.id] !== q.parts[0].correct) : [];
-  return `${heading('错题复习', 'REVIEW', '按题回看错误原因，回到对应章节用自己的话说出为什么。记录保存在当前浏览器。')}
-    <section class="section"><h2>章节自测 · ${missed.length} 道待纠正</h2><div class="quiz">${missed.length ? missed.map(({ lesson, check, index }) => `<div><a class="text-link caption" href="${chapterLink(lesson, '/quiz')}">第 ${lesson.id} 章 · ${esc(lesson.title)}</a>${quizCard(lesson, check, index)}</div>`).join('') : '<p class="callout">这里会显示章末自测中最近一次答错的题目。</p>'}</div></section>
-    <section class="section"><h2>模拟选择题 · ${mockMissed.length} 道未得分</h2><div class="stack">${mockMissed.length ? mockMissed.map(q => `<article class="card"><h3>第 ${esc(q.id)} 题</h3><p>${mathText(q.prompt)}</p><div class="actions">${btnLink(`#practice/${q.id}`, '看解析')}${getLesson(q.chapter) ? btnLink(`#ch-${q.chapter}`, '回到章节') : ''}</div></article>`).join('') : '<p class="callout">提交模拟考后，可以从这里重做答错或漏答的选择题。</p>'}</div></section>`;
+  return `${heading('错题复习', 'REVIEW', '记录保存在当前浏览器。')}
+    <section class="section"><h2>章节自测 · ${missed.length} 道待纠正</h2><div class="resource-list">${missed.length ? missed.map(({ lesson, check, index }) => `<a href="${chapterLink(lesson, `/quiz/${index}`)}"><strong>第 ${Number(lesson.id)} 章 · ${esc(lesson.title)}</strong><span>${mathText(window.QuizEnglish?.[`${lesson.id}-${index}`]?.prompt || check.q)}</span></a>`).join('') : '<p class="callout">这里会显示章末自测中最近一次答错的题目。</p>'}</div></section>
+    <section class="section"><h2>模拟选择题 · ${mockMissed.length} 道未得分</h2><div class="resource-list">${mockMissed.length ? mockMissed.map(q => `<a href="#practice/${q.id}"><strong>第 ${esc(q.id)} 题</strong><span>${esc(q.topics.join(' · '))}</span></a>`).join('') : '<p class="callout">提交模拟考后，可以从这里重做答错或漏答的选择题。</p>'}</div></section>`;
+}
+
+function resources() {
+  const references = [
+    ['#formulas', '公式速查', '考场公式和各章使用条件'],
+    ['#lab', '交互图解', '按概念找到图，直接调参数'],
+    ['#coverage', '课件与考点', '查 PPT 页码和对应练习题'],
+    ['#path', '贯穿十章的通勤案例', '沿着同一组数据看概念怎样衔接'],
+    ['#review', '错题复习', '回看自测和模考中未答对的题']
+  ];
+  return `${heading('复习资料', 'RESOURCES')}<div class="resource-list">${references.map(([href, title, description]) => `<a href="${href}"><strong>${esc(title)}</strong><span>${esc(description)}</span></a>`).join('')}</div>
+    <details class="lecture-access"><summary>按考纲安排复习</summary><div class="lecture-access-body"><p>${mathText('考纲预计约 75% 的分数来自后半学期。先补足条件概率、期望和方差，再做回归解释、抽样分布、置信区间与假设检验的混合题。', false)}</p><p>先做章末自测，再完整计时。交卷后按错因复盘，并尝试用英文写出统计量、条件和结论。</p></div></details>
+    <details class="lecture-access"><summary>看题干时怎么选方法</summary><div class="lecture-access-body">${list([
+      '题目给出一个条件时，先把分母改成已知组。反过来推条件时，用贝叶斯定理。连续变量先确认联合密度的范围。',
+      '题目问变量改变会让预测值变多少时，先认单位和函数形式。其他条件保持固定，再求预测值之差或边际效应。',
+      '题目要估计总体参数的范围时，先分清数据的标准差和估计量的标准误。围绕点估计加减误差限，再解释覆盖率。',
+      '题目给出检验基准时，先用备择假设判断看哪一端，再在原假设下求统计量和 p 值，最后写出门槛、决定及语境结论。'
+    ])}</div></details>`;
 }
 
 function coverage() {
@@ -204,8 +259,8 @@ function examInfo() {
 function exam() {
   if (state.exam?.submitted) return results();
   if (state.exam?.end) return sitting();
-  return `${heading('期末模拟考', 'ENGLISH PRACTICE EXAM', '题干和选项用英文。做题时可展开中文题意，交卷后可看英文答案和中文推导。')}${examInfo()}
-    <div class="card"><h2>开始 180 分钟模拟</h2><p>计时从开始按钮按下后起算，离开本页或刷新时继续。时间到会自动交卷。练习模式可以逐题翻阅解析。</p><div class="actions"><button class="primary" id="start-exam" type="button" ${final.questions.length ? '' : 'disabled'}>开始计时</button>${btnLink('#practice', '逐题练习')}${btnLink('#original', '老师原题')}</div></div>`;
+  return `${heading('期末模拟考', 'ENGLISH PRACTICE EXAM', '180 分钟 · 25 道选择题 · 4 道大题')}
+    <div class="exam-start"><div class="actions"><button class="primary" id="start-exam" type="button" ${final.questions.length ? '' : 'disabled'}>开始计时</button>${btnLink('#practice', '逐题练习')}</div><p class="caption">刷新后计时继续。交卷后可查看英文答案和中文解析。</p></div>${examInfo()}`;
 }
 
 function activeAnswered(q) {
@@ -236,11 +291,10 @@ function question(q, mode) {
 }
 
 function sitting() {
-  return `${heading('模拟考进行中', 'TIMED EXAM', '选择题可随时改选。大题可以在纸上写步骤，也可以输入答案。')}
+  return `${heading('模拟考进行中', 'TIMED EXAM')}
     <div class="exam-toolbar"><output id="clock" role="timer" aria-live="off" aria-label="剩余时间"></output><span id="exam-progress" class="caption"></span><button class="primary" id="submit-exam" type="button">交卷</button></div>
-    ${window.StatTools.lookup()}
-    <details class="card"><summary>查看公式</summary><div class="stack">${examReference.map(section => `<section><h3>${esc(section.name)}</h3>${formulaList(section.items)}</section>`).join('')}</div></details>
-    <div class="exam-key" aria-label="跳到题目">${final.questions.map(q => `<button data-jump="question-${q.id}" type="button" aria-label="第 ${q.id} 题" ${activeAnswered(q) ? 'class="answered"' : ''}>${esc(q.id)}</button>`).join('')}</div>
+    <div class="exam-tools"><details class="exam-picker"><summary>跳到题目</summary><div class="exam-key" aria-label="题号">${final.questions.map(q => `<button data-jump="question-${q.id}" type="button" aria-label="第 ${q.id} 题" ${activeAnswered(q) ? 'class="answered"' : ''}>${esc(q.id)}</button>`).join('')}</div></details>
+    <details><summary>公式与查表</summary>${window.StatTools.lookup()}<div class="stack">${examReference.map(section => `<section><h3>${esc(section.name)}</h3>${formulaList(section.items)}</section>`).join('')}</div></details></div>
     <div class="stack">${final.questions.map(q => question(q, 'active')).join('')}</div>`;
 }
 
@@ -262,10 +316,11 @@ function results() {
 function practice(id) {
   const q = getQuestion(id);
   if (id && !q) return notFound();
-  const links = `<div class="exam-key" aria-label="选择练习题">${final.questions.map(item => `<a class="${String(item.id) === id ? 'primary' : 'secondary'}" href="#practice/${item.id}" aria-label="练习第 ${item.id} 题" ${String(item.id) === id ? 'aria-current="page"' : ''}>${esc(item.id)}</a>`).join('')}</div>`;
   const index = final.questions.indexOf(q);
-  return `${heading('逐题练习', 'PROBLEM SET', '先自己做，再对照答案。题号与模拟卷共用。')}${state.exam?.end && !state.exam.submitted ? '<p class="callout">模拟考进行中，交卷后可以查看解析。 <a class="text-link" href="#exam">返回模拟考</a></p>' : ''}${links}
-    ${q ? `${question(q, 'practice')}<div class="in-page-links">${index > 0 ? btnLink(`#practice/${final.questions[index - 1].id}`, '上一题') : ''}${index + 1 < final.questions.length ? btnLink(`#practice/${final.questions[index + 1].id}`, '下一题') : ''}</div>` : `<section class="stack">${final.questions.map(item => `<article class="card"><a class="text-link" href="#practice/${item.id}">第 ${esc(item.id)} 题</a><p>${esc(item.topics.join(' · '))}</p></article>`).join('')}</section>`}`;
+  const banner = state.exam?.end && !state.exam.submitted ? '<p class="callout">模拟考进行中，交卷后可以查看解析。 <a class="text-link" href="#exam">返回模拟考</a></p>' : '';
+  if (q) return `<div class="practice-head"><a class="text-link" href="#practice">‹ 逐题练习目录</a></div>${banner}
+    ${question(q, 'practice')}<div class="in-page-links">${index > 0 ? btnLink(`#practice/${final.questions[index - 1].id}`, '上一题') : ''}${index + 1 < final.questions.length ? btnLink(`#practice/${final.questions[index + 1].id}`, '下一题', true) : ''}</div>`;
+  return `${heading('逐题练习', 'PROBLEM SET', '与模拟卷共用题号。')}${banner}<div class="resource-list">${final.questions.map(item => `<a href="#practice/${item.id}"><strong>第 ${esc(item.id)} 题</strong><span>${esc(item.topics.join(' · '))}</span></a>`).join('')}</div>`;
 }
 
 function notFound() { return `${heading('没有这个页面', 'ECON 400')}${btnLink('#home', '返回学习路线', true)}`; }
@@ -294,7 +349,7 @@ function submitExam() {
 
 function goTo(id) {
   const target = document.getElementById(id);
-  if (!target) return;
+  if (!target || target.closest('[hidden]')) return;
   for (let container = target.closest('details'); container; container = container.parentElement?.closest('details')) {
     container.open = true;
   }
@@ -308,51 +363,90 @@ function render(focus = true) {
   window.CourseStudio.stop();
   route = location.hash.slice(1).split('/');
   if (!route[0] || route[0] === 'content') route = ['home'];
+  if (/^ch-\d{2}$/.test(route[0]) && ['original', 'formulas'].includes(route[1])) {
+    route = [route[1], route[0]];
+    history.replaceState(null, '', '#' + route.join('/'));
+  }
   if (state.exam?.end <= Date.now() && !state.exam.submitted) { state.exam.submitted = Date.now(); save(); }
-  const [page, part] = route;
+  const [page, part, context] = route;
   const selected = page.startsWith('ch-') ? getLesson(page.slice(3)) : null;
-  const localTargets = { path: 'study-path', original: 'original-practice', guide: 'plain-guide' };
-  const target = selected && part ? localTargets[part] || (part.startsWith('example-') ? part : part.startsWith('section-') ? `topic-${part.slice(8)}` : `lesson-${part.startsWith('topic-') ? 'explain' : part}`) : '';
-  const views = { home, path: window.StudyPath.overview, formulas, lab: () => part === 'classic' ? window.StatTools.view(labScope) : window.CourseStudio.diagramIndex(window.CourseUnits), exam, practice: () => practice(part), original: () => window.StudyOriginals.library(part), review, coverage };
+  const pane = part === 'quiz' ? 'quiz' : part === 'guide' && selected && window.LectureCoach.has(selected.id) ? 'guide' :
+    ['materials', 'path', 'example'].includes(part) ? 'materials' : 'lecture';
+  const localTargets = { path: 'study-path', guide: 'plain-guide', quiz: context ? `quiz-${selected?.id}-${context}` : '' };
+  const target = selected && part ? localTargets[part] ?? (
+    part.startsWith('example-') || part.startsWith('figure-') ? part :
+    part.startsWith('section-') ? `topic-${part.slice(8)}` : `lesson-${part.startsWith('topic-') ? 'explain' : part}`) : '';
+  if (page === 'formulas') formulaScope = getLesson(part?.slice(3))?.id || 'all';
+  const views = { home, path: window.StudyPath.overview, formulas, lab: () => part === 'classic' ? window.StatTools.view(labScope) : window.CourseStudio.diagramIndex(window.CourseUnits), exam, practice: () => practice(part), original: () => window.StudyOriginals.library(part, context), review, coverage, resources };
+  const destination = page.startsWith('ch-') ? 'home' : ['practice', 'review'].includes(page) ? 'exam' :
+    ['formulas', 'lab', 'coverage', 'path'].includes(page) ? 'resources' : page;
   for (const link of document.querySelectorAll('[data-nav]')) {
-    const destination = page.startsWith('ch-') ? 'home' : page === 'practice' ? 'exam' : page;
     if (link.dataset.nav === destination) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  main.innerHTML = selected ? chapter(selected) : Object.hasOwn(views, page) ? views[page]() : notFound();
-  document.title = `${selected?.title || { path: '学习顺序', formulas: '公式速查', lab: '交互图解', exam: '模拟考', practice: '逐题练习', original: '老师原题', review: '错题复习', coverage: '资料与考点' }[page] || '期末复习'} · ECON 400`;
-  side();
+  document.body.dataset.view = selected ? 'chapter' : page;
+  main.innerHTML = selected ? chapter(selected, pane, context) : Object.hasOwn(views, page) ? views[page]() : notFound();
+  document.title = `${selected?.title || { path: '通勤案例', formulas: '公式速查', lab: '交互图解', exam: '模拟考', practice: '逐题练习', original: '老师原题', review: '错题复习', coverage: '课件与考点', resources: '复习资料' }[page] || '期末复习'} · ECON 400`;
+  const rememberedSection = !part && state.resume?.id === selected?.id ? state.resume?.section : '';
+  const active = selected && pane === 'lecture' && window.CourseStudio.select(main, target || (rememberedSection ? `topic-${rememberedSection}` : ''));
+  if (active) {
+    const section = active.id.slice(6);
+    if (state.resume?.id !== selected.id || state.resume?.section !== section) {
+      state.resume = { id: selected.id, section };
+      save();
+    }
+  }
+  side(selected);
+  typeset(sidebarBody);
   clearInterval(timer);
   if (state.exam?.end && !state.exam.submitted) { tick(); timer = setInterval(tick, 250); updateExamProgress(); }
-  if (page === 'home') window.StatTools.hero();
   if (page === 'lab' && part === 'classic') window.StatTools.setup(labScope);
   if (page === 'formulas') paintFormulas();
   if (document.querySelector('#lookup-controls')) window.StatTools.setupLookup();
-  window.LectureCoach.mount(main, target);
+  if (page === 'original') window.StudyOriginals.mount(main);
+  window.LectureCoach.mount(main);
   typeset(main);
   if (selected) window.CourseStudio.mount(main, unitById.get(selected.id));
   window.PlainGuide.mount(main);
   if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
   if (target) goTo(target);
-  if (page === 'original' && part) goTo('original-entry');
+}
+
+function searchEntries() {
+  const originals = new Map();
+  for (const groups of Object.values(window.OriginalTopics || {})) {
+    for (const [skill, refs] of groups) {
+      for (const ref of refs) {
+        const id = parseInt(ref, 10);
+        if (!originals.has(id)) originals.set(id, new Set());
+        originals.get(id).add(skill);
+      }
+    }
+  }
+  return lessons.flatMap(lesson => [
+    { title: lesson.title, keys: lesson.english, text: lesson.intro, type: `第 ${lesson.id} 章`, href: chapterLink(lesson) },
+    ...(unitById.get(lesson.id)?.sections || []).map(section => {
+      const note = window.CourseStudio.topicNotes(lesson.id)?.sections?.[section.id];
+      const inlineNames = window.StudyTermLabels.namesIn([section.title, ...section.paragraphs].join(' '));
+      const keys = [...(note?.terms || []).flat(), section.id.replaceAll('-', ' ')].join(' ');
+      return { title: section.title, keys, text: `${inlineNames.join(' ')} ${section.paragraphs.join(' ')}`, type: `第 ${lesson.id} 章讲义`, href: chapterLink(lesson, `/section-${section.id}`) };
+    }),
+    { title: `${lesson.title}公式`, keys: lesson.formulas.map(formula => formula.name).join(' '), text: lesson.formulas.map(formula => formula.when).join(' '), type: '公式速查', href: `#formulas/ch-${lesson.id}` }
+  ]).concat(
+    final.questions.map(q => ({ title: `模拟练习第 ${q.id} 题`, keys: q.topics.join(' '), text: window.ExamEnglish?.[q.id]?.prompt || q.prompt, type: '模拟题', href: `#practice/${q.id}` })),
+    [...originals].map(([id, skills]) => ({ title: `原题 ${id}`, keys: [...skills].join(' '), text: '', type: '老师原题', href: `#original/${id}` }))
+  );
 }
 
 function search() {
   const query = searchInput.value.trim().toLowerCase();
-  if (!query) { searchResults.innerHTML = '<p class="caption">输入中文、英文术语或公式名称。</p>'; return; }
-  const entries = lessons.flatMap(lesson => [
-    { title: `${lesson.id} · ${lesson.title}`, text: `${lesson.english} ${lesson.intro}`, href: chapterLink(lesson) },
-    ...(unitById.get(lesson.id)?.sections || []).map(section => {
-      const note = window.CourseStudio.topicNotes(lesson.id)?.sections?.[section.id];
-      const inlineNames = window.StudyTermLabels.namesIn([section.title, ...section.paragraphs].join(' '));
-      const keywords = [...(note?.terms || []).flat(), ...(note?.symbols || []).map(symbol => symbol.en), ...inlineNames].join(' ');
-      return { title: section.title, text: `${keywords} ${section.paragraphs.join(' ')}`, href: chapterLink(lesson, `/section-${section.id}`) };
-    }),
-    ...lesson.formulas.map(f => ({ title: f.name, text: `${f.expr} · ${f.when}`, href: chapterLink(lesson, '/formulas') }))
-  ]).concat(final.questions.map(q => ({ title: `模拟练习 · 第 ${q.id} 题`, text: `${q.topics.join(' · ')} ${q.prompt}`, href: `#practice/${q.id}` })),
-    Object.entries(window.OriginalTopics || {}).flatMap(([chapter, topics]) => topics.flatMap(([skill, refs]) => refs.map(ref => ({ title: `原题 ${ref} · ${skill}`, text: `${chapter} 章原练习`, href: `#original/${parseInt(ref, 10)}` })))));
-  const hits = entries.filter(e => e.title.toLowerCase().includes(query)).concat(entries.filter(e => !e.title.toLowerCase().includes(query) && e.text.toLowerCase().includes(query))).slice(0, 14);
-  searchResults.innerHTML = hits.length ? `<div class="search-list">${hits.map(e => `<a href="${e.href}">${mathText(e.title)}<small>${esc(e.text.replace(/\\\([^\n]*?\\\)|\\\[[\s\S]*?\\\]/g, ' ').slice(0, 108))}${e.text.length > 108 ? '…' : ''}</small></a>`).join('')}</div>` : '<p class="caption">没有找到匹配内容。</p>';
+  if (!query) { searchResults.innerHTML = '<p class="caption">输入中文、英文术语或题号。</p>'; return; }
+  searchIndex ??= searchEntries();
+  const hits = searchIndex.map(entry => {
+    const rank = [entry.title, entry.keys, entry.text].findIndex(value => value.toLowerCase().includes(query));
+    return { entry, rank };
+  }).filter(result => result.rank >= 0).sort((a, b) => a.rank - b.rank).slice(0, 14);
+  searchResults.innerHTML = hits.length ? `<div class="search-list">${hits.map(({ entry: e }) => `<a href="${e.href}">${mathText(e.title)}<small>${esc(e.type)}</small></a>`).join('')}</div>` : '<p class="caption">没有找到匹配内容。</p>';
   typeset(searchResults);
 }
 
@@ -361,14 +455,18 @@ function openSearch() { searchDialog.showModal(); search(); searchInput.focus();
 main.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.dataset.jump) goTo(button.dataset.jump);
+  if (button.dataset.jump) {
+    const picker = button.closest('.exam-picker');
+    if (picker) picker.open = false;
+    goTo(button.dataset.jump);
+  }
   if (button.dataset.complete) {
     const id = button.dataset.complete;
     const done = state.completed[id] = !state.completed[id];
-    save(); side();
-    button.textContent = done ? '已完成 · 撤销' : '标记本章已完成';
+    save(); side(getLesson(id));
+    typeset(sidebarBody);
+    button.textContent = done ? '✓ 已学完' : '标为学完';
     button.setAttribute('aria-pressed', done);
-    button.className = done ? 'secondary' : 'primary';
   }
   if (button.dataset.formula) {
     formulaScope = button.dataset.formula;
@@ -379,6 +477,7 @@ main.addEventListener('click', event => {
   if (button.id === 'start-exam') {
     state.exam = { end: Date.now() + examTime, submitted: 0, choices: {}, written: {}, scores: {} };
     save(); render();
+    goTo(`question-${final.questions[0].id}`);
   }
   if (button.id === 'submit-exam' && window.confirm('交卷后会显示答案，本轮无法再修改。现在交卷？')) { submitExam(); window.scrollTo(0, 0); }
   if (button.id === 'restart-exam' && window.confirm('重开会清除当前模拟卷作答和自评分。继续？')) { state.exam = null; save(); render(); }
@@ -429,9 +528,33 @@ document.querySelector('.skip').addEventListener('click', event => { event.preve
 searchInput.addEventListener('input', search);
 searchResults.addEventListener('click', event => { if (event.target.closest('a')) searchDialog.close(); });
 searchDialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); searchDialog.close(); } });
-sidebarToggle.addEventListener('click', () => sidebarToggle.setAttribute('aria-expanded', sidebar.classList.toggle('open')));
+function showSidebar(open) {
+  sidebar.classList.toggle('open', open);
+  sidebarToggle.setAttribute('aria-expanded', String(open));
+}
+sidebarToggle.addEventListener('click', () => {
+  const opening = !sidebar.classList.contains('open');
+  showSidebar(opening);
+  if (opening) {
+    const active = sidebarBody.querySelector('[aria-current="location"]') || sidebarBody.querySelector('[aria-current="page"]');
+    active?.focus();
+  }
+});
+sidebarBody.addEventListener('click', event => {
+  if (sidebar.classList.contains('open') && event.target.closest('a')) {
+    showSidebar(false);
+    sidebarToggle.focus();
+  }
+});
+document.addEventListener('click', event => {
+  if (sidebar.classList.contains('open') && !sidebar.contains(event.target) && !sidebarToggle.contains(event.target)) showSidebar(false);
+});
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && sidebar.classList.contains('open') && !searchDialog.open) {
+    showSidebar(false);
+    sidebarToggle.focus();
+  }
   if (event.key === '/' && !event.target.matches('input, textarea, [contenteditable]') && !searchDialog.open) { event.preventDefault(); openSearch(); }
 });
-window.addEventListener('hashchange', () => { sidebar.classList.remove('open'); sidebarToggle.setAttribute('aria-expanded', 'false'); render(); });
+window.addEventListener('hashchange', () => { showSidebar(false); render(); });
 render(false);

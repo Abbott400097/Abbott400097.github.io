@@ -8,18 +8,10 @@ window.LectureCoach = (() => {
   const lesson = (chapter, section) => has(chapter) ? lessons[chapter][section] : undefined;
   const topic = (chapter, section) => '#ch-' + chapter + '/section-' + section;
 
-  function navigation(unit) {
-    return '<nav class="coach-navigation" aria-label="讲义小节"><label for="lecture-topic">本章小节</label>' +
-      '<select id="lecture-topic">' + unit.sections.map((section, index) =>
-        '<option value="' + escape(section.id) + '">' + (index + 1) + '. ' + escape(lesson(unit.id, section.id)?.title || section.title) + '</option>'
-      ).join('') + '</select></nav>';
-  }
-
   function view(unit, section, index) {
     const following = unit.sections[index + 1];
     const next = following ? { href: topic(unit.id, following.id), label: '去下一小节' } :
-      unit.id === '10' ? { href: '#ch-10/quiz', label: '做本章自测' } :
-        { href: '#ch-' + String(Number(unit.id) + 1).padStart(2, '0'), label: '去下一章' };
+      { href: '#ch-' + unit.id + '/quiz', label: '做本章自测' };
     return '<div class="lecture-coach" data-lecture-coach="' + escape(section.id) + '" data-chapter="' + escape(unit.id) +
       '" data-next="' + escape(next.href) + '" data-next-label="' + escape(next.label) + '"></div>';
   }
@@ -126,7 +118,10 @@ window.LectureCoach = (() => {
         const element = host.querySelector(focus);
         element?.focus({ preventScroll: true });
         if (focus === '.coach-question') host.scrollIntoView({ block: 'start' });
-        else element?.scrollIntoView({ block: 'nearest' });
+        else {
+          element?.scrollIntoView({ block: 'nearest' });
+          if (focus === '.coach-feedback') host.querySelector('.coach-actions')?.scrollIntoView({ block: 'nearest' });
+        }
       }
     }
 
@@ -165,20 +160,10 @@ window.LectureCoach = (() => {
     render();
   }
 
-  function mount(root, target) {
-    const select = root.querySelector('#lecture-topic');
-    if (!select) return;
-    const sections = [...root.querySelectorAll('.coached-section')];
-    const requested = target ? document.getElementById(target)?.closest('.coached-section') : null;
-    const active = requested || sections[0];
-    if (!active) return;
-    sections.forEach(section => { section.hidden = section !== active; });
-    const host = active.querySelector('[data-lecture-coach]');
-    if (!host) return;
-    select.value = host.dataset.lectureCoach;
-    select.addEventListener('change', () => { location.hash = topic(host.dataset.chapter, select.value); });
-    activate(host);
+  function mount(root) {
+    const host = root.querySelector('.course-section:not([hidden]) [data-lecture-coach]');
+    if (host && !host.closest('[hidden]') && !host.hasChildNodes()) activate(host);
   }
 
-  return { has, lesson, navigation, view, mount };
+  return { has, lesson, view, mount };
 })();
