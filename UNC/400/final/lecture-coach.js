@@ -25,10 +25,19 @@ window.LectureCoach = (() => {
   }
 
   function exampleTable(table) {
+    const marked = new Set((table.highlight || []).map(([row, column]) => row + '-' + column));
     return '<div class="coach-table" lang="en"><table><thead><tr>' + table.head.map(heading => '<th scope="col">' + math(heading) + '</th>').join('') +
-      '</tr></thead><tbody>' + table.rows.map(row => '<tr>' + row.map((value, column) =>
-        column === 0 ? '<th scope="row">' + math(value) + '</th>' : '<td>' + math(value) + '</td>'
-      ).join('') + '</tr>').join('') + '</tbody></table></div>';
+      '</tr></thead><tbody>' + table.rows.map((row, index) => '<tr>' + row.map((value, column) => {
+        const mark = marked.has(index + '-' + column) ? ' class="coach-cell-highlight"' : '';
+        return column === 0 ? '<th scope="row"' + mark + '>' + math(value) + '</th>' : '<td' + mark + '>' + math(value) + '</td>';
+      }).join('') + '</tr>').join('') + '</tbody></table></div>';
+  }
+
+  function example(value, index) {
+    return '<details class="lecture-example" id="example-' + (index + 1) +
+      '"><summary><span class="guide-tag">展开例子</span><span>' + math(value.title) + '</span></summary>' +
+      '<div class="lecture-example-body"><p class="guide-question">' + math(value.question) + '</p>' +
+      value.answer.map(line => '<p>' + math(line) + '</p>').join('') + '</div></details>';
   }
 
   function numberLines(visual) {
@@ -58,11 +67,50 @@ window.LectureCoach = (() => {
 
   function graph(visual) {
     if (!visual) return '';
+    if (visual.kind === 'density') return densityGraph(visual);
     if (visual.kind === 'tails') {
       return '<figure class="coach-tail" lang="en">' + window.PlainGuide.tailPlot(visual.reference, visual.tail, 'Shading marks results at least as extreme as the observed statistic.') +
         '<figcaption>' + math('The vertical line marks the observed test statistic. The shaded area gives the \\(p\\)-value.') + '</figcaption></figure>';
     }
     return numberLines(visual);
+  }
+
+  function densityGraph(visual) {
+    const points = visual.points;
+    const [min] = points[0];
+    const [max] = points.at(-1);
+    const ceiling = Math.max(...points.map(point => point[1]));
+    const x = value => 38 + 396 * (value - min) / (max - min);
+    const y = value => 115 - 96 * value / ceiling;
+    const xy = ([a, b]) => x(a) + ',' + y(b);
+
+    function height(value) {
+      const index = points.findIndex(([a]) => a >= value);
+      if (index <= 0) return points[0][1];
+      const [a, b] = points[index - 1];
+      const [c, d] = points[index];
+      return b + (d - b) * (value - a) / (c - a);
+    }
+
+    let area = '';
+    const shownTicks = [min, max];
+    let description = 'A density curve.';
+    if (visual.shade) {
+      const from = Math.max(min, visual.shade[0]);
+      const to = Math.min(max, visual.shade[1]);
+      const edge = [[from, height(from)], ...points.filter(([a]) => from < a && a < to), [to, height(to)]];
+      const polygon = [[from, 0], ...edge, [to, 0]];
+      area = '<polygon class="coach-density-area" points="' + polygon.map(xy).join(' ') + '"/>';
+      shownTicks.push(from, to);
+      description = 'The density curve is shaded from ' + from + ' to ' + to + (visual.unit ? ' ' + visual.unit : '') + '.';
+    }
+    const ticks = [...new Set(shownTicks)].sort((a, b) => a - b).map(value =>
+      '<text x="' + x(value) + '" y="137" text-anchor="middle">' + escape(value) + '</text>'
+    ).join('');
+    return '<figure class="coach-density" lang="en"><svg viewBox="0 0 472 151" role="img" aria-label="' + escape(description) +
+      '"><path d="M38 15 V115 H434" class="coach-density-axis"/>' + area +
+      '<polyline class="coach-density-line" points="' + points.map(xy).join(' ') + '"/>' + ticks +
+      '</svg><figcaption>' + math(visual.caption) + '</figcaption></figure>';
   }
 
   function progressFor(host, length) {
@@ -180,5 +228,5 @@ window.LectureCoach = (() => {
     activate(host);
   }
 
-  return { has, lesson, navigation, view, mount };
+  return { has, lesson, navigation, view, example, mount };
 })();
