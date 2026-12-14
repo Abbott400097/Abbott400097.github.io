@@ -64,8 +64,8 @@ window.networkWorks = [
   },
   {
     name: 'Air Mail', zh: '纸翼飞行',
-    en: 'I built a paper glider you can steer through six rings. Visit all eight tools with the plane to unlock a second route.',
-    cn: '试着操控纸飞机穿过六道光环。飞遍工具星图的八个节点，还能解锁第二条航线。',
+    en: 'Fly a paper plane across the archipelago. Find letters, collect island stamps and unlock the night sky.',
+    cn: '驾驶纸飞机探索群岛，在岛上寻找信封、收集邮票，解锁夜航。',
     link: '#flight',
     tools: ['JavaScript', 'Canvas', 'Web Audio']
   }

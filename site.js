@@ -255,7 +255,7 @@ all('dialog').forEach(d=>{
 });
 function commands(){
  if(palette.open){palette.close();return}
- if(lab.open||reader.open||$('#mirror').open)return;
+ if(document.querySelector('dialog[open]'))return;
  const target=$('#commands');target.replaceChildren();
  for(const [key,label,action] of shortcuts()){
   const button=document.createElement('button');button.textContent=label;

@@ -36,7 +36,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="editorial.css?v=orbit-10">
 <link rel="stylesheet" href="assets/mirror.css?v=orbit-12">
 <script defer src="campus.js?v=orbit-10"></script>
-<script defer src="site.js?v=orbit-13"></script>
+<script defer src="site.js?v=orbit-14"></script>
 <script defer src="memory.js?v=orbit-10"></script>
 <script defer src="figures.js?v=orbit-10"></script>
 <script defer src="lab/three.min.js?v=orbit-10"></script>
@@ -71,15 +71,20 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="assets/proofs.css?v=orbit-10">
 <script defer src="assets/proofs.js?v=orbit-10"></script>
 <link rel="stylesheet" href="assets/relations.css?v=orbit-13">
-<script defer src="assets/research-map.js?v=orbit-12"></script>
+<script defer src="assets/research-map.js?v=orbit-14"></script>
 <script defer src="assets/relations.js?v=orbit-13"></script>
-<link rel="stylesheet" href="assets/post.css?v=orbit-13">
+<link rel="stylesheet" href="assets/post.css?v=orbit-14">
 <link rel="stylesheet" href="assets/about.css?v=orbit-13">
 <script defer src="assets/chapel.js?v=orbit-13"></script>
 <script defer src="assets/about.js?v=orbit-13"></script>
 <script defer src="assets/wings.js?v=orbit-13"></script>
-<script defer src="assets/airmail.js?v=orbit-13"></script>
-<script defer src="assets/post.js?v=orbit-13"></script>
+<script defer src="assets/sea.js?v=orbit-14"></script>
+<script defer src="assets/isles.js?v=orbit-14"></script>
+<script defer src="assets/stamps.js?v=orbit-14"></script>
+<script defer src="assets/postmarks.js?v=orbit-14"></script>
+<script defer src="assets/postbook.js?v=orbit-14"></script>
+<script defer src="assets/airmail.js?v=orbit-14"></script>
+<script defer src="assets/post.js?v=orbit-14"></script>
 </head>
 <body>
 <canvas id="flow-field" aria-hidden="true"></canvas>
@@ -346,18 +351,27 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
      <p id="flight-description"></p>
     </div>
     <div class="air-actions">
-     <button id="run-end" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#cross"/></svg></button>
      <button id="run-switch" type="button"><span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 21 3 14 21l-3.6-8.1Z M10.4 12.9 21 3"/></svg></button>
     </div>
    </div>
-   <div id="airway">
-    <canvas id="air-chart" aria-hidden="true"></canvas>
-    <button id="gate" type="button" aria-describedby="flight-description" hidden></button>
+   <div class="map-space">
+    <div id="airway">
+     <canvas id="air-chart" role="application" tabindex="0" aria-describedby="chart-help"></canvas>
+     <p class="air-live" id="chart-help"></p>
+     <button id="flight-count" class="chart-control" aria-haspopup="dialog" type="button">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V3ZM4 19a2 2 0 0 1 2-2h14M8 3v14"/><path d="m14 6 1 3 2 1-2 1-1 3-1-3-2-1 2-1Z" fill="currentColor" stroke="none"/></svg>
+      <b></b>
+     </button>
+     <button id="map-size" type="button" class="chart-control"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path/></svg></button>
+     <button id="gust" type="button" class="chart-control" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h9c4 0 4-6 0-6-1.6 0-2.6.9-2.9 2M1 12h17c4.8 0 4.8-7 0-7-1.5 0-2.5 1-2.8 2M5 16h9c4 0 4 6 0 6-2 0-2.8-1-3-2"/></svg></button>
+     <div class="sky-legend" aria-hidden="true"></div>
+     <div class="air-live" id="post-notice" role="status" aria-atomic="true"></div>
+    </div>
    </div>
    <div class="air-readout">
     <div id="pilot-tip"></div>
+    <span id="chart-caption"></span>
     <button id="route-switch" type="button" hidden></button>
-    <div id="flight-count" class="mono"><span></span><b></b><time></time></div>
    </div>
    <div id="flight-status" class="air-live" role="status" aria-atomic="true"></div>
   </div>

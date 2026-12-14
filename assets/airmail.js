@@ -1,399 +1,414 @@
 'use strict';
-/* Air Mail. On a run only the current hoop counts. Both pointer and keyboard
-   use the main glider's trajectory. The canvas draws the course, never a second plane. */
-window.airMail=function({steer,ready,cue,still}){
- const $=s=>document.querySelector(s),host=$('#flight'),sky=$('#airway'),root=document.documentElement;
- const art=$('#air-chart'),c=art.getContext('2d'),go=$('#run-switch'),gate=$('#gate'),end=$('#run-end');
- const swap=$('#route-switch'),help=$('#flight-description'),log=$('#flight-status'),counter=$('#flight-count');
- const {sin,cos,PI,hypot}=Math,tau=2*PI,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+/* Air Mail. World-space steering, two journals and one shared glider.
+   Space is measured in chart units. The viewport is independent of progress. */
+window.airMail=function({ready,cue,still}){
+ const $=s=>document.querySelector(s),root=document.documentElement;
+ const host=$('#flight'),sky=$('#airway'),canvas=$('#air-chart'),ctx=canvas.getContext('2d');
+ const go=$('#run-switch'),expand=$('#map-size'),album=$('#flight-count'),gust=$('#gust'),swap=$('#route-switch');
+ const slot=sky.parentNode,wide=document.createElement('dialog'),book=document.createElement('dialog');
+ wide.id='air-wide';book.id='postbook';
+ book.innerHTML='<div class="book-head"><div><div class="book-title"></div><h2 id="book-name"></h2></div><button type="button" class="book-close"><svg aria-hidden="true" class="ic"><use href="#cross"/></svg></button></div><div class="post-grid"></div><div class="book-foot"><p role="status" class="book-note"></p><button type="button" class="book-action"></button></div>';
+ book.setAttribute('aria-labelledby','book-name');document.body.append(wide,book);
+ const {min,max,abs,sin,cos,hypot,atan2,exp,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v));
  const T=(a,b)=>root.lang.startsWith('zh')?b:a;
- let clockId=0;
- let state='idle',rare=false,unlocked=false,n=0,timer=0,t=0,last=0,goTime=0,flightNo=0,justWon=false;
- let w=0,h=0,x=0,y=0,r=0,scale=1,day=false,awake=false,skip=false;
- const bestKeys=['bl2-airmail-six-v1','bl2-airmail-eight-v1'];
- const best=bestKeys.map(key=>{
-   try{
-     const ms=Number(localStorage.getItem(key));
-     if(Number.isFinite(ms)&&ms>0)return ms;
-   }catch{} // Private contexts can disallow storage.
-   return 0;
+ const names=[['Beacon Bay','灯塔湾'],['Wheatfield','麦穗原'],['Blue Glacier','蓝冰峰'],['Petal Cove','花见浦'],['Sun Temple','日光遗迹'],['Old Well','教堂山老井'],['Ember Crater','烬火岛'],['Star Watch','观星台'],['Golden Bough','金枝岛']];
+ const hints=[
+  ['Follow the revolving beam above the rocks.','礁石上有一束旋转的光。'],
+  ['Look for white sails turning above a sea of wheat.','麦浪之上，白色风车缓慢旋转。'],
+  ['Find the snow that never melts.','峰顶有一片终年不化的雪。'],
+  ['A red gate looks out over drifting petals.','落樱飘向海上，一座朱红的鸟居在等你。'],
+  ['The sun casts a triangular shadow in the sand.','烈日下，沙丘上投着三角形的影子。'],
+  ['Six white columns shelter a campus spring.','在林荫中找一座白柱蓝顶的小亭。'],
+  ['Fly towards the smoke above a glowing summit.','去找那座峰顶冒烟的火山。'],
+  ['A telescope points beyond a little dome.','圆顶下的望远镜指向远方。'],
+  ['The last island rises from the sea when eight letters arrive.','八封信集齐时，最后一座岛会浮出海面。']
+ ];
+ const positions=[
+  [[1100,980],[490,580],[1220,242],[2200,350],[2180,1530],[500,1490],[2400,880],[1280,1630],[1670,910]],
+  [[2110,870],[2160,1530],[370,1290],[1330,1590],[405,360],[1580,490],[960,760],[2260,320],[1350,1120]]
+ ];
+ const dataKey='bl2-post-v1',nodes=new Set(),keys=new Set(),dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+ let stored={};
+ try{stored=JSON.parse(localStorage.getItem(dataKey))||{}}catch{}
+ let unlocked=stored.night===true,night=unlocked&&stored.current===1;
+ const valid=(v,lo,hi,fallback)=>Number.isFinite(v)?clamp(v,lo,hi):fallback;
+ const worlds=positions.map((locations,i)=>{
+   const prev=stored['w'+i]||{},found=Array.isArray(prev.stamps)?prev.stamps:[];
+   const isles=locations.map(([x,y],id)=>({id,x,y,found:found.includes(id)&&(id!==8||locations.slice(0,8).every((_,j)=>found.includes(j)))}));
+   return {isles,x:valid(prev.x,28,2672,i?1190:1300),y:valid(prev.y,28,1872,i?856:1030),
+     yaw:valid(prev.yaw,-PI,PI,i?-2.71:-3),explored:new Set(Array.isArray(prev.tiles)?prev.tiles.filter(n=>Number.isInteger(n)&&n>=0&&n<513):[])};
  });
- const nodes=new Set(),flares=[];
- const active=()=>state==='live'||state==='ready',count=()=>rare?8:6;
- const time=v=>(v/1000).toFixed(2)+' s';
- // A wide turn on the right keeps both runs legible even in the small map.
- const main=[[.17,.328],[.435,.20],[.765,.279],[.842,.614],[.507,.562],[.183,.694]];
- const stars=[[.18,.238],[.461,.17],[.763,.233],[.875,.477],[.752,.708],[.464,.604],[.203,.734],[.119,.49]];
- function at(i){
-   const [u,v]=(rare?stars:main)[i],drift=still()?0:r*(rare?.17:.128),angle=t*(rare?1.21:.98)+i*1.7+flightNo;
-   return {x:w*u+sin(angle*.78)*drift*.58,y:h*v+cos(angle)*drift};
+ let world=worlds[+night],t=0,last=0,frame=0,lastSave=0,dirty=false,state='idle',visible=false;
+ let w=0,h=0,zoom=1,cx=0,cy=0,bank=0,vx=0,vy=0,boost=0,cool=0,press=null,destination=null;
+ let wake=[],burst=null,pointed=-1,focused=-1,flyTime=0,armScroll=0,elapsed=0,bookChoice=0;
+ const active=()=>state==='live';
+ const found=()=>world.isles.filter(p=>p.found).length;
+ const open=p=>p.id<8||found()>=8;
+ const distance=p=>hypot(p.x-world.x,p.y+26-world.y);
+ const nearest=filter=>world.isles.filter(p=>open(p)&&filter(p)).sort((a,b)=>distance(a)-distance(b))[0];
+ const name=id=>T(...names[id]);
+ const point=()=>world.isles[pointed]||nearest(p=>!p.found);
+ function save(){
+   const data={night:unlocked,current:+night};
+   worlds.forEach(({isles,x,y,yaw,explored},i)=>data['w'+i]={stamps:isles.filter(p=>p.found).map(p=>p.id),x,y,yaw,tiles:[...explored]});
+   try{localStorage.setItem(dataKey,JSON.stringify(data))}catch{}
+   dirty=false;lastSave=t;
  }
- function destination(){
-   const p=at(Math.min(count()-1,n));
-   return {x:p.x+x,y:p.y+y};
+ const buttonName=(el,text)=>{el.title=text;el.setAttribute('aria-label',text)};
+ function direction(p){
+   const a=atan2(p.y+26-world.y,p.x-world.x),sector=(Math.round(a*4/PI)+8)%8;
+   return T(['E','SE','S','SW','W','NW','N','NE'][sector],['东','东南','南','西南','西','西北','北','东北'][sector]);
  }
- function meter(){
-   const index=Number(rare);
-   const txt=(state==='idle'&&best[index])?T('Best ','最佳 ')+time(best[index]):time(timer);
-   const read=counter.querySelector('time');
-   if(read.textContent!==txt)read.textContent=txt;
-   if(counter.querySelector('span').children.length!==count())counter.querySelector('span').innerHTML='<i></i>'.repeat(count());
-   const value=n+' / '+count(),b=counter.querySelector('b');
-   if(b.textContent!==value){
-     b.textContent=value;
-     for(const [i,dot] of [...counter.querySelectorAll('i')].entries())dot.classList.toggle('lit',i<n);
-   }
+ function caption(){
+   const p=point(),n=found(),near=nearest(()=>true);
+   const origin=night?T('Night flight','星夜航线'):T('Day flight','晴空航线');
+   const guidance=n===9&&pointed<0?T('All nine stamps · Open your album','九枚邮票已集齐 · 打开邮册'):
+    focused>=0?name(focused):p?direction(p)+'  ·  '+(pointed<0?T('Uncharted island','未知岛屿'):name(p.id)):origin;
+   const txt=active()?guidance:origin+'  ·  '+(near&&distance(near)<190?name(near.id):T('At sea','海上'));
+   const label=$('#chart-caption');
+   if(label.textContent!==txt)label.textContent=txt;
+   const line=$('.sky-legend');
+   const message=(flyTime<4&&focused<0&&active())?$('#flight-description').textContent:txt;
+   if(line.textContent!==message)line.textContent=message;
  }
  function ui(){
-   clearInterval(clockId);
-   if(still()&&state==='live')clockId=setInterval(()=>{advanceTime();meter()},100);
-   host.dataset.race=state;host.dataset.route=rare?'star':'air';
-   const total=count(),finished=state==='finish',live=active(),paused=state==='pause';
-   const start=finished?T('Fly again','再飞一次'):paused?T('Resume','继续'):live?T('Pause','暂停'):T('Start flight','开始飞行');
+   const n=found(),live=active();
+   insetLayout();buttonName(insetButton,T('Open sea chart · M','打开海图 · M'));
+   host.dataset.flight=state;host.dataset.route=night?'night':'day';
+   sky.toggleAttribute('data-flying',live);sky.dataset.stamps=n;
+   const start=live?T('Pause','暂停'):state==='pause'||n?T('Resume','继续探索'):T('Explore','去探索');
    go.querySelector('span').textContent=start;
    go.querySelector('path').setAttribute('d',live?'M8 4v16m8-16v16':'M3 10.5 21 3 14 21l-3.6-8.1Z M10.4 12.9 21 3');
-   end.hidden=!paused&&!live;end.setAttribute('aria-label',T('End flight','退出飞行'));
-   swap.hidden=!unlocked||live||paused;
-   swap.textContent=rare?T('↶ Regular route','↶ 普通航线'):T('✦ Star route','✦ 星图航线');
-   const phoenix=Number(root.dataset.gold)===3;
-   const hint=rare?T('Star route · 8 rings','星图航线 · 8 道光环'):phoenix?T('Phoenix · 6 rings','凤凰纸翼 · 6 道光环'):T('Guide your plane through six rings in order.','操控纸飞机，依次穿过六道光环。');
-   help.textContent=state==='idle'?hint:paused?T('Flight paused.','飞行已暂停。'):finished?
-     (justWon?T('New best','最快纪录'):T('Delivered','送达'))+' · '+time(timer)+(!justWon?T('   /   Best ','   /   最佳 ')+time(best[+rare]):''):
-     state==='ready'?T('Aim for the bright ring to start the clock.','飞向发光的圆环，开始计时。'):
-     matchMedia('(hover:none)').matches?T('Tap the bright ring.','轻点亮起的光环。'):T('Follow the light. Steer with your pointer or arrow keys.','跟随亮起的光环，用指针或方向键领航。');
-   gate.hidden=!live;
-   if(live)gate.setAttribute('aria-label',T('Fly to ring ','飞向光环 ')+(n+1)+' / '+total);
-   log.textContent=state==='live'?T('Ring ','光环 ')+n+' / '+total:help.textContent;
-   meter();
+   const hint=live?T('Hold to steer · Tap an island to land','按住领航，点按岛屿降落'):
+    state==='pause'?T('Flight paused. Your stamps are safe.','飞行已暂停，邮票已保存。'):
+    T('Find hidden letters and collect island stamps.','飞越群岛，找到藏起来的信封，收集邮票。');
+   $('#flight-description').textContent=hint;
+   album.querySelector('b').textContent=n+' / 9';
+   buttonName(album,T('Stamp album','飞行邮册')+' · '+n+' / 9');
+   buttonName(expand,wide.open?T('Back to the globe','返回星图'):T('Expand map','展开地图'));
+   expand.querySelector('path').setAttribute('d',wide.open?'M3 9h6V3M15 3v6h6M21 15h-6v6M9 21v-6H3':'M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5');
+   gust.hidden=!live;gust.setAttribute('aria-disabled',String(cool>0));buttonName(gust,T('Tailwind · Space','借风加速 · 空格'));
+   swap.hidden=!unlocked;
+   swap.textContent=night?T('☀ Day flight','☀ 晴空航线'):T('☾ Night flight','☾ 星夜航线');
+   wide.setAttribute('aria-label',T('Air Mail · Full map','纸翼飞行 · 大地图'));
+   canvas.setAttribute('aria-label',T('Fly over the islands','群岛飞行地图'));
+   $('#chart-help').textContent=T('Hold to steer or tap to fly. Use the arrow keys or WASD. Space boosts. B opens the stamp album and M opens the sea chart. Fly over a letter to collect it. Escape leaves the full map or pauses flight.','按住控制方向，点按飞向目的地。方向键或 WASD 飞行，空格加速，B 打开邮册，M 查看海图。飞过信封收集邮票，Esc 退出大地图或暂停。');
+   caption();
  }
- function setGate(){
-   if(!active())return;
-   const p=at(n),side=Math.max(46,r*2.26);
-   if(gate.style.width!==side+'px')gate.style.width=gate.style.height=side+'px';
-   gate.style.transform='translate('+p.x+'px,'+p.y+'px) translate(-50%,-50%)';
+ function announce(txt){$('#post-notice').textContent=txt}
+ function record(id){
+   if(unlocked||!Number.isInteger(id))return;
+   nodes.add(id);
+   if(nodes.size===8){unlocked=true;save();cue('final');ui();announce(T('Night flight unlocked','星夜航线已开启'))}
  }
- function radius(){return clamp(Math.min(w*.068,h*(rare?.092:.102)),17,36)}
- function layout(origin){
-   const a=sky.getBoundingClientRect();
-   w=a.width;h=a.height;x=a.left;y=a.top-origin;
-   if(!w||!h){pause(true);return}
-   scale=Math.min(2,devicePixelRatio);
-   if(art.width!==Math.round(w*scale)||art.height!==Math.round(h*scale)){
-     art.width=Math.round(w*scale);art.height=Math.round(h*scale);c.setTransform(scale,0,0,scale,0,0);
+ function collect(p){
+   p.found=true;const n=found();
+   if(pointed===p.id)pointed=-1;
+   if(n>=8)unlocked=true;
+   burst={p,at:t,n};save();ui();
+   cue(n===9?'final':'gate',n);
+   announce(name(p.id)+' · '+n+'/9'+(n===8?T(' · Golden Bough and night flight unlocked',' · 金枝岛和星夜航线已开启'):''));
+   if(!still())album.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:460,delay:1120});
+ }
+ function mark(){
+   const a=Math.floor(world.x/100),b=Math.floor(world.y/100);
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+     if(a+i>=0&&b+j>=0&&a+i<27&&b+j<19)world.explored.add((b+j)*27+a+i);
    }
-   r=radius();
-   day=root.dataset.theme==='light';setGate();
  }
- function center(){
-   const box=sky.getBoundingClientRect(),bar=$('.mast').offsetHeight;
-   if(box.top>=bar&&box.bottom<=innerHeight-40)return;
-   const dest=scrollY+box.top+box.height*.5-(innerHeight+bar)*.5;
-   window.scrollTo({top:dest,behavior:still()?'instant':'smooth'});
+ function clear(){
+   keys.clear();press=destination=null;vx=vy=boost=bank=0;wake=[];
  }
- function reset(){
-   n=timer=0;state='idle';last=goTime=0;flares.length=0;ui();ready(null);
+ function cameraReset(){
+   cx=world.x;cy=world.y;
+   if(!found()&&!night&&state==='idle'){cx=1164;cy=960}
+   zoom=scale();
  }
- function launch(){
-   if(!w||!h)return;
-   if(active()){pause();return}
-   if(state!=='pause'){
-     n=timer=0;flares.length=0;flightNo++;justWon=false;
+ function scale(){
+   const base=state==='idle'&&!found()?min(w/540,h/298):min(w/659,h/387);
+   return max(w/1620,h/1230,clamp(base,.49,wide.open?1.34:1.12));
+ }
+ function layout(){
+   const r=sky.getBoundingClientRect();
+   if(!r.width||!r.height){if(active()&&!wide.open)pause(true);return}
+   w=r.width;h=r.height;
+   const d=min(2,devicePixelRatio,Math.sqrt(3800000/(w*h)));
+   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+     canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+     ctx.setTransform(d,0,0,d,0,0);
    }
-   state=timer?'live':'ready';last=performance.now();goTime=last+950;skip=true;
-   ui();setGate();center();
-   const p=at(n);
-   // The eighth hoop sits below the first. Launch above it on the star route.
-   ready({x:x+Math.max(r*.86,p.x-r*1.8),y:y+clamp(p.y+(rare?-1.24:1.59)*r,r,h-r)});
-   cue('open');gate.focus({preventScroll:true});
+   if(!cx||!active())cameraReset();else zoom=scale();
+   insetLayout();render();schedule();
  }
- function advanceTime(){
-   const now=performance.now();
-   if(state==='live')timer+=Math.max(0,now-last);
-   last=now;
+ function launch(center=true){
+   if(active())return;
+   state='live';armScroll=performance.now()+1000;flyTime=0;last=0;
+   clear();mark();ui();ready(null);
+   if(center&&!wide.open){
+     const box=sky.getBoundingClientRect(),bar=$('.mast').offsetHeight;
+     if(box.top<bar||box.bottom>innerHeight-25)sky.scrollIntoView({behavior:still()?'instant':'smooth',block:'center'});
+   }
+   cue('open');canvas.focus({preventScroll:true});schedule();
  }
  function pause(quiet=false){
    if(!active())return;
-   advanceTime();state='pause';ui();ready(null);
+   const r=sky.getBoundingClientRect(),offset=project(world.x,world.y);
+   state='pause';clear();burst=null;save();ui();render();
+   ready(r.width?{x:r.x+offset.x,y:r.y+offset.y,yaw:world.yaw}:null);
    if(!quiet)go.focus({preventScroll:true});
+   schedule();
  }
- function activate(){
-   if(!active())return;
-   skip=false;
-   if(state==='ready'){state='live';last=performance.now();ui()}
+ function change(){
+   if(!unlocked)return;
+   clear();night=!night;world=worlds[+night];pointed=focused=-1;burst=null;cool=0;
+   state='live';flyTime=0;ready(null);cameraReset();save();ui();mark();
+   canvas.focus({preventScroll:true});cue('open');schedule();
  }
- function hit(){
-   const p=at(n);
-   if(!still())flares.push({...p,t,final:n+1===count()});
-   n++;cue('gate',n);
-   if(n===count()){
-     state='finish';justWon=!best[+rare]||timer<best[+rare];
-     if(justWon){
-       best[+rare]=timer;
-       try{localStorage.setItem(bestKeys[+rare],String(timer))}catch{}
-     }
-     cue('final');go.focus({preventScroll:true});
-   }
-   ui();setGate();
+ function resizeMap(){
+   if(wide.open){wide.close();return}
+   clear();wide.append(sky);wide.showModal();launch(false);ui();layout();canvas.focus({preventScroll:true});
  }
- function check(p){
-   if(state!=='live'||skip)return false;
-   const target=destination();
-   if(hypot(p.x-target.x,p.y-target.y)>r*.87)return false;
-   advanceTime();
-   hit();return true;
- }
- function sample(p,now){
-   if(!w||!h||(!awake&&!active()))return;
-
-   if(active()&&now>goTime){
-     const a=sky.getBoundingClientRect();
-     if(a.top< -12||a.bottom>innerHeight+18){pause(true);return}
-   }
-   advanceTime();t=still()?0:now*.001;
-   setGate();meter();
-   if(check(p))return true;
- }
- function record(id){
-   if(!Number.isInteger(id)||nodes.has(id))return false;
-   nodes.add(id);
-   if(nodes.size===8){unlocked=true;cue('final');ui();return true}
-   cue('gate',nodes.size);return false;
- }
- // The painted terrain is a single cached transparent wash, shared between frames.
- const wash=document.createElement('canvas');
- let palette='';
- function landscape(){
-   const key=[art.width,art.height,scale,day,rare].join('/');
-   if(key===palette)return;
-   palette=key;wash.width=art.width;wash.height=art.height;
-   const g=wash.getContext('2d');
-   g.scale(scale,scale);
-   let seed=1278;
-   function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-   function gradient(brush,stops){
-     for(const [offset,hue] of stops)brush.addColorStop(offset,hue);
-     g.fillStyle=brush;g.fillRect(0,0,w,h);
-   }
-   function veil(cx,cy,rx,ry,colors){
-     g.save();g.translate(cx,cy);g.scale(rx,ry);
-     const a=g.createRadialGradient(0,0,0,0,0,1);
-     for(const [u,color] of colors)a.addColorStop(u,color);
-     g.fillStyle=a;g.fillRect(-1,-1,2,2);g.restore();
-   }
-   const sunset=rare?'#f59acc':'#ffac78',sx=w*.635,sy=h*.795,sd=Math.min(h*.058,w*.04);
-   gradient(g.createLinearGradient(0,0,0,h),[
-     [0,day?'#6697c000':'#13335b00'],[.39,day?'#78aed53b':'#19568942'],
-     [.68,day?'#96cfd276':rare?'#785bab85':'#517ab9a1'],
-     [.84,day?'#ffcc9e86':sunset+'ca'],[1,'#5195be45']]);
-   veil(sx,sy,w*.49,h*.325,[[0,'#ffefb8'],[.3,sunset+'a6'],[1,sunset+'00']]);
-   // Long tapering strokes of cirrus and the slivered edges of cloud banks.
-   const lit=day?'#fff9ec':'#ffe1ce';
-   for(let i=0;i<21;i++){
-     const u=rand(),x=w*u,y=h*(.12+rand()*.66),length=w*(.05+.18*rand());
-     for(let j=0;j<13;j++){
-       const a=x+length*(rand()-.5),b=y+rand()*h*.025,l=length*(.27+rand()*.9);
-       const rise=h*(.004+rand()*.024);
-       g.fillStyle=lit;g.globalAlpha=(y/h)**2*.16+.023;
-       g.beginPath();g.moveTo(a-l,b);g.bezierCurveTo(a-.35*l,b-rise,a-l*.25,b+rise*.4,a+l*.52,b-rise);
-       g.quadraticCurveTo(a-l*.25,b+rise*.82,a-l,b);g.fill();
-     }
-   }
-   g.globalAlpha=1;
-   for(let i=0;i<67;i++){
-     g.fillStyle=day?'#2049702c':'#d3edff64';
-     g.beginPath();g.arc(w*rand(),h*rand()*.65,.24+.7*rand(),0,tau);g.fill();
-   }
-   veil(sx,sy,sd*3,sd*3,[[0,'#ffffc4'],[1,'#ffb77e00']]);
-   g.fillStyle=day?'#fffdf1':'#fff4cf';g.beginPath();g.arc(sx,sy,sd,0,tau);g.fill();
-   g.strokeStyle=lit+'82';g.lineWidth=.8;
-   g.beginPath();g.arc(sx,sy,sd*1.29,-PI,0);g.stroke();
-   // Ridges are sampled in world space. Each pass has a sharp top and a veiled base.
-   const ridges=day?['#ac989c','#8e93a2','#698696','#426d83','#295166']:
-     rare?['#986e98','#6e5488','#433e71','#242750','#0e1a37']:
-          ['#af8291','#70698c','#46537d','#293e67','#112644'];
-   for(const [i,ink] of ridges.entries()){
-     const path=new Path2D();path.moveTo(0,h);
-     for(let j=0;j<=420;j++){
-       const u=j/420,dx=Math.abs(u-.58);
-       const detail=.035*sin(u*13+i*8.3)+.019*sin(u*39+i*11)+.008*sin(u*83+i*1.7)+.004*sin(u*150+i*5)+.008*rand();
-       const v=.823+.047*i-dx*dx*.68+detail*(.42+1.6*dx);
-       const tx=w*u,ty=h*v;
-       path.lineTo(tx,ty);
-       if(i===4&&rand()<.37&&dx>.22){
-         const size=h*(.008+.036*rand());
-         path.lineTo(tx+size*.16,ty-size);path.lineTo(tx+size*.32,ty+1);
-       }
-     }
-     path.lineTo(w,h);path.closePath();
-     const tint=g.createLinearGradient(0,h*(.722+i*.04),0,h*(.893+i*.04));
-     tint.addColorStop(0,ink);tint.addColorStop(1,ink+'42');
-     g.fillStyle=tint;g.fill(path);
-     g.strokeStyle=ink+'60';g.lineWidth=.6;g.stroke(path);
-   }
-   // Broken highlights along the water beneath the sun.
-   for(let j=0;j<55;j++){
-     g.fillStyle=lit;g.globalAlpha=rand()*.44;
-     g.fillRect(sx-sd+sd*rand()*1.4,sy+sd*(.78+rand()*2.4),sd*(.13+rand()*.78),.38+rand()*.76);
-   }
-   for(let j=0;j<w*4;j++){
-     g.fillStyle=rand()>.5?'#fff7db':'#172450';g.globalAlpha=rand()*.18;
-     g.fillRect(w*rand(),h*(.5+.5*rand()),.3+rand()*1.5,.25+rand()*.74);
-   }
-   g.globalAlpha=1;
-   g.globalCompositeOperation='destination-in';
-   gradient(g.createLinearGradient(0,0,w,0),[[0,'#0000'],[.04,'#0001'],[.12,'#0009'],[.25,'#000'],[.8,'#000'],[.92,'#0008'],[1,'#0000']]);
-   gradient(g.createLinearGradient(0,0,0,h),[[0,'#0000'],[.17,'#000'],[.83,'#000'],[.93,'#0007'],[1,'#0000']]);
- }
- function wind(){
-   c.save();
-   // A small flock beats gently across the open sky between the two runs.
-   const drift=still()?.4:(t*.026+.34)%1;
-   c.translate(w*(.175+drift*.56),h*(.389+sin(drift*tau)*.032));
-   c.strokeStyle=day?'#163c5c':'#b7daff';
-   c.globalAlpha=sin(PI*drift)*.65;c.lineCap='round';c.lineWidth=1;
-   for(let i=0;i<3;i++){
-     const k=(.2-i*.031)*r,a=k*(.47+.27*sin(t*3.8+i));
-     const x=-k*i*3,y=k*[0,1.57,-1.1][i];
-     c.beginPath();c.moveTo(x-k,y-a);c.quadraticCurveTo(x-k*.29,y-a,x,y);
-     c.quadraticCurveTo(x+k*.3,y-a,x+k,y-a*.81);c.stroke();
-   }
-   c.restore();
-   c.save();c.strokeStyle=day?'#3a6591':'#97cfff';c.lineWidth=.86;
-   for(let i=0;i<3;i++){
-     c.globalAlpha=.11+.1*i;
-     c.setLineDash([w*.05,w*.014,w*.12,w*.48]);c.lineDashOffset=-t*w*.038-i*15;
-     c.beginPath();c.moveTo(w*.016,h*(.62-.032*i));
-     c.bezierCurveTo(w*.28,h*(.59-.036*i),w*.41,h*(.07-.036*i),w*.95,h*(.45-.04*i));c.stroke();
-   }
-   c.restore();
- }
- function spark(x,y,s,color){
-   c.fillStyle=color;c.beginPath();
-   for(let i=0;i<8;i++){const k=i%2?.23:1;c.lineTo(x+s*k*cos(i*PI/4),y+s*k*sin(i*PI/4))}
-   c.closePath();c.fill();
- }
- const amber=()=>day?'#bb4108':'#ffb768';
- const mint=()=>day?'#166257':'#83efdc';
- const skyInk=()=>rare?(day?'#6f4295':'#e1c5ff'):(day?'#204d78':'#add6fa');
- function route(list){
-   c.save();c.lineCap='round';c.lineJoin='round';
-   for(let i=1;i<list.length;i++){
-     const p=list[i-1],q=list[i],a=list[i-2]||p,b=list[i+1]||q;
-     const hot=i===n&&active(),done=i<n;
-     const dx=q.x-p.x,dy=q.y-p.y,d=hypot(dx,dy),trim=Math.min(.41,1.15*r/d);
-     const p1={x:p.x+.2*(q.x-a.x),y:p.y+.2*(q.y-a.y)};
-     const q1={x:q.x-.2*(b.x-p.x),y:q.y-.2*(b.y-p.y)};
-     // Use the same cubic for the dashed line and its moving directional marker.
-     const sample=(s)=>{
-       const k=1-s,f=k*k*k,g=3*k*k*s,m=3*k*s*s,o=s*s*s;
-       return {x:f*p.x+g*p1.x+m*q1.x+o*q.x,y:f*p.y+g*p1.y+m*q1.y+o*q.y};
-     };
-     c.strokeStyle=done?mint():hot?amber():skyInk();c.globalAlpha=done?.47:hot?.95:.6;
-     c.lineWidth=hot?1.7:1.15;c.setLineDash(done?[]:[1.2,5.7]);c.lineDashOffset=-t*(hot?26:6.5);
-     c.beginPath();
-     for(let j=0;j<=22;j++){
-       const point=sample(trim+(1-trim*2)*j/22);
-       if(hypot(point.x-p.x,point.y-p.y)>1.04*r&&hypot(point.x-q.x,point.y-q.y)>1.04*r)c.lineTo(point.x,point.y);
-     }
-     c.stroke();c.setLineDash([]);
-     if(done)continue;
-     const u=.5+(hot?.125:.036)*sin(t*2.8),a0=sample(u),a1=sample(u+.03);
-     c.save();c.translate(a0.x,a0.y);c.rotate(Math.atan2(a1.y-a0.y,a1.x-a0.x));
-     c.lineWidth=hot?2:1.3;c.globalAlpha=hot?1:.8;c.beginPath();
-     c.moveTo(-2.8,-3.6);c.lineTo(1.2,0);c.lineTo(-2.8,3.6);c.stroke();c.restore();
-   }
-   c.restore();
- }
- function hoop(ctx,i,p,front){
-   const hot=i===n&&active(),done=i<n,spin=t*(hot?1.52:.53)+i*1.37;
-   const hue=hot?amber():done?mint():skyInk(),tip=day?'#164266':'#ecf9ff';
-   const tilt=.24*sin(i*1.42+t*.46),ratio=.825+.087*cos(t*.6+i*2.7)+(hot?.068:0);
-   ctx.save();ctx.translate(p.x,p.y);
-   if(!front){
-     const shade=ctx.createRadialGradient(0,0,r*.59,0,0,r*(hot?2:1.3));
-     shade.addColorStop(0,day?'#fffaf1dc':'#0d223bd4');
-     shade.addColorStop(hot?.35:.43,hue+(hot?'70':'14'));shade.addColorStop(1,hue+'00');
-     ctx.fillStyle=shade;ctx.fillRect(-2*r,-2*r,r*4,r*4);
-     ctx.fillStyle=hot?(day?'#9a2e00':'#ffda9e'):day?hue:'#eef7ff';
-     if(done){
-       ctx.strokeStyle=hue;ctx.lineWidth=2.3;ctx.lineJoin=ctx.lineCap='round';
-       ctx.beginPath();ctx.moveTo(-r*.29,0);ctx.lineTo(-r*.08,r*.2);ctx.lineTo(r*.33,-r*.24);ctx.stroke();
-     }else{
-       ctx.font='400 '+clamp(r*.64,13,19)+'px Plex,monospace';
-       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i+1),0,1);
-     }
-   }
-   ctx.rotate(tilt);ctx.scale(ratio,1);ctx.lineCap='round';ctx.strokeStyle=hue;
-   if(!front){
-     ctx.globalAlpha=hot?.9:.58;ctx.lineWidth=1;
-     ctx.beginPath();
-     for(let j=0;j<12;j++){
-       const a=spin*.33+j*PI/6,k=j%3?1.18:1.29;
-       ctx.moveTo(r*1.13*cos(a),r*1.13*sin(a));ctx.lineTo(r*k*cos(a),r*k*sin(a));
-     }
-     ctx.stroke();
-     if(hot&&!still()){
-       const pulse=t*.98%1;
-       ctx.globalAlpha=.66*(1-pulse);ctx.lineWidth=1.4;
-       ctx.beginPath();ctx.arc(0,0,r*(1.21+.44*pulse),0,tau);ctx.stroke();
-     }
-   }
-   const edge=front?-PI*.5:PI*.5;
-   ctx.globalAlpha=hot||done?1:front?.96:.7;
-   ctx.lineWidth=(hot?3.9:2.18)*(front?1:.57);
-   ctx.beginPath();ctx.arc(0,0,r,edge,edge+PI);ctx.stroke();
-   ctx.lineWidth=.74;
-   ctx.beginPath();ctx.arc(0,0,r*.875,edge+.13,edge+PI-.13);ctx.stroke();
-   if(!done&&(cos(spin)>0)===front){
-     ctx.strokeStyle=hot?(day?'#ff733b':'#fff4bf'):tip;ctx.lineWidth=hot?3.75:2.2;
-     ctx.beginPath();ctx.arc(0,0,r,spin-.53,spin);ctx.stroke();
-     ctx.translate(r*cos(spin),r*sin(spin));ctx.rotate(-tilt);
-     ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();
-     const s=hot?7:4.4;
-     for(let j=0;j<8;j++){const a=j*PI/4,k=j%2?.32:1;ctx.lineTo(s*k*cos(a),s*k*sin(a))}
-     ctx.closePath();ctx.fill();
-   }
-   ctx.restore();
- }
- function draw(){
-   if((!awake&&!active())||!w||!h)return;
-   c.clearRect(0,0,w,h);
-   landscape();c.drawImage(wash,0,0,w,h);wind();
-   const list=Array.from({length:count()},(_,i)=>at(i));
-   route(list);
-   for(const [i,p] of list.entries()){
-     hoop(c,i,p,false);if(i!==n||!active())hoop(c,i,p,true);
-   }
-   for(let i=flares.length-1;i>=0;i--){
-     const a=flares[i],u=clamp((t-a.t)/1.1,0,1);
-     if(u>=1||still()){flares.splice(i,1);continue}
-     c.save();c.globalAlpha=1-u;
-     for(let k=0;k<(a.final?58:21);k++){
-       const angle=k*2.4,d=(1-(1-u)**3)*r*(1.3+1.65*sin(k*7.2)**2)*(a.final?1.8:1);
-       spark(a.x+cos(angle)*d,a.y+sin(angle)*d+26*u*u,(1-u)*(k%4===0?6:3),k%2?mint():amber());
-     }c.restore();
-   }
- }
- function over(ctx){
-   if(!active()||!w||!h)return;
-   // A second pass on the glider canvas puts the forward rim above the wings.
-   ctx.save();ctx.translate(x,y);hoop(ctx,n,at(n),true);ctx.restore();
- }
- go.onclick=launch;end.onclick=()=>{reset();go.focus({preventScroll:true})};
- swap.onclick=()=>{rare=!rare;r=radius();reset()};
- gate.addEventListener('click',e=>{if(!e.detail&&active()){activate();steer(destination())}});
- window.addEventListener('keydown',e=>{
-   if(!active()||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]'))return;
-   if(e.key==='Escape'){e.preventDefault();pause();return}
-   const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-   if(step&&sky.contains(e.target)){
-     e.preventDefault();activate();steer(null,step);
-   }
+ wide.addEventListener('close',()=>{
+   clear();slot.append(sky);armScroll=performance.now()+650;
+   ui();layout();canvas.focus({preventScroll:true});schedule();
  });
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
- new MutationObserver(()=>{if(document.querySelector('dialog[open]'))pause(true)}).observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true});
- new IntersectionObserver(([e])=>{awake=e.isIntersecting;if(awake&&still()){t=0;draw()}}).observe(sky);
- ui();
- return {active,draw,over,layout,ui,sample,activate,record,pause,check,sky,destination,
-   get bounds(){return {x,y,w,h}},get gate(){return gate}};
+ go.onclick=()=>active()?pause():launch();
+ expand.onclick=resizeMap;swap.onclick=change;
+ function boostNow(){
+   if(!active()||cool>0)return;
+   boost=.84;cool=2.8;cue('release');gust.setAttribute('aria-disabled','true');schedule();
+ }
+ gust.onclick=()=>{boostNow();canvas.focus({preventScroll:true})};
+ function project(x,y){return {x:w/2+(x-cx)*zoom,y:h/2+(y-cy)*zoom}}
+ const dest=(x,y)=>({x:clamp(x,28,2672),y:clamp(y,28,1872)});
+ function aim(x,y){
+   const wx=cx+(x-w/2)/zoom,wy=cy+(y-h/2)/zoom;
+   const island=world.isles.find(p=>open(p)&&hypot((wx-p.x)*.86,wy-p.y)<115);
+   destination=island?dest(island.x,island.y+26):dest(wx,wy);
+
+ }
+ function move(e){
+   const r=canvas.getBoundingClientRect();return {x:e.clientX-r.x,y:e.clientY-r.y};
+ }
+ canvas.addEventListener('pointerdown',e=>{
+   if(e.button!==0||!e.isPrimary)return;
+   const p=move(e);canvas.focus({preventScroll:true});
+   press={...p,id:e.pointerId,since:t,from:p,drag:false};
+   canvas.setPointerCapture(e.pointerId);
+   if(active()){destination=null;keys.clear();schedule()}
+ });
+ canvas.onpointermove=e=>{
+   if(e.pointerId!==press?.id)return;
+   Object.assign(press,move(e));press.drag=press.drag||hypot(press.x-press.from.x,press.y-press.from.y)>7;
+ };
+ canvas.onpointerup=e=>{
+   if(!press||press.id!==e.pointerId)return;
+   const tap=!press.drag&&(!active()||t-press.since<.24);
+   press=null;
+   if(tap){const p=move(e);aim(p.x,p.y);const to=destination;if(!active())launch(false);destination=to;schedule()}
+ };
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(press?.id===e.pointerId)press=null};
+ canvas.addEventListener('keydown',e=>{
+   if(e.altKey||e.metaKey||e.ctrlKey)return;
+   const k=e.key.length===1?e.key.toLowerCase():e.key;
+   if(k==='Escape'&&!wide.open){e.preventDefault();pause();return}
+   if(k==='b'||k==='m'){e.preventDefault();showBook(k==='m');return}
+   if(!dirs[k]&&![' ','Enter'].includes(k))return;
+   e.preventDefault();
+   if(!active())launch(false);
+   if(k===' '){if(!e.repeat)boostNow();return}
+   if(k==='Enter'){if(!e.repeat)showBook();return}
+   press=destination=null;keys.add(k);schedule();
+ });
+ window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
+ canvas.addEventListener('blur',()=>keys.clear());
+ window.addEventListener('blur',()=>{if(active())clear();if(dirty)save()});
+ function step(dt){
+   flyTime+=dt;
+   let ax=0,ay=0,mag=1;
+   for(const k of keys){ax+=dirs[k][0];ay+=dirs[k][1]}
+   const manual=press&&(press.drag||t-press.since>.19);
+   if(manual){
+     const at=project(world.x,world.y);
+     ax=press.x-at.x;ay=press.y-at.y;
+     const r=hypot(ax,ay);
+     mag=clamp((r-7)/max(37,min(w,h)*.24),0,1);
+   }else if(destination){
+     ax=destination.x-world.x;ay=destination.y-world.y;
+     const d=hypot(ax,ay);
+     mag=min(1,d/105);
+     if(d<5){destination=null;mag=0;boost=0}
+   }
+   const dir=hypot(ax,ay);
+   if(dir){ax/=dir;ay/=dir}
+   if(cool>0){
+     cool=max(0,cool-dt);
+     if(!cool)gust.setAttribute('aria-disabled','false');
+   }
+   if(boost>0&&!dir){ax=cos(world.yaw);ay=sin(world.yaw)}
+   const speed=mag*(boost>0?635:310),ease=1-exp(-dt*(dir?9:12));
+   vx+=(speed*ax-vx)*ease;vy+=(speed*ay-vy)*ease;boost=max(0,boost-dt);
+   const velocity=hypot(vx,vy);
+   if(velocity>1){
+     const angle=atan2(vy,vx)-world.yaw,turn=atan2(sin(angle),cos(angle));
+     world.yaw+=turn*(1-exp(-dt*15));world.yaw=atan2(sin(world.yaw),cos(world.yaw));
+     bank+=(clamp(turn*1.7,-.94,.94)-bank)*(1-exp(-dt*7));
+     const next=dest(world.x+vx*dt,world.y+vy*dt);
+     world.x=next.x;world.y=next.y;dirty=true;
+     if(!still()&&(!wake.length||t-wake.at(-1).t>.024))wake.push({...next,t,yaw:world.yaw});
+     mark();
+   }else bank*=exp(-dt*5);
+   while(wake.length&&t-wake[0].t>1.02)wake.shift();
+   const follow=still()?1:1-exp(-dt*6);
+   const lead=manual?0:.075;
+   cx+=(world.x+vx*lead-cx)*follow;cy+=(world.y+vy*lead-cy)*follow;
+   zoom+=(scale()*(boost&&!still()?.9:1)-zoom)*(1-exp(-dt*5));
+   const p=nearest(()=>true);
+   const before=focused;focused=p&&distance(p)<155?p.id:-1;
+   if(focused!==before&&focused>=0&&!p.found)cue('armed');
+   if(p&&!p.found&&distance(p)<57)collect(p);
+   if(dirty&&t-lastSave>1.35)save();
+ }
+
+
+ // The postal album is a collection, a set of clues and a return ticket
+ // to visited places. Unvisited islands can only be marked on the compass.
+ const insetButton=document.createElement('button');
+ insetButton.id='mini-sea';insetButton.type='button';insetButton.hidden=true;sky.append(insetButton);
+ const inset={a:0,b:0,left:0,top:0};
+ function insetLayout(){
+   const a=wide.open?min(w*.29,172):min(w*.211,114),b=a*19/27;
+   const left=w-a-(wide.open?25:14),top=h-b-(wide.open?26:14);
+   Object.assign(inset,{a,b,left,top});insetButton.hidden=!active()||h<195;
+   Object.assign(insetButton.style,{width:a+10+'px',height:b+10+'px',left:left-5+'px',top:top-5+'px'});
+ }
+ const grid=$('#postbook .post-grid'),action=$('#postbook .book-action');
+
+ function describe(id){
+   const p=world.isles[id];bookChoice=id;
+   for(const [i,el] of [...grid.children].entries())el.setAttribute('aria-pressed',String(i===id));
+   const detail=!open(p)?T(...hints[id]):p.found?
+    name(id)+' · '+T('Stamped','已盖邮戳')+'  /  '+String(p.x).padStart(4,'0')+' E · '+(1900-p.y)+' N':
+    direction(p)+' · '+T(...hints[id]);
+   $('.book-note').textContent=detail;
+   action.textContent=!open(p)?T('Keep exploring','继续探索'):p.found?T('Revisit','重访此岛'):T('Set compass','设置罗盘');
+ }
+ const bookNav=document.createElement('div');bookNav.className='book-tabs';
+ const tabs=['album','chart','night','print'].map(id=>{
+   const b=document.createElement('button');b.type='button';b.className='book-'+id;bookNav.append(b);return b;
+ });
+ const atlas=document.createElement('canvas');atlas.width=1350;atlas.height=950;atlas.className='sea-atlas';atlas.setAttribute('aria-hidden','true');
+ grid.before(bookNav,atlas);
+  function switchPage(map){
+   grid.hidden=map;atlas.hidden=!map;
+   tabs[0].setAttribute('aria-pressed',!map);tabs[1].setAttribute('aria-pressed',map);
+   if(map)window.paintFlightAtlas(atlas,world,night,bookChoice,name);
+ }
+ tabs[0].onclick=()=>switchPage(false);tabs[1].onclick=()=>switchPage(true);
+ tabs[2].onclick=()=>{book.close();change()};
+ tabs[3].onclick=()=>window.savePostcard(world,night,name);
+ atlas.onclick=e=>{
+   const r=atlas.getBoundingClientRect(),x=(e.clientX-r.x)/r.width*2700,y=(e.clientY-r.y)/r.height*1900;
+   const d=p=>hypot(p.x-x,p.y-y);
+   const p=world.isles.filter(open).sort((a,b)=>d(a)-d(b))[0];
+   if(d(p)<305){cue('tick');describe(p.id);switchPage(true)}
+ };
+ function showBook(map=false){
+   if(book.open)return;
+   clear();save();grid.replaceChildren();
+   $('.book-title').textContent=T('Air Mail','纸翼飞行')+'  /  '+(night?T('Night','夜航'):T('Day','日航'))+'  '+found()+' / 9';
+   $('#book-name').textContent=T('Stamp album','飞行邮册');
+   tabs[0].textContent=T('Stamps','邮票');tabs[1].textContent=T('Sea chart','海图');
+   tabs[2].hidden=!unlocked;tabs[2].textContent=night?T('Day flight','日航'):T('Night flight','夜航');
+   tabs[3].hidden=found()<9;tabs[3].textContent=T('Save postcard','保存明信片');
+   buttonName($('.book-close'),T('Close album','合上邮册'));
+   for(const p of world.isles){
+     const b=document.createElement('button'),label=document.createElement('span'),img=document.createElement('canvas');
+     img.width=280;img.height=340;img.setAttribute('aria-hidden','true');
+     const g=img.getContext('2d');g.scale(2.5,2.5);
+     window.paintStamp(g,{id:p.id,night,found:p.found});
+     label.textContent=!open(p)?T('Hidden island','隐藏岛屿'):name(p.id);
+     b.type='button';b.append(img,label);b.onclick=()=>{cue('tick');describe(p.id)};
+     b.setAttribute('aria-label',label.textContent+' · '+(p.found?T('Collected','已收集'):T('Undiscovered','待发现')));
+     grid.append(b);
+   }
+   describe(point()?.id??max(0,focused));switchPage(map);cue('view');book.showModal();book.scrollTop=0;schedule();
+ }
+ album.onclick=()=>showBook();insetButton.onclick=()=>showBook(true);
+ $('.book-close').onclick=()=>book.close();
+ book.onclick=e=>{if(e.target===book){
+   const r=book.getBoundingClientRect();
+   if(e.clientX<r.x||e.clientX>r.right||e.clientY<r.y||e.clientY>r.bottom)book.close();
+ }};
+ book.onclose=()=>{if(active())canvas.focus({preventScroll:true});last=0;schedule()};
+ action.onclick=()=>{
+   const p=world.isles[bookChoice];book.close();
+   if(!active())launch();
+   if(open(p)){
+     if(p.found){
+       world.x=p.x+75;world.y=p.y+73;world.yaw=-2.68;
+       pointed=-1;cameraReset();save();cue('open');
+     }else{
+       pointed=p.id;announce(direction(p)+' · '+name(p.id));cue('armed');
+     }
+   }
+   schedule();
+ };
+ function render(){
+   if(!w||!h||!ctx||!visible&&!wide.open)return;
+   const quiet=still();
+   window.paintPostMap(ctx,{
+     w,h,x:cx,y:cy,t:quiet?0:t,zoom,night,still:quiet,
+     isles:world.isles.filter(open),world,focus:point(),pointed,focused,
+     playing:active(),wide:wide.open,bank,boost,wake,destination,press,
+     inset,speed:hypot(vx,vy),gold:Number(root.dataset.gold)||0,stampCount:found(),
+     name,T,burst:burst&&{...burst,age:t-burst.at}
+   });
+ }
+ function blocked(){
+   return document.hidden||book.open||!!document.querySelector('dialog[open]:not(#air-wide)');
+ }
+ function tick(now){
+   frame=0;
+   if(!visible&&!wide.open||blocked())return;
+   if(!active()&&last&&now-last<39){frame=requestAnimationFrame(tick);return}
+   const dt=last?clamp((now-last)*.001,.001,.09):1/60;last=now;t+=dt;
+   if(active()){
+     const steps=Math.ceil(dt*85);
+     for(let i=0;i<steps;i++)step(dt/steps);
+     if(burst&&t-burst.at>2.35)burst=null;
+     elapsed+=dt;
+     if(elapsed>.13){caption();elapsed=0}
+   }
+   render();
+   if(!still()||active()&&(press||keys.size||destination||boost||cool||abs(vx)+abs(vy)>1||burst||abs(zoom-scale())>.002))
+     frame=requestAnimationFrame(tick);
+ }
+ function schedule(){
+   if(!frame&&!blocked()&&(visible||wide.open)){last=0;frame=requestAnimationFrame(tick)}
+ }
+ function checkViewport(){
+   if(!active()||wide.open||book.open||performance.now()<armScroll)return;
+   const r=sky.getBoundingClientRect();
+   if(r.bottom<min(95,h*.4)||r.top>innerHeight-min(95,h*.4))pause(true);
+ }
+ new ResizeObserver(layout).observe(sky);
+ new IntersectionObserver(([e])=>{
+   visible=e.isIntersecting;
+   if(visible){layout();schedule()}else if(!wide.open&&active())pause(true);
+ },{rootMargin:'260px 0px'}).observe(sky);
+ window.addEventListener('scroll',checkViewport,{passive:true});
+ window.addEventListener('pagehide',()=>{if(dirty)save()});
+ window.addEventListener('hashchange',()=>{if(book.open)book.close();if(wide.open)wide.close()});
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){clear();save()}else schedule();
+ });
+ new MutationObserver(()=>{
+   if(blocked())clear();
+   else{last=0;schedule()}
+ }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+ new MutationObserver(()=>{ui();schedule()}).observe(root,{attributes:true,attributeFilter:['lang','class','data-theme','data-gold']});
+ matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',schedule);
+ ui();layout();
+ return {active,pause,record,ui};
 };

@@ -18,7 +18,11 @@ Read through the projects vertically. On wide displays a single artwork column c
 
 In [the project globe](https://abbott400097.github.io/#connections), drag to rotate and hover a dot or a label to see its neighbours. Select a record to bring it to the front and unfold the related items. Names beneath the description lead to the next record. During exploration the paper plane folds into an orbiting satellite. It sends a pulse to the selected point. The menu and arrow keys access all 41 records, including those on the far side. Escape releases the selection. The graph connects 10 projects to 31 tools, models and concepts through 47 links. Update the bilingual records in `assets/research-map.js`.
 
-In [Air Mail](https://abbott400097.github.io/#flight), start a run and pass through six illuminated rings in order. Use the pointer, taps, arrow keys or the focused ring button. Selecting the globe or scrolling away pauses a run. Use Resume to return to the same ring. On small displays, use the two controls above the map to switch between the globe and the flight course. Each route keeps its best time in local storage when available. Fly through all eight tools in the small diagram in About to unlock a second route with eight rings. The glider gains new folds with each perfect catch, becoming a phoenix after the third.
+[Air Mail](https://abbott400097.github.io/#flight) is a free-flight exploration game. Hold and drag to steer, tap a destination, or use the arrow keys or WASD. Space or the wind icon gives a short boost. The top-right control expands the same playable map. Selecting the globe or leaving the area pauses flight.
+
+Fly over envelopes on the first eight islands in any order to reveal Golden Bough. Open the stamp album with B, or the sea chart with M. Mark a destination to guide the compass. You can return directly to a place you have already visited. Visiting all eight tools in About or collecting eight stamps opens night flight, which has its own geography and collection. A full set of nine stamps unlocks a downloadable postcard. Stamps, chart coverage and position for both maps stay in this browser when local storage is available.
+
+The game draws its own illustrations using Canvas. The flight controls and journal are in `assets/airmail.js`, the water and landmarks are in `assets/sea.js` and `assets/isles.js`, and the flight effects and printed collection are in `assets/postmarks.js`, `assets/postbook.js` and `assets/stamps.js`. The plane and its satellite transform share `assets/wings.js`.
 
 ## Interactions
 
