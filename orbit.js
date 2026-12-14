@@ -50,10 +50,10 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
     key.type='button';key.className='note-key';
     key.addEventListener('pointerenter',e=>{
       clearTimeout(pendingPhrase);
-      if(e.pointerType==='mouse'&&!locked()){instrument();pluck(i);bounce(i)}
+      if(e.pointerType==='mouse'&&!locked()){pluck(i);bounce(i)}
     });
     key.onclick=e=>{
-      e.stopPropagation();clearTimeout(pendingPhrase);instrument();
+      e.stopPropagation();clearTimeout(pendingPhrase);
       if(locked())return;
       // One chord on press. The pads also work with Tab and Enter.
       for(let j=0;j<3;j++){bounce(j,0,.16);pluck((i+j)%3,j*.113,.072)}
@@ -93,9 +93,9 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
     el.animate(frames,{id:'hop',...(!level?{pseudoElement:'::before'}:{}),duration:610,delay,easing:'ease-in-out'});
   }
   function chime(){
-    if(locked()||performance.now()-lastPhrase<780)return;
+    if(locked()||!instrument()||performance.now()-lastPhrase<780)return;
     lastPhrase=performance.now();
-    instrument();[587.33,739.99,880].forEach((f,i)=>tone(f,.042,.44,1,i*.091));
+    [587.33,739.99,880].forEach((f,i)=>tone(f,.042,.44,1,i*.091));
   }
   word.addEventListener('pointerenter',e=>{
     if(e.pointerType==='mouse'&&!locked())pendingPhrase=setTimeout(chime,92);

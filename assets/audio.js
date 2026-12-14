@@ -1,5 +1,5 @@
 /* A small instrument for the portfolio. All envelopes and the score run on
-   the audio clock. Nothing is decoded, fetched or played before opt-in. */
+   the audio clock. Sound is synthesized locally after a visitor interacts. */
 window.portfolioSound=function(){
   'use strict';
   let ctx,fx,bed,duck,master,noise,room,impulse;
@@ -53,10 +53,10 @@ window.portfolioSound=function(){
     else{const hold=a.value;a.cancelScheduledValues(t);a.setValueAtTime(hold,t)}
     a.linearRampToValueAtTime(v,t+seconds);
   }
-  function hush(onlyBed=false){
+  function hush(bus){
     for(const voice of voices){
-      if(onlyBed&&voice.bus!==bed)continue;
-      voice.src.stop(ctx.currentTime+(onlyBed?.24:.025));
+      if(bus&&voice.bus!==bus)continue;
+      voice.src.stop(ctx.currentTime+(bus===bed?.24:.025));
       voices.delete(voice);
     }
   }
@@ -143,7 +143,7 @@ window.portfolioSound=function(){
     if(musical&&clock===null){
       ramp(bed,.34,.42);next=ctx.currentTime+.04;compose();clock=setInterval(compose,240);
     }else if(!musical&&clock!==null){
-      clearInterval(clock);clock=null;ramp(bed,0,.22);hush(true);
+      clearInterval(clock);clock=null;ramp(bed,0,.22);hush(bed);
     }
   }
   function sync(){
@@ -163,10 +163,16 @@ window.portfolioSound=function(){
       sleep=setTimeout(()=>{if(!active)ctx.suspend().catch(()=>{})},65);
     }
   }
-  function enable(on){
+  function enable(on,effects=true){
     try{
       if(on&&!ctx&&!init())return false;
-      enabled=!!on;sync();return true;
+      enabled=!!on;sync();
+      // Switching off effects also stops scheduled notes during music.
+      if(active){
+        ramp(fx,effects?1:0,.016);
+        if(!effects){hush(fx);last.clear();ramp(duck,1,.045)}
+      }
+      return true;
     }catch{
       enabled=false;active=false;
       if(ctx)ctx.close?.()?.catch?.(()=>{});
