@@ -5,7 +5,10 @@ const $=s=>document.querySelector(s),panel=$('#mirror'),start=$('#mirror-start')
 const note=$('.mirror-response'),feed=$('.mirror-feed'),video=feed.querySelector('video'),ink=feed.querySelector('canvas');
 const T=(en,cn)=>document.documentElement.lang.startsWith('zh')?cn:en;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-let rig,guide,frame,tracked=null,raf=0,previous=0,began=0,run=null,marks=[],lastSeen=0;
+let rig,guide,frame,raf=0,previous=0,began=0,run=null,marks=[];
+const play=window.mainHand;
+const fragment=()=>{if(location.hash==='#mirror')history.replaceState(null,'',location.pathname+location.search)};
+const shot=document.createElement('canvas'),raw=shot.getContext('2d',{alpha:false});
 const tracksOff=s=>s?.getTracks().forEach(track=>track.stop());
 const message=s=>{if(note.textContent!==s)note.textContent=s};
 function stick(c,pts,lineOnly){
@@ -61,11 +64,11 @@ function render(ms){
  previous=ms;
  const t=reduced.matches?0:(ms-began)/1000;
  if(!run){
-   const q=(1-Math.cos(t*1.46))*.46;
-   const fingers=[q*.81,q*.17,q*.24,q,q*.97];
+   const q=Math.pow((1-Math.cos(t*1.65))*.5,1.5)*.95;
+   const fingers=[q*.7,q*.88,q*.93,q,q*.97];
    guide=demonstrate(fingers,'Left',7*Math.sin(t*.83),17*Math.sin(t*1.25));
    frame=retargetHand(guide,'Left');
- }else if(tracked)frame=tracked;
+ }
  if(!frame)return;
  if(rig)rig.render(t,{mirror:frame,gold:Number(document.documentElement.dataset.gold||0)});
  else stick(canvas,guide,false);
@@ -83,7 +86,8 @@ function stop(reason=''){
    for(const url of session.blobs)URL.revokeObjectURL(url);
  }
  video.pause();video.srcObject=null;feed.hidden=true;stick(ink,null,true);
- tracked=guide=frame=null;retargetHand.reset();delete panel.dataset.camera;delete panel.dataset.tracked;
+ raw.clearRect(0,0,shot.width,shot.height);
+ note.before(feed);guide=frame=null;retargetHand.reset();delete panel.dataset.camera;delete panel.dataset.tracked;
  start.disabled=false;start.querySelector('span').textContent=T('Enable camera','开启摄像头');
  message(reason);
 }
@@ -116,8 +120,13 @@ async function begin(){
    message(T('Open the site in a current browser over HTTPS to enable tracking.','请在新版浏览器中通过 HTTPS 打开网站。'));return;
  }
  const session=run={blobs:[]};
- const current=()=>session===run&&panel.open&&!document.hidden;
- const fail=()=>{if(current())stop(T('Tracking couldn’t start. Check your connection and try again.','手势识别未能启动，请检查网络后重试。'))};
+ const current=()=>session===run&&(panel.open||session.playing)&&!document.hidden;
+ const interrupt=reason=>{
+   if(!current())return;
+   if(session.playing){play.leave();open()}
+   stop(reason);
+ };
+ const fail=()=>{if(current())interrupt(T('Tracking couldn’t start. Check your connection and try again.','手势识别未能启动，请检查网络后重试。'))};
  message(T('Waiting for camera permission…','正在等待摄像头授权…'));
  start.querySelector('span').textContent=T('Cancel','取消');
  let stream;
@@ -131,11 +140,11 @@ async function begin(){
  }
  if(!current()){tracksOff(stream);return}
  session.stream=stream;
- stream.getVideoTracks()[0].onended=()=>{if(current())stop(T('Camera disconnected.','摄像头已断开。'))};
+ stream.getVideoTracks()[0].onended=()=>{if(current())interrupt(T('Camera disconnected.','摄像头已断开。'))};
  try{
-   panel.dataset.camera='on';feed.hidden=false;
-   start.querySelector('span').textContent=T('Stop camera','关闭摄像头');
-   message(T('Loading hand tracking on this device…','正在本机加载手势模型…'));
+   session.playing=true;fragment();cancelAnimationFrame(raf);
+   panel.close();$('.cam-state').prepend(feed);feed.hidden=false;
+   retargetHand.reset();play.begin(()=>stop());
    session.timer=setTimeout(fail,60000);
    video.srcObject=stream;await video.play();
    if(!current())return;
@@ -144,15 +153,18 @@ async function begin(){
    const files=await workerFiles(session);if(!current())return;
    const worker=session.worker=new Worker(files['tracker.js']);
    let busy=false,lastVideoTime=-1,lastSent=-100;
-   const ready=T('Raise one hand with your palm facing the camera.','举起一只手，让掌心朝向镜头。');
+   let aim;
+   shot.width=Math.min(720,video.videoWidth);shot.height=Math.round(shot.width/aspect);
    const loop=async stamp=>{
      if(!current())return;
      session.poll=requestAnimationFrame(loop);
      if(busy||video.readyState<2||video.currentTime===lastVideoTime||stamp-lastSent<37)return;
+     aim=play.sample();if(!aim)return;
      session.timer=setTimeout(fail,12000);
      busy=true;lastVideoTime=video.currentTime;lastSent=stamp;
      try{
-       const image=await createImageBitmap(video);
+       raw.drawImage(video,0,0,shot.width,shot.height);
+       const image=await createImageBitmap(shot);
        if(!current()){image.close();return}
        worker.postMessage({image,stamp:Math.round(stamp)},[image]);
      }catch{fail()}
@@ -162,24 +174,19 @@ async function begin(){
      if(!current())return;
      if(data.failure){console.warn('Hand tracking:',data.failure);fail();return}
      if(data.ready){
-       clearTimeout(session.timer);message(ready);
-       retargetHand.reset();lastSeen=0;session.poll=requestAnimationFrame(loop);return;
+       clearTimeout(session.timer);retargetHand.reset();play.loaded();session.poll=requestAnimationFrame(loop);return;
      }
      clearTimeout(session.timer);busy=false;
      const result=retargetHand(data.points,data.label,aspect);
-     if(result){
-       lastSeen=performance.now();tracked=result;guide=data.points;
-       stick(ink,guide,true);panel.dataset.tracked='true';
-       message(T('Following your hand · 21 landmarks','正在跟随你的手 · 21 个关键点'));
-     }else if(performance.now()-lastSeen>460){
-       stick(ink,null,true);delete panel.dataset.tracked;message(ready);
-     }
+     stick(ink,result?data.points:null,true);
+     play.receive(result,data.points,shot,aim);
    };
    worker.postMessage({files});
  }catch{fail()}
 }
 function open(){
  if(panel.open)return;
+ play.leave();
  for(const el of document.querySelectorAll('dialog[open]'))el.close();
  panel.showModal();panel.scrollTop=0;began=performance.now();previous=0;
  stop();start.focus({preventScroll:true});
@@ -193,13 +200,21 @@ function open(){
  resize();cancelAnimationFrame(raf);raf=requestAnimationFrame(render);
 }
 function exit(){
- stop();cancelAnimationFrame(raf);
- if(location.hash==='#mirror')history.replaceState(null,'',location.pathname+location.search);
+ if(panel.open||run?.playing)return;
+ stop();cancelAnimationFrame(raf);fragment();
 }
 start.onclick=begin;
 panel.addEventListener('close',exit);
-window.addEventListener('pagehide',()=>{if(panel.open){exit();panel.close()}});
+function deactivate(){
+ if(run?.playing)play.leave();
+ else if(run)stop(T('Camera off.','摄像头已关闭。'));
+}
+window.addEventListener('pagehide',()=>{deactivate();if(panel.open)panel.close()});
+new MutationObserver(()=>{
+ if(run?.playing&&document.querySelector('dialog[open]'))play.leave();
+}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)deactivate();
  if(!panel.open)return;
  cancelAnimationFrame(raf);
  if(document.hidden)stop(T('Camera off.','摄像头已关闭。'));
@@ -211,6 +226,6 @@ $('#mirror-lab').onclick=()=>{
  open();
 };
 window.openMirror=open;
-function route(){if(location.hash==='#mirror')open();else if(panel.open)panel.close()}
+function route(){if(location.hash==='#mirror')open();else if(panel.open)panel.close();else if(run?.playing)play.leave()}
 window.addEventListener('hashchange',route);route();
 })();

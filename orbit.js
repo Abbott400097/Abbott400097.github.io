@@ -1,7 +1,7 @@
 'use strict';
 /* The three i dots of the wordmark double as the catch counter.
    The judge reads the last rendered frame, so a late frame never steals a hit. */
-window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,currentGrip,labelsChanged}){
+window.orbitGame = function({hand,hero,pad,deck,locale,quiet,move,tone,cue,refresh,currentGrip,labelsChanged}){
   const $=s=>document.querySelector(s);
   const word=$('#name'), trigger=$('#play-orbit'), panel=$('#orbit-console');
   const strike=$('#strike'), exit=$('#quit-orbit'), note=$('#orbit-instruction');
@@ -91,7 +91,8 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
   }
   function message(){
     if(stroke.wave<0)inscribe(level);
-    if(!active())return;
+    if(!active()){if(results.length)meter();return}
+    hand.controls();
     trigger.setAttribute('aria-expanded','true');
     strike.setAttribute('aria-disabled',String(!paused&&(phase==='settle'||phase==='result')));
     strike.querySelector('span').textContent=paused?T('Resume','继续'):phase==='final'?T('Again','再来一次'):T('Catch','抓住');
@@ -102,7 +103,7 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
       perfect:T(['','First gold','Double gold','Triple gold'][level],['','第一颗金星','两颗金星','三颗金星'][level])
     };
     const round=T('Round '+(results.length+1),'第 '+(results.length+1)+' 轮');
-    const instruction=still()?T('Catch on the flash','光圈亮起时抓住'):T('Catch when the rings meet','双环重合时抓住');
+    const instruction=hand.live?hand.instruction():still()?T('Catch on the flash','光圈亮起时抓住'):T('Catch when the rings meet','双环重合时抓住');
     const end=level===3?T('Perfect game','满分达成'):T('Final score','本局得分');
     const caption=paused?T('Paused','已暂停'):phase==='settle'?T('Closing…','合拢中…'):phase==='final'?end:phase==='result'?status[notice]:round+' · '+instruction;
     panel.dataset.phase=phase;reward();
@@ -121,24 +122,26 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
   const still=()=>reduced.matches||quiet();
   function arm(){
     phase='aim';age=0;delta=10;pending=null;startGrip=stroke.grip;
+    hand.reset();
+    if(hand.live){stroke.grip=startGrip=0;stroke.compression=0}
     streak=null;particles=null;
     Object.assign(stroke,{compression:0,flash:0,spill:0,grade:0});develop(1);
     delete hero.dataset.grade;verdict.hidden=true;
     hero.classList.remove('cue');
-    target.hidden=false;target.classList.remove('aligned','sealing','deflect','exact');
+    target.hidden=hand.live;target.classList.remove('aligned','sealing','deflect','exact');
     ring.style.transform=still()?'scale(1.12)':'scale(1.45)';
     target.style.opacity='1';
     move('open');message();refresh();
   }
   function start(){
     results=[];paused=false;upgrade(0);hero.classList.add('playing');deck.hidden=true;panel.hidden=false;
-    stroke.grip=currentGrip();arm();strike.focus({preventScroll:true});tone(329.63,.032,.29,1.5);
-    if(panel.getBoundingClientRect().bottom>innerHeight || hero.getBoundingClientRect().bottom<innerHeight*.5)
+    stroke.grip=currentGrip();arm();(hand.live?exit:strike).focus({preventScroll:true});cue('open');
+    if(hand.live||panel.getBoundingClientRect().bottom>innerHeight || hero.getBoundingClientRect().bottom<innerHeight*.5)
       hero.scrollIntoView({block:'end',behavior:'instant'});
   }
   function leave(focus=true){
     if(!active())return;
-    phase='off';paused=false;results=[];pending=null;particles=streak=null;
+    phase='off';paused=false;hand.end();pending=null;particles=streak=null;
     target.hidden=true;hero.classList.remove('playing','cue');deck.hidden=false;panel.hidden=true;
     trigger.setAttribute('aria-expanded','false');
     pad.setAttribute('aria-describedby','hint');
@@ -149,12 +152,13 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
   function togglePause(){
     if(!active())return;
     if(phase==='final')return;
-    paused=!paused;labelsChanged();message();refresh();
+    paused=!paused;if(hand.live)hand.pause();labelsChanged();message();refresh();
   }
   // Remember the visible aim on touch-down, but allow a vertical swipe
   // to cancel the tap. Never carry a held touch into another round.
   const aimSample=()=>phase==='aim'&&!paused?{index:results.length,offset:delta,tolerance:grace}:null;
-  function judge(sample=null){
+  function judge(sample=null,gesture=false){
+    if(hand.live&&!gesture)return;
     if(sample&&(phase!=='aim'||paused||sample.index!==results.length))return;
     if(paused){togglePause();return}
     if(phase==='final'){start();return}
@@ -164,7 +168,7 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
     pending={hit,from:stroke.grip,reason:hit?(Math.abs(offset)<.42?'perfect':'hit'):(offset>0?'early':'late')};
     phase='settle';age=0;
     hero.classList.remove('cue');target.classList.remove('aligned','exact');target.classList.add(hit?'sealing':'deflect');
-    if(!still())tone(175,.029,.14,hit?.71:.89);
+    cue('close');
     message();refresh();
   }
   function finishGrip(){
@@ -174,23 +178,23 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
     stroke.grade=reason==='perfect'?2:hit?1:-1;
     if(reason==='perfect'){
       upgrade(level+1);develop(still()?1:0);
-      const pitch=[523.25,659.25,783.99][level-1];
-      [1,1.5,2,2.5,3].slice(0,level+2).forEach((k,i)=>tone(pitch*k,.034/(1+i*.52),.57+i*.11,1.003,i*.093));
+      cue('gold',level);
     }
     target.hidden=true;
     move(hit?'caught':'miss');
     if(hit){
-      if(reason==='hit'){tone(440,.029,.32,1);tone(659,.024,.52,1,.095)}
+      if(reason==='hit')cue('hit');
       if(!still()){
-        const dot=level?track[n]:(spheres()[n]||track[n]),r=dot.getBoundingClientRect();
+        const pip=[...word.querySelectorAll('[data-pip="'+n+'"]')].find(x=>x.getBoundingClientRect().width>0);
+        const dot=pip||spheres()[n]||track[n],r=dot.getBoundingClientRect();
         const origin=hero.getBoundingClientRect(),center=targetCenter();
-        streak={x:center[0],y:center[1],tx:r.x-origin.x+r.width/2,ty:r.y-origin.y+r.height*(dot===track[n]?.5:.217)};
+        streak={x:center[0],y:center[1],tx:r.x-origin.x+r.width/2,ty:r.y-origin.y+r.height*((dot===track[n]||pip)?.5:.217)};
         particles={x:center[0],y:center[1],perfect:reason==='perfect'};
         stroke.flash=1;bounce(n,490,.17);
       }
     }else{
       if(!still()){particles={x:targetCenter()[0],y:targetCenter()[1]}}
-      tone(238,.023,.34,.63);tone(178,.018,.28,.89,.15);
+      cue('miss');
       if(!still())track[n].animate?.([{rotate:'-40deg',scale:.55},{rotate:'6deg',scale:1.3},{rotate:'0deg',scale:1}],{duration:315});
     }
     message();refresh();
@@ -200,12 +204,14 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
   }
   function advance(dt,w){
     if(!active()||paused)return false;
+    if(phase==='aim'&&hand.live&&!hand.armed)return false;
     age+=dt;
     const soft=still();
     if(phase==='aim'){
       const n=results.length;
-      const duration=[2.12,1.82,1.47][n], hold=[.98,.74,.7][n];
-      const margin=soft?.65:[.33,.29,.255][n];
+      const duration=(hand.live?[2.28,2.04,1.86]:[2.12,1.82,1.47])[n];
+      const hold=(hand.live?[.73,.62,.56]:[.98,.74,.7])[n];
+      const margin=soft?.65:hand.live?[.54,.5,.465][n]:[.33,.29,.255][n];
       grace=Math.min(.21,.076+dt*1.6)/margin;
       const elapsed=Math.max(0,age-hold);
       const u=elapsed/duration;
@@ -222,10 +228,10 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
       target.classList.toggle('exact',Math.abs(delta)<.42);
       if(target.classList.contains('aligned')!==ready){
         target.classList.toggle('aligned',ready);hero.classList.toggle('cue',ready);
-        if(ready){tone(698,.013,.17,1.04);if(soft)note.textContent=T('Catch now!','现在抓住！')}
+        if(ready){cue('align');if(soft)note.textContent=hand.live?T('Make a fist!','现在握拳！'):T('Catch now!','现在抓住！')}
         else if(soft)message();
       }
-      if(delta < -2.05)judge();
+      if(delta < -2.05&&!hand.confirming)judge(null,true);
     }else if(phase==='settle'){
       const {from,hit}=pending;
       const span=soft?.12:hit?.43:.27+.52*Math.abs(.74-from);
@@ -250,15 +256,15 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
         const u=stroke.spill=clamp(age/2.12);
         stroke.grip=.74*(1-ease(u/.38));
         if(u>=.56)stroke.grade=0;
-        if(age-dt<1.84&&age>=1.84)tone(426,.024,.31,1.41);
+        if(age-dt<1.84&&age>=1.84)cue('return');
       }
       if(notice==='perfect')develop(soft?1:clamp(age/1.32));
       if(age>(soft?1.4:miss?2.23:notice==='perfect'?1.64:1.34)){
         if(results.length<3)arm();
         else{
-          phase='final';stroke.spill=0;if(miss)stroke.grade=0;
+          phase='final';const camera=hand.live;hand.end();if(camera)strike.focus({preventScroll:true});stroke.spill=0;if(miss)stroke.grade=0;
           labelsChanged();
-          if(level===3){ripple();tone(988,.032,.52,1);tone(1318,.028,.68,1,.14)}
+          if(level===3){ripple();cue('final')}
         }
       }
     }else{
@@ -318,7 +324,7 @@ window.orbitGame = function({hero,pad,deck,locale,quiet,move,tone,refresh,curren
       e.preventDefault();if(!e.repeat)judge();
     }
   });
-  return {active,judge,aimSample,advance,leave,trail,message,ripple,stroke,togglePause,paused:()=>paused,finished:()=>phase==='final'};
+  return {start,rearm:arm,active,judge,aimSample,advance,leave,trail,message,ripple,stroke,togglePause,paused:()=>paused,finished:()=>phase==='final'};
 };
 
 // Project a slanting strip of light over the live page. A ray train and the

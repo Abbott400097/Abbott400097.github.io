@@ -92,7 +92,7 @@ function openLab(){
  const child=document.createElement('iframe');
  child.title=t('Shadow Hand kinematics','Shadow Hand 运动学');
  child.onload=()=>{if(lab.open)child.focus({preventScroll:true})};
- const options=(zh?'?lang=zh':'?lang=en')+'&v=orbit-7'+(query.has('flat')?'&flat':'')+'&gold='+(root.dataset.gold||0);
+ const options=(zh?'?lang=zh':'?lang=en')+'&v=orbit-8'+(query.has('flat')?'&flat':'')+'&gold='+(root.dataset.gold||0);
  child.src='lab/index.html'+options;
  lab.showModal();
  $('#stage').replaceChildren(child);
@@ -266,7 +266,7 @@ function commands(){
 }
 function shortcuts(){
  return [...anchors.map(([link],i)=>['rpac'[i], link.textContent,()=>link.click()]),
-  ['m',t('Mirror my hand','手势镜像'),()=>window.openMirror()],
+  ['m',t('Catch with my hand','手势抓取'),()=>window.openMirror()],
   ['s',t('Hand simulator','机械手模拟器'),openLab],
   ['v',t('Open CV','查看简历'),()=>$('.cv').click()],
   ['t',t('Toggle theme','切换主题'),()=>$('#theme').click()],

@@ -16,7 +16,7 @@ const state={x:0,y:0,roll:0,spin:0,swirl:0,grip:0,scan:0,impulse:0,light:false,s
 let x=0,y=0,roll=0,spin=0,grip=0,scan=0,swirl=0,drag=null,raf=0,freeze=reduce.matches;
 let t=.1,last=0,visible=true,need=2,engine=null,frames=null,frameIndex='',lastSky=0;
 let W,H,w,h,ax,ay,bar,dpr=1,baseline=0,frameCost=0,elapsed=0;
-let sound,muted=true,manual=null;
+let manual=null;
 let guided=!freeze;
 if(guided)state.grip=.9;
 function greeting(){
@@ -24,23 +24,35 @@ function greeting(){
  const contact=Math.max(0,Math.min(1,(state.scroll-.04)/.37));
  return Math.max(.9*(1-open*open*(3-2*open)),contact*contact*(3-2*contact));
 }
-function tone(f=300,vol=.045,length=.42,shift=1.1,delay=0){
- if(muted||!sound)return;
- const o=sound.createOscillator(),a=sound.createGain(),u=sound.currentTime+delay;
- o.type='sine';o.frequency.setValueAtTime(f,u);o.frequency.exponentialRampToValueAtTime(f*shift,u+length);
- a.gain.setValueAtTime(.0001,u);a.gain.exponentialRampToValueAtTime(vol,u+.015);
- a.gain.exponentialRampToValueAtTime(.0001,u+length);
- o.connect(a);a.connect(sound.destination);o.start(u);o.stop(u+length+.015);
+// No audio on page load. A game starts the effects unless the visitor muted
+// them. The optional musical layer has an independent control.
+const sound=window.portfolioSound(),music=$('#music');
+let fx=false,score=false,preference=null;
+try{if(localStorage.getItem('bl2-fx')==='off')preference=false}catch{}
+function syncAudio(){
+ if(!sound.enable(fx||score)){audio.hidden=music.hidden=true;return}
+ sound.music(score);
+ audio.setAttribute('aria-pressed',String(fx));
+ music.setAttribute('aria-pressed',String(score));
 }
+const tone=(...args)=>{if(fx)sound.tone(...args)};
+const cue=(name,n)=>{if(fx)sound.cue(name,n)};
 audio.onclick=()=>{
- if(!sound)try{sound=new AudioContext()}catch{audio.hidden=true;return}
- muted=!muted;
- if(muted)sound.suspend();else{sound.resume();tone(392);tone(587,.035,.52,1.03,.1)}
- audio.setAttribute('aria-pressed',String(!muted));
+ preference=fx=!fx;
+ try{localStorage.setItem('bl2-fx',fx?'on':'off')}catch{}
+ syncAudio();cue('on');
 };
-document.querySelectorAll('nav a,.ctas a,.under,.folio-arrow').forEach((a,i)=>a.addEventListener('pointerenter',()=>tone(390+47*(i%5),.013,.142,1.01)));
-const game=window.orbitGame({
-  hero,pad,currentGrip:()=>state.grip,labelsChanged:labels,deck:$('.control-deck'),locale:lang,quiet:()=>reduce.matches||freeze,tone,refresh,
+music.onclick=()=>{score=!score;syncAudio()};
+for(const button of [$('#play-orbit'),$('#mirror-start')]){
+ button.addEventListener('click',()=>{
+   if(preference!==false&&!fx){fx=true;syncAudio()}
+   if(button.id==='mirror-start')cue('view');
+ },true);
+}
+document.querySelectorAll('nav a,.ctas a,.under,.folio-arrow').forEach(a=>a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')cue('tick')}));
+const hand=window.createHandPilot({hero,refresh,game:()=>game,webgl:()=>!!engine,cue});
+const game=window.orbitGame({hand,
+  hero,pad,currentGrip:()=>state.grip,labelsChanged:labels,deck:$('.control-deck'),locale:lang,quiet:()=>reduce.matches||freeze,tone,cue,refresh,
   move(action){
     guided=false;drag=null;x=0;y=0;roll=0;
     manual=null;grip=Number(action==='caught');
@@ -50,6 +62,11 @@ const game=window.orbitGame({
     labels();refresh();
   }
 });
+window.mainHand={
+ begin(stop){guided=false;scan=0;state.scan=0;last=0;hand.begin(stop)},
+ sample:hand.exposure, receive:hand.input, loaded:hand.loaded,
+ leave(){if(hand.live)game.leave(false)}
+};
 let orbitPress=null,orbitPointer=null,cubeX=0,cubeY=0;
 state.hoverOrbit=state.pinnedOrbit=-1;
 function orbitIndex(e){
@@ -163,12 +180,12 @@ function capture(){
  grip=1-grip;spin+=grip?0:Math.PI*.51;
  manual={from:state.grip,to:grip,age:0,duration:grip?.86:.69};
  labels();refresh();
- tone(grip?180:220,.058,.45,grip?.62:1.55);
+ cue(grip?'grasp':'release');
 }
 function spectre(){
  guided=false;
  scan=1-scan;labels();pulse();
- tone(scan?440:672,.048,.62,scan?1.84:.62);tone(1200,.028,.26,.9,.2);
+ cue('scan');
 }
 gripButton.onclick=capture;scanButton.onclick=spectre;
 pause.onclick=()=>{if(game.active()&&!game.finished()){game.togglePause();last=0;return}guided=false;freeze=!freeze;labels();last=0;refresh()};
@@ -230,6 +247,7 @@ pad.onkeydown=e=>{
 window.addEventListener('scroll',()=>{
  orbitPointer=null;hoverLane(-1);
  if(!reduce.matches)root.style.setProperty('--rotation',(.065*scrollY)+'deg');
+ if(hand.live&&hero.getBoundingClientRect().bottom<innerHeight*.68)game.leave(false);
  if(visible&&!freeze)refresh();
 },{passive:true});
 function suspend(){
@@ -262,7 +280,7 @@ function loadSpill(){
  if(window.spillFrames){Object.assign(frames,window.spillFrames);refresh();return}
  if(spillLoading||frames.spill)return;
  spillLoading=true;
- const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-7';
+ const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-8';
  tag.onload=()=>{if(window.spillFrames)loadSpill()};
  tag.onerror=()=>{spillLoading=false};
  document.head.append(tag);
@@ -319,7 +337,7 @@ function paint(time,force=false){
    if(u===1){
       manual=null;state.compression=0;
       if(m.to){game.ripple();state.flash=freeze?0:1}
-      pulse();tone(m.to?880:659,.034,.6,.99);
+      pulse();tone(m.to?880:659,.042,.6,.99);
    }
    changed=true;
  }else{
@@ -327,11 +345,12 @@ function paint(time,force=false){
    smooth('grip',guided?greeting():grip,guided?10:(grip?5.2:4.2));
  }
  smooth('scan',scan,16);smooth('spin',spin,6);smooth('swirl',swirl,3.5);
- smooth('scroll',reduce.matches||freeze?0:Math.max(0,Math.min(.93,(scrollY-baseline)/H)),7);
+ smooth('scroll',hand.live||reduce.matches||freeze?0:Math.max(0,Math.min(.93,(scrollY-baseline)/H)),7);
  state.impulse*=Math.exp(-dt*2.37);
  state.inGame=game.active();state.still=freeze||reduce.matches;
  if(state.inGame){orbitPointer=null;if(state.pinnedOrbit>=0)selectLane(-1);hoverLane(-1)}
- const pose=engine?engine.render(t,state):frames?lookup():null;
+ const flatPalm=hand.apply(state);
+ const pose=flatPalm||(engine?engine.render(t,state):frames?lookup():null);
  let cx=ax+w*(pose?.cx??.49),cy=ay+h*(pose?.cy??.3);
  if(state.spill){
    // Let the release ring settle softly above the palm while the cube exits.

@@ -189,6 +189,7 @@ window.buildManipulator = function(T) {
   // root changes chirality, including the housings, pads and exposed cables.
   function mirror(frame){
     tracking=true;
+    wrist.scale.x=1;
     model.quaternion.copy(frame.rotation);
     model.scale.set(frame.side*frame.scale,frame.scale,frame.scale);
     wrist.quaternion.identity();
@@ -215,6 +216,7 @@ window.buildManipulator = function(T) {
     if(tracking){
       tracking=false;
       model.scale.setScalar(1);
+      wrist.scale.x=1;
       fore.rotation.x=0;
       fingers[4].planes[0].rotation.y=0;
     }
@@ -246,5 +248,46 @@ window.buildManipulator = function(T) {
       }
     });
   }
-  return {model,wrist,fore,palm,fingers,pose,mirror,joints};
+  // In play the palm faces up, while each link still follows its own
+  // measured joint. The last few degrees make room for the solid block.
+  const stops=[[57,63,40],[53,65,36],[52,62,35],[57,57,38]];
+  function cradle(frame,weight,seat,load){
+    tracking=true;
+    wrist.scale.x=frame.side;
+    const mix=(a,b,k)=>a+(b-a)*k;
+    const bounded=(v,a,b)=>Math.min(b,Math.max(a,v));
+    fingers.forEach(({base,planes},i)=>{
+      const {spread,fold,twist}=frame.digits[i],thumb=i===4;
+      const splay=thumb?bounded(spread,-.28,1.35):spread;
+      const openness=1-seat*(thumb?.83:.74);
+      base.rotation.z=mix(base.rotation.z,splay,weight*openness);
+      if(thumb){
+        base.rotation.y*=1-weight*openness;
+        planes[0].rotation.y=twist*weight*openness;
+      }
+      planes.forEach((seg,j)=>{
+        const ref=seg.rotation.x;
+        // Retain a slight supporting curve even with straight fingers.
+        const bent=thumb ? fold[j]+[7,4,2][j]*D :
+          fold[j]*.87+(j===0?7+i*1.7:j===1?10:5)*D;
+        const stop=thumb?ref:stops[i][j]*D;
+        const atContact=stop+.3*bounded(bent-stop,-.47,.36);
+        // A fast fist should close around the incoming cube, never through it.
+        const room=mix(bent,Math.min(bent,ref+7*D),load);
+        const measured=mix(room,atContact,seat);
+        seg.rotation.x=mix(ref,measured,weight);
+      });
+      if(thumb){
+        joints[14]=base.rotation.z;
+        joints[15]=base.rotation.y+planes[0].rotation.y;
+        for(let j=0;j<3;j++)joints[16+j]=planes[j].rotation.x;
+      }else{
+        const offset=2+i*3;
+        joints[offset]=-base.rotation.z;
+        joints[offset+1]=planes[0].rotation.x;
+        joints[offset+2]=planes[1].rotation.x+planes[2].rotation.x;
+      }
+    });
+  }
+  return {model,wrist,fore,palm,fingers,pose,mirror,cradle,joints};
 };

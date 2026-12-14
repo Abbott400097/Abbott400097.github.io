@@ -51,3 +51,20 @@
 @media(min-width:761px){.chapter-title h2:lang(en){font-size:clamp(56px,7.4vw,160px)}}
 @media(max-width:760px){.chapter-title h2:lang(en){font-size:min(11.1vw,79px)}}
 @media(prefers-reduced-motion:reduce){.belt:not(.reading){overflow:auto;scrollbar-width:thin}.belt:not(.reading)>div{animation:none}.belt>div[aria-hidden]{display:none}.belt b,.belt span:after{transition:none}.belt a:is(:hover,:focus-visible) b{transform:none}}
+
+#music .ic{width:18px;height:18px;stroke-width:1.7}
+#music[aria-pressed=true]{color:var(--shift);background:color-mix(in srgb,var(--shift) 12%,transparent)}
+.settings #music[hidden],.settings #audio[hidden]{display:none}
+@media(min-width:761px) and (max-width:1050px){.mast-side .settings button{width:30px}.mast-side nav{gap:1.8vw}.mast-side .settings .cv{margin:0 0 0 4px}}
+@media(max-width:465px){
+ .mast-side .settings button{width:30px}.mast-side .settings .cv{margin:0 3px;padding:0 8px}
+ .mast-side .brand span{font-size:16px}.mast-side .brand{gap:5px}
+}
+@media(max-width:378px){.mast-side .brand span{display:none}.mast-side .settings button{width:31px}}
+
+#name .plate .cut-day,[data-theme=light] #name .plate .cut-night{display:none}
+[data-theme=light] #name .plate .cut-day{display:inline}
+#name .plate .shine-cut{pointer-events:none;mix-blend-mode:screen}
+@media(prefers-reduced-motion:no-preference){
+ #name [data-pip]{transition:color .2s,filter .2s}
+}

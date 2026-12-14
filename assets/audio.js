@@ -1,0 +1,232 @@
+/* A small instrument for the portfolio. All envelopes and the score run on
+   the audio clock. Nothing is decoded, fetched or played before opt-in. */
+window.portfolioSound=function(){
+  'use strict';
+  let ctx,fx,bed,duck,master,noise,room,impulse;
+  let enabled=false,musical=false,away=false,active=false,clock=null,sleep;
+  let bar=0,next=0,step=0;
+  const voices=new Set(),last=new Map();
+  const freq=n=>440*2**((n-69)/12);
+  const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
+  function gain(v){
+    const g=ctx.createGain();g.gain.value=v;return g;
+  }
+  function init(){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return false;
+    ctx=new AC({latencyHint:'interactive'});
+    fx=gain(1);bed=gain(0);duck=gain(1);master=gain(0);
+    const sum=gain(1),comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-16;comp.knee.value=8;comp.ratio.value=5;
+    comp.attack.value=.003;comp.release.value=.18;
+    // A final continuous soft ceiling also catches coincident transients
+    // in the compressor's attack interval on very fast repeated inputs.
+    const limit=ctx.createWaveShaper();
+    limit.curve=Float32Array.from({length:4097},(_,i)=>.86*Math.tanh(1.64*(i/2048-1)));
+    fx.connect(sum);bed.connect(duck);duck.connect(sum);
+    sum.connect(comp);comp.connect(limit);limit.connect(master);master.connect(ctx.destination);
+    const sr=ctx.sampleRate;
+    noise=ctx.createBuffer(1,Math.ceil(sr*1.2),sr);
+    let seed=871;
+    const random=()=>((seed=Math.imul(seed,16807)>>>0)/2147483648-1);
+    const data=noise.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=random();
+    // A stereo chamber with a short pre-delay. Only a little of each
+    // metal strike reaches it, so the timing window stays easy to hear.
+    impulse=ctx.createBuffer(2,Math.ceil(sr*1.75),sr);
+    for(let channel=0;channel<2;channel++){
+      const d=impulse.getChannelData(channel);let z=0;
+      for(let i=Math.round((.021+.003*channel)*sr);i<d.length;i++){
+        z=.7*z+.3*random();
+        d[i]=z*Math.pow(1-i/d.length,3.6);
+      }
+    }
+    const send=gain(.18),haze=gain(.56);
+    fx.connect(send);duck.connect(haze);
+    room=ctx.createConvolver();room.buffer=impulse;
+    send.connect(room);haze.connect(room);room.connect(sum);
+    return true;
+  }
+  function ramp(node,v,seconds){
+    const a=node.gain,t=ctx.currentTime;
+    if(a.cancelAndHoldAtTime)a.cancelAndHoldAtTime(t);
+    else{const hold=a.value;a.cancelScheduledValues(t);a.setValueAtTime(hold,t)}
+    a.linearRampToValueAtTime(v,t+seconds);
+  }
+  function hush(onlyBed=false){
+    for(const voice of voices){
+      if(onlyBed&&voice.bus!==bed)continue;
+      voice.src.stop(ctx.currentTime+(onlyBed?.24:.025));
+      voices.delete(voice);
+    }
+  }
+  // Sine, struck triangle, or a noise burst through a moving bandpass.
+  function note(hz,level,len,delay=0,shift=1,pan=0,type='sine',attack=.004,bus=fx){
+    if(!active||!level||voices.size>=116)return;
+    const t=ctx.currentTime+delay,end=t+len;
+    const dust=type==='noise',src=dust?ctx.createBufferSource():ctx.createOscillator();
+    let node=src;
+    if(dust){
+      src.buffer=noise;
+      const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.Q.value=1.25;
+      src.connect(filter);node=filter;
+    }else src.type=type;
+    node.frequency.setValueAtTime(hz,t);
+    node.frequency.exponentialRampToValueAtTime(hz*shift,end);
+    const env=gain(0);node.connect(env);
+    env.gain.setValueAtTime(0,t);
+    env.gain.linearRampToValueAtTime(level,t+attack);
+    if(bus===bed&&attack>.4){
+      env.gain.linearRampToValueAtTime(level*.71,t+len*.65);
+      env.gain.linearRampToValueAtTime(0,end);
+    }else env.gain.exponentialRampToValueAtTime(.00001,end);
+    if(pan&&ctx.createStereoPanner){
+      const stereo=ctx.createStereoPanner();stereo.pan.value=pan;
+      env.connect(stereo);stereo.connect(bus);
+    }else env.connect(bus);
+    const voice={src,bus};voices.add(voice);
+    src.onended=()=>{voices.delete(voice);src.disconnect();env.disconnect()};
+    src.start(t);src.stop(end+.005);
+  }
+  const air=(hz,level,len,delay,shift,pan=0,attack=.006)=>
+    note(hz,level,len,delay,shift,pan,'noise',attack);
+  function bell(n,level,len,delay=0,pan=0){
+    const f=freq(n);
+    note(f,level,len,delay,.999,pan);
+    note(f*2.003,level*.32,len*.64,delay,1.001,-pan);
+    note(f*3.97,level*.135,len*.32,delay,.999,pan,'sine',.001);
+    note(f*5.32,level*.052,len*.16,delay,1,-pan,'sine',.002);
+  }
+  function tap(delay=0,amount=1,pitch=1,pan=0){
+    note(782*pitch,.097*amount,.072,delay,.54,pan,'triangle',.001);
+    air(3100*pitch,.095*amount,.052,delay,.59,pan,.001);
+    note(161*pitch,.095*amount,.105,delay,.68,pan,'sine',.002);
+  }
+  function weight(delay=0,amount=1){
+    note(165,.26*amount,.38,delay,.32,0,'sine',.003);
+    note(82,.16*amount,.56,delay,.74);
+    air(820,.18*amount,.16,delay,.24,0,.001);
+  }
+  function chime(notes,level=.113,len=1.36,spacing=.083,start=0){
+    notes.forEach((n,i)=>bell(n,level/(1+.12*i),len+i*.08,start+spacing*i,(i%2?1:-1)*(.08+.05*i)));
+  }
+  // Eight four-beat bars in D. Common tones sustain across the harmony;
+  // the upper voice swaps between two broken phrases on alternate passes.
+  const score=[
+    [38,54,57,64,74,81],[35,50,57,61,78,74],
+    [31,47,54,57,71,78],[33,52,57,62,76,69],
+    [38,49,54,57,73,76],[42,49,57,64,69,78],
+    [31,50,54,59,74,83],[33,52,59,61,81,76]
+  ];
+  function compose(){
+    if(!active||!musical)return;
+    const beat=60/69,now=ctx.currentTime;
+    if(next<now)next=now+.04;
+    if(next-now>.6)return;
+    const chord=score[bar%score.length],alt=(bar>>3)%2;
+    chord.slice(0,4).forEach((n,i)=>{
+      const side=[0,-.52,.42,-.17][i],a=i?.019:.036;
+      const start=next-now+i*.1;
+      note(freq(n),a,beat*5.6,start,1.002,side,'sine',.94,bed);
+      if(i)note(freq(n)*.997,a*.54,beat*5.32,start+.09,.999,-side,'sine',1.33,bed);
+    });
+    const phrase=alt?[5,3,4]:[4,5,3];
+    phrase.forEach((k,i)=>{
+      if(i===1&&bar%3===1)return;
+      const at=next-now+beat*([.5,1.75,3][i]+(alt?.25:0));
+      note(freq(chord[k]),.023-i*.003,beat*3,at,.999,i%2?.54:-.48,'sine',.065,bed);
+    });
+    next+=4*beat;bar++;
+  }
+  function syncMusic(){
+    if(!active)return;
+    if(musical&&clock===null){
+      ramp(bed,.34,.42);next=ctx.currentTime+.04;compose();clock=setInterval(compose,240);
+    }else if(!musical&&clock!==null){
+      clearInterval(clock);clock=null;ramp(bed,0,.22);hush(true);
+    }
+  }
+  function sync(){
+    if(!ctx)return;
+    const live=enabled&&!document.hidden&&!away;
+    clearTimeout(sleep);
+    if(live){
+      if(ctx.state!=='running')ctx.resume().catch(()=>{});
+      if(!active){
+        active=true;
+        ramp(master,1,.005);ramp(duck,1,.01);
+        syncMusic();
+      }
+    }else{
+      active=false;last.clear();clearInterval(clock);clock=null;
+      ramp(master,0,.018);ramp(bed,0,.018);hush();
+      sleep=setTimeout(()=>{if(!active)ctx.suspend().catch(()=>{})},65);
+    }
+  }
+  function enable(on){
+    try{
+      if(on&&!ctx&&!init())return false;
+      enabled=!!on;sync();return true;
+    }catch{
+      enabled=false;active=false;
+      if(ctx)ctx.close?.()?.catch?.(()=>{});
+      ctx=null;return false;
+    }
+  }
+  function music(on){musical=!!on;syncMusic()}
+  function tone(f=300,vol=.045,length=.42,shift=1.1,delay=0){
+    if(!active||![f,vol,length,shift,delay].every(Number.isFinite))return;
+    note(clamp(f,30,7000),clamp(vol*1.45,0,.19),clamp(length,.018,3),clamp(delay,0,3),clamp(shift,.18,2.5));
+  }
+  function cue(name,level=1){
+    if(!active)return;
+    const t=ctx.currentTime;
+    if(t-(last.get(name)??-1)<(name==='tick'?.055:.085))return;
+    last.set(name,t);
+    if(musical&&name!=='tick'){
+      ramp(duck,.36,.026);duck.gain.linearRampToValueAtTime(1,t+((name==='gold'||name==='final')?1.45:.56));
+    }
+    switch(name){
+      case 'on':tap(0,.52);chime([69,76],.092,.91,.115);break;
+      case 'tick':
+        tap(0,.77,[.95,1,1.125,1.25][step%4],step%2?.12:-.12);
+        note(freq([76,78,81,78][step++%4]),.046,.148,.005,.998);break;
+      case 'open':air(420,.145,.48,0,4);chime([62,69,76],.106,.93,.102);break;
+      case 'armed':tap(0,.92,.91);chime([66,74],.103,.84,.097);break;
+      case 'align':tap(0,.6,1.45);bell(81,.134,.67);bell(86,.074,.68,.063,.16);break;
+      case 'close':case 'grasp':
+        air(1690,.21,.34,0,.21,0,.039);
+        note(327,.12,.33,0,.32,0,'triangle',.014);
+        tap(.08,.78,1.12,-.18);tap(.148,1,.78,.18);
+        if(name==='grasp'){weight(.29,.66);bell(74,.092,.84,.32)}
+        break;
+      case 'hit':weight(0,.73);tap(0,.89);chime([62,69,74],.128,1.1,.081,.018);break;
+      case 'miss':
+        note(294,.124,.64,0,.42,0,'triangle',.009);
+        [.055,.266,.433,.557,.644,.71].forEach((d,i)=>tap(d,1.12-i*.108,1.22-i*.109,.26-i*.104));
+        air(1760,.22,.78,.56,.12,-.24,.125);weight(1.05,.74);tap(1.19,.52,.66);break;
+      case 'return':air(540,.156,.45,0,4,.1,.067);note(291,.103,.45,0,2.3);bell(76,.099,.74,.16);break;
+      case 'gold':{
+        const k=clamp(Math.round(Number(level)||1),1,3);
+        const run=[[62,69,78,81],[66,73,78,81,85],[69,74,78,81,86,90]][k-1];
+        weight();tap(0,.93,1.13);air(3900,.127,.76,.028,1.61,.18,.057);
+        note(freq(run[0]-12),.14,1.35,.018);
+        chime(run,.157,1.73,.101-.008*k,.011);
+        if(k>1)bell(86,.064,1.52,.61,-.37);
+        if(k===3)bell(93,.061,1.61,.72,.4);
+        break;
+      }
+      case 'final':
+        weight(0,.87);chime([69,74,78,81],.135,1.63,.12);
+        weight(.58);chime([62,69,78,86],.15,2.26,.038,.58);
+        chime([90,93,98],.061,1.75,.073,.87);air(2150,.19,1.05,.24,2,.32,.32);break;
+      case 'release':tap(0,.66);air(650,.18,.43,0,3);note(209,.104,.37,0,1.75);break;
+      case 'scan':note(486,.086,.46,0,2.16,-.3);note(973,.065,.4,.09,.54,.3);tap(.33,.58,1.44);break;
+      case 'view':tap(0,.76,1.23,-.3);tap(.068,.72,1,.3);bell(78,.079,.74,.11);break;
+    }
+  }
+  document.addEventListener('visibilitychange',sync);
+  window.addEventListener('pagehide',()=>{away=true;sync()});
+  window.addEventListener('pageshow',()=>{away=false;sync()});
+  return {enable,music,tone,cue};
+};

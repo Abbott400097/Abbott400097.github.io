@@ -159,7 +159,23 @@
    engraved silhouette drawn at the original text's cap height. */
 #name{position:relative}
 #name .native-name{display:inline-block;vertical-align:top;letter-spacing:inherit;word-spacing:inherit;line-height:inherit}
-#name .plate{position:absolute;left:0;top:calc(50% - .5em);width:100%;height:1em;--shine:#fffbe3;overflow:visible;pointer-events:none;--gleam:#ffefa8;--metal:#ffcd61;--shade:#cf8b29;--cut:#733a0a}
+#name .plate{position:absolute;left:0;top:calc(50% - .5em);width:100%;height:1.2em;--shine:#fffbe3;overflow:visible;pointer-events:none;--gleam:#ffefa8;--metal:#ffcd61;--shade:#cf8b29;--cut:#733a0a}
+/* A single score source colors each dot across the two overlapping plates. */
+#name{--gold-inlay:#c87500}
+[data-theme=dark] #name{--gold-inlay:#ffcc09}
+#name:has(.dot[data-slot="0"][data-mark="perfect"]){--pip0:var(--gold-inlay)}
+#name:has(.dot[data-slot="0"][data-mark="hit"]){--pip0:var(--mint)}
+#name:has(.dot[data-slot="0"][data-mark="miss"]){--pip0:var(--coral)}
+#name:has(.dot[data-slot="1"][data-mark="perfect"]){--pip1:var(--gold-inlay)}
+#name:has(.dot[data-slot="1"][data-mark="hit"]){--pip1:var(--mint)}
+#name:has(.dot[data-slot="1"][data-mark="miss"]){--pip1:var(--coral)}
+#name:has(.dot[data-slot="2"][data-mark="perfect"]){--pip2:var(--gold-inlay)}
+#name:has(.dot[data-slot="2"][data-mark="hit"]){--pip2:var(--mint)}
+#name:has(.dot[data-slot="2"][data-mark="miss"]){--pip2:var(--coral)}
+#name [data-pip="0"]{color:var(--pip0,transparent)}
+#name [data-pip="1"]{color:var(--pip1,transparent)}
+#name [data-pip="2"]{color:var(--pip2,transparent)}
+#name [data-pip]{fill:currentColor;transform-box:fill-box;transform-origin:center;transform:scale(.88);opacity:.95;filter:drop-shadow(0 0 6px currentColor);mask-image:linear-gradient(145deg,#000 5%,#0006 25%,#000e 38%,#000e 70%,#0008 92%)}
 #name .plate:lang(zh-CN){width:100%;top:calc(50% - .51em)}
 #name .plate-1{--gleam:#fffce5;--metal:#ffe7af;--shade:#eab763;--cut:#835327}
 #name .plate-2{--gleam:#fff6dd;--metal:#ffcd99;--shade:#df8667;--cut:#8c452e}
