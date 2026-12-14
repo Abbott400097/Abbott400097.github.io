@@ -1,0 +1,233 @@
+/* Amber optical block. Glass transport is solved in the cube's own coordinates.
+   No full-screen render passes or external environment textures. */
+window.makeCrystal = function makeCrystal(T, size) {
+  'use strict';
+  const object = new T.Group();
+  const uniforms = {
+    side:{value:size}, clock:{value:0}, energy:{value:0}
+  };
+  const material = new T.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      uniform float side;
+      varying vec3 point, outward, incident;
+      varying mat3 basis;
+      void main() {
+        point=position*(2./side);
+        outward=normal;
+        vec4 world=modelMatrix*vec4(position,1.);
+        basis=mat3(normalize(modelMatrix[0].xyz),
+                   normalize(modelMatrix[1].xyz),
+                   normalize(modelMatrix[2].xyz));
+        incident=(world.xyz-cameraPosition)*basis;
+        gl_Position=projectionMatrix*viewMatrix*world;
+      }`,
+    fragmentShader: `
+      varying vec3 point, outward, incident;
+      varying mat3 basis;
+      uniform float clock,energy;
+      const vec3 gold=vec3(1.,.59,.118);
+      const vec3 fire=vec3(1.,.203,.017);
+      const vec3 pearl=vec3(1.,.83,.58);
+
+      float sat(float t) {return clamp(t,0.,1.);}
+      float sq(float a) {return a*a;}
+      float pow5(float a) {return a*a*a*a*a;}
+      float fine(float a,float width) {return 1./(1.+sq(a/width));}
+      // Integrate narrow caustics over the pixel footprint on smaller displays.
+      float hairline(float a,float width){
+        float w=clamp(fwidth(a)*.48,width,.05);
+        return fine(a,w)*min(1.,sqrt(width/w));
+      }
+      float edge(vec3 p) {
+        vec3 b=1.-abs(p);
+        return max(0., max(min(b.x,b.y),min(max(b.x,b.y),b.z)));
+      }
+      // Reflection cards, soft horizon, amber strip and narrow daylight key.
+      vec3 studio(vec3 d, vec3 p) {
+        vec3 q=normalize(d + p*.26);
+        float horizon=smoothstep(-.55,.62,q.y);
+        vec3 light=mix(vec3(.002,.009,.014),vec3(.19,.22,.28),horizon);
+        float strip=q.y-.26*q.x+.02*sin(clock*.43);
+        light+=vec3(1.,.94,.83)*(fine(strip-.48,.032)*1.31+fine(strip-.502,.005)*3.1);
+        light+=vec3(1.,.74,.44)*fine(dot(q,vec3(.83,-.25,.15))-.16,.042)*2.;
+        light+=vec3(.78,.89,1.)*fine(q.x+.64,.093)*smoothstep(-.4,.51,q.y)*3.;
+        return light;
+      }
+      // Trace refracted rays inside the solid. Total internal reflection at
+      // the side faces creates the clipped triangular secondary highlights.
+      vec3 transport(vec3 pos,vec3 rd) {
+        const float ior=1.49;
+        vec3 sum=vec3(0.);
+        vec3 throughput=vec3(1.);
+        for(int i=0;i<4;++i){
+          vec3 dir=mix(vec3(-1.),vec3(1.),step(vec3(0.),rd));
+          vec3 t=(1.-pos*dir)/max(abs(rd),vec3(.00001));
+          float distanceToWall=min(min(t.x,t.y),t.z);
+          pos=clamp(pos+rd*distanceToWall,-1.,1.);
+          vec3 n=dir*step(t,vec3(distanceToWall));
+          float incidence=sat(dot(rd,n));
+          vec3 halfTone=exp(-vec3(.53,1.09,2.87)*distanceToWall);
+          float bevel=edge(pos);
+          float caustic=hairline(bevel,.015)+.15*fine(bevel,.11);
+          float streak=hairline(bevel-.055,.006);
+          float sun=sat(.5+.5*dot(basis*n,vec3(-.26,-.75,-.48)));
+          throughput*=halfTone;
+          vec3 exitRay=refract(rd,-n,ior);
+          float transmission=step(.4,dot(exitRay,exitRay))*(.96-.96*pow5(1.-incidence));
+          vec3 world=basis*pos;
+          float hot=sat(.48-.56*world.y+.26*world.x);
+          float band=fine(.78*world.x-.35*world.z+.53*world.y-.38*sin(.47*clock),.35);
+          // A darker field makes room for focused paths and trapped light.
+          float cap=smoothstep(.12,.81,dot(basis*n,vec3(.31,.68,.2)));
+          float sweep=.32+.68*sin(world.y*1.62+world.z*.48+clock*.18);
+          float surface=dot(world,vec3(-.61,1.,.37))+.72+sin(clock*.25)*.28;
+          float lightwell=fine(surface,.121)+.17*fine(surface-.27,.027);
+          float shard=1.-smoothstep(.025,.18,abs(dot(world,vec3(.67,.93,.44))-.32));
+          vec3 light=fire*(.022+sun*sun*.18)+gold*(.04+4.1*hot*hot*hot)*(.14+1.17*band);
+          light+=gold*(.13+.87*hot)*(lightwell*3.85+shard*.45+.24*sweep);
+          light+=vec3(1.,.83,.43)*cap*.61;
+          // A refracted rim from the blue-black environment on the upper half.
+          light+=vec3(.26,.59,.94)*fine(world.y+world.x*.39-.42,.032)*.31;
+          light+=vec3(1.,.79,.2)*studio(basis*exitRay,world)*.74;
+          sum+=throughput*(transmission*light+gold*(caustic*2.2+streak*.64)*(.34+hot));
+          throughput*=1.-transmission;
+          rd=reflect(rd,n);
+        }
+        return sum;
+      }
+
+      // Trace minute inclusions across a pair of internal focal planes. These
+      // turn with the glass, rather than tracking viewport coordinates.
+      float flecks(vec3 p,vec3 rd,float plane) {
+        vec3 s=p+rd*plane;
+        vec2 cells=vec2(dot(s,vec3(.82,.16,.53)),dot(s,vec3(-.23,.97,.15)))*13.;
+        vec2 cell=floor(cells);
+        vec3 hashValue=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973)+plane);
+        hashValue+=dot(hashValue,hashValue.yzx+33.33);
+        vec3 r=fract((hashValue.xxy+hashValue.yzz)*hashValue.zyx);
+        float lum=smoothstep(.88,1.,r.z)*(.52+.48*sin(clock*1.25+r.x*23.));
+        float d=length(fract(cells)-.5-(r.xy-.5)*.67);
+        float attenuation=1.-smoothstep(.65,.99,max(abs(s.z),max(abs(s.x),abs(s.y))));
+        return lum*attenuation*fine(d,.041);
+      }
+      void main() {
+        vec3 n=normalize(outward);
+        vec3 rd=normalize(incident);
+        vec3 p=clamp(point,-.99999,.99999);
+        vec3 world=basis*p;
+        vec3 wn=basis*n;
+        float cosine=sat(dot(-rd,n));
+        float fresnel=.039+.961*pow5(1.-cosine);
+        vec3 glassRay=refract(rd,n,1./1.49);
+        vec3 transmitted=transport(p,glassRay);
+        vec3 reflected=studio(basis*reflect(rd,n),world);
+        float height=sat(.5+.38*world.y);
+        float rim=edge(p);
+        float bevel=1.-smoothstep(.018,.052,rim);
+        float lightAngle=dot(wn,normalize(vec3(-.5,.82,.54)));
+        float foot=sat(.28-.67*world.y);
+        float fragment=fine(world.x*.73+world.y*.34+.27*world.z-.28*sin(clock*.47),.31);
+        vec3 c=mix(transmitted,reflected,fresnel*.54);
+        float sink=1.-smoothstep(-.19,1.,.43+.63*world.y-.38*world.x+.25*wn.y);
+        c*=.24+sink*.82;
+        c+=fire*(.01+.0087*height+.27*foot*fragment);
+        c+=gold*(.13+energy*.22)*fine(rim,.062);
+        c+=pearl*sq(sat(.56+.58*lightAngle))*(.11+.45*energy)*bevel;
+        c+=pearl*hairline(rim-.044,.0045)*(.23+1.48*fragment);
+        c+=gold*hairline(rim-.069,.0045)*.17;
+        c+=pearl*(flecks(p,glassRay,.59)+flecks(p,glassRay,1.08))*(.64+.85*energy);
+        c+=fire*sq(sat(.48+dot(wn,vec3(.5,.33,-.17))))*.09;
+        c+=vec3(1.,.84,.62)*pow(sat(dot(basis*reflect(rd,n),normalize(vec3(-.51,.6,.65)))),130.)*1.2;
+        // Fine alignment marks laser etched near the corners.
+        vec3 b=1.-abs(p);
+        float nearestCorner=max(max(b.x,b.y),b.z);
+        float ticks=step(.095,nearestCorner)*(1.-smoothstep(.115,.29,nearestCorner));
+        c+=pearl*.57*hairline(rim-.098,.0045)*ticks;
+        c+=pearl*.33*hairline(rim-.123,.003)*fine(nearestCorner-.13,.043);
+        c+=vec3(.004,.006,.012);
+        c=pow(max(c,vec3(.0001)),vec3(1.06,1.07,1.05));
+        c*=.98+energy*.34+.026*sin(clock*1.4);
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const body=new T.Mesh(new T.RoundedBoxGeometry(size,size,size,4,size*.023),material);
+  body.name='Optical block';
+  object.add(body);
+
+  // Camera-facing diffraction at the eight polished corners. The block and
+  // the hand depth-test these highlights like any other part of the scene.
+  const vertices=[],coords=[],seeds=[];
+  let index=0;
+  for(let x of [-1,1]) for(let y of [-1,1]) for(let z of [-1,1]){
+    for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
+      vertices.push(x*size*.492,y*size*.492,z*size*.492);
+      coords.push(u,v);
+      seeds.push(index);
+    }
+    index++;
+  }
+  const corners=new T.BufferGeometry();
+  corners.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  corners.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
+  corners.setAttribute('seed',new T.Float32BufferAttribute(seeds,1));
+  const glints=new T.Mesh(corners,new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+    vertexShader:`
+      uniform float side,clock,energy;
+      attribute float seed;
+      varying vec2 coord;
+      varying float power;
+      void main() {
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        float s=side*length(modelMatrix[0].xyz);
+        float pulse=.5+.5*sin(seed*2.73+clock*(1.32+seed*.11));
+        power=.029+.047*energy+.66*pow(pulse,6.);
+        p.z+=.025*s;
+        p.xy+=uv*s*(.41+.12*energy);
+        coord=uv;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec2 coord;
+      varying float power;
+      void main(){
+        vec2 p=abs(coord);
+        float d=length(p);
+        float star=exp(-p.x*156.-p.y*6.1)+exp(-p.y*167.-p.x*3.9);
+        float light=power*(star*1.47+exp(-d*24.)*1.63+exp(-d*5.5)*.26);
+        gl_FragColor=vec4(mix(vec3(1.,.48,.19),vec3(1.,.94,.76),min(1.,2.*light)),min(1.,light));
+      }`
+  }));
+  object.add(glints);
+  const halo=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+    vertexShader:`
+      varying vec2 coord;
+      uniform float side;
+      void main(){
+        float s=side*length(modelMatrix[0].xyz);
+        vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);
+        p.xy+=position.xy*s*4.;
+        p.z-=s*.65;
+        coord=uv*2.-1.;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec2 coord;
+      uniform float energy;
+      void main(){
+        float r=dot(coord,coord);
+        float softness=(exp(-10.*r)*.24+exp(-4.9*r)*.035)*(1.-smoothstep(.55,1.,r));
+        gl_FragColor=vec4(1.,.41,.08,softness*(1.+energy*.61));
+      }`
+  }));
+  halo.frustumCulled=false;
+  object.add(halo);
+  return {object,update(time,energy=0) {
+    uniforms.clock.value=time;
+    uniforms.energy.value=Math.max(0,Math.min(1,energy));
+  }};
+};

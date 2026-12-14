@@ -1,0 +1,68 @@
+/* One shared grid cell retains the tallest case study, avoiding layout shifts. */
+.works.showcase {display:grid;grid-template-columns:minmax(0,1fr);gap:0;position:relative;isolation:isolate}
+.showcase .work {display:grid;grid-area:1/1;grid-template-columns:minmax(0,56fr) minmax(0,38fr);gap:6%;width:100%;align-items:center;visibility:hidden;pointer-events:none;animation:none;transition:visibility 0s .63s}
+.showcase .work.folio-on {visibility:visible;pointer-events:auto;z-index:1;transition:none}
+.showcase .work:not(.folio-on) .folio-body {visibility:hidden;transition:none}
+.showcase .work:not(.folio-on) .poster {transition:opacity .36s ease;opacity:0}
+.showcase .work .poster {aspect-ratio:1.5;position:relative;touch-action:pan-y pinch-zoom;user-select:none;background:#0a111e}
+.showcase #card-fm .poster {background:#dce9f4}
+.showcase #card-signal .poster {background:#ff773d}
+.showcase .poster:hover canvas {transform:none}
+.showcase .poster .caption {font-size:clamp(10px,.83vw,14px);left:4%;bottom:5.5%;letter-spacing:.09em}
+.showcase .corner {top:6%;right:4%;width:clamp(38px,3.4vw,56px);height:clamp(38px,3.4vw,56px);border-color:color-mix(in srgb,currentColor 45%,transparent)}
+.showcase .poster .corner .ic {width:48%;height:48%}
+.showcase .folio-body {width:100%;max-width:32em;position:relative;background:none}
+.showcase .folio-kicker {display:flex;align-items:center;gap:14px;color:var(--muted);letter-spacing:.08em}
+.showcase .folio-tag {display:flex;align-items:center;gap:14px;color:var(--shift,var(--accent))}
+.showcase .folio-tag:after {content:"";display:block;width:1.9em;height:1px;background:var(--line)}
+.showcase .project-title {margin:clamp(17px,1.8vw,36px) 0 clamp(14px,1.55vw,33px)}
+.showcase .project-title h3 {font-size:clamp(36px,4.25vw,88px);font-weight:470;line-height:1.015;letter-spacing:-.054em;text-wrap:balance}
+.showcase .project-title h3:lang(zh-CN){font-size:clamp(31px,3.6vw,70px);line-height:1.18;letter-spacing:-.02em}
+.showcase .project-title h3 a {transition:color .3s}
+.showcase .work p {font-size:clamp(15.5px,1.28vw,23px);line-height:1.55;max-width:34ch}
+.showcase .work p:lang(zh-CN) {line-height:1.7}
+.showcase .under {font-size:clamp(14px,1.15vw,19px);margin-top:clamp(21px,2.2vw,48px);padding-bottom:7px;border-color:var(--line);transition:color .32s,border-color .32s}
+.showcase .under:hover {border-color:currentColor}
+.showcase .folio-live {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+.showcase .folio-index {grid-area:2/1;display:flex;align-items:center;gap:clamp(8px,1vw,23px);margin-top:clamp(21px,2vw,42px);border-top:1px solid var(--line);padding-top:clamp(18px,1.55vw,32px)}
+.showcase .folio-thumb {display:flex;align-items:center;gap:clamp(8px,1vw,18px);margin-right:clamp(12px,2vw,42px);text-align:left;min-height:44px;font-size:clamp(14px,1.14vw,19px);font-weight:460;color:var(--muted);transition:color .3s}
+.showcase .folio-thumb[aria-pressed=true],.showcase .folio-thumb:hover {color:var(--ink)}
+.showcase .folio-preview {display:block;width:clamp(60px,5.8vw,110px);height:auto;aspect-ratio:1.5;opacity:.68;transition:outline-color .3s,opacity .3s,transform .45s var(--ease);outline:1px solid transparent;outline-offset:3px}
+.showcase .folio-thumb[aria-pressed=true] canvas {outline-color:var(--accent);opacity:1}
+.showcase .folio-thumb:hover canvas {opacity:1}
+.showcase .folio-count {color:var(--muted);margin-left:auto;white-space:pre;margin-right:clamp(8px,1.55vw,34px)}
+.showcase .folio-count b {font-weight:400;color:var(--ink)}
+.showcase .folio-arrow {display:grid;place-items:center;width:clamp(44px,3.6vw,68px);aspect-ratio:1;border:1px solid var(--line);border-radius:50%;transition:color .32s,background .32s,border-color .32s}
+.showcase .folio-arrow .ic {width:45%;height:45%;stroke-width:1.4}
+.showcase .folio-arrow:nth-last-child(2) .ic {transform:scaleX(-1)}
+.showcase .folio-arrow:hover {border-color:var(--ink);background:var(--ink);color:var(--paper)}
+@media(max-width:1050px){
+ .showcase .work {grid-template-columns:minmax(0,52fr) minmax(0,43fr);gap:5%}
+ .showcase .folio-thumb {margin-right:6px}
+ .showcase .folio-count {margin-right:6px}
+ .showcase .work p {font-size:15px}
+}
+@media(max-width:900px){
+ .showcase .folio-thumb-title {display:none}
+ .showcase .folio-preview {width:72px}
+}
+@media(max-width:760px){
+ .showcase .work {grid-template-columns:minmax(0,1fr);align-content:start;gap:26px}
+ .showcase .folio-body {max-width:none}
+ .showcase .work p {font-size:16px;max-width:44ch}
+ .showcase .project-title {margin:13px 0}
+ .showcase .project-title h3 {font-size:clamp(32px,7.8vw,46px)}
+ .showcase .folio-index {gap:9px;padding-top:16px;margin-top:24px}
+ .showcase .folio-thumb {margin-right:3px}
+ .showcase .folio-preview {width:clamp(45px,13vw,80px)}
+ .showcase .folio-arrow {width:44px;flex:none}
+ .showcase .poster .corner {width:32px;height:32px}
+ .showcase .poster .caption {font-size:9px}
+ .showcase .folio-count {margin-right:1px;letter-spacing:0;font-size:10px}
+}
+@media(max-width:385px){
+ .showcase .folio-count {display:none}
+ .showcase .folio-arrow:nth-last-child(2){margin-left:auto}
+ .showcase .folio-index {gap:7px}
+}
+@media(prefers-reduced-motion:reduce){.showcase .work:not(.folio-on) .poster{opacity:0}}

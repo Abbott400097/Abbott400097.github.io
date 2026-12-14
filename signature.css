@@ -1,0 +1,108 @@
+@font-face{font-family:Space;src:url("assets/fonts/space.woff2") format("woff2");font-weight:300 700;font-display:swap}
+:root{--display:Space,var(--sans)}
+.brand span{font-family:var(--display);font-weight:610;letter-spacing:-.05em}
+.bio #name{font-kerning:normal;font-synthesis:none;pointer-events:auto}
+.bio #name:lang(zh-CN){font-family:var(--sans)}
+#name span{margin:0}
+#name .letter{display:inline-block;position:relative;line-height:inherit}
+#name .letter:last-child{margin-left:.013em}
+#name .stem{display:inline-block;clip-path:inset(.325em -.1em -.1em -.1em)}
+#name .dot:before{content:'i';position:absolute;inset:0;user-select:none;pointer-events:none;clip-path:inset(-.1em -.1em calc(100% - .325em) -.1em)}
+
+#name .dot.lit:before{color:var(--shift);text-shadow:0 0 .14em #ff7d4c70}
+#name .dot.dim:before{color:var(--muted);opacity:.63}
+#name .dot:before{transition:color .32s,opacity .32s}
+.bio .idline{font-family:var(--display)}
+.bio .idline span[lang=zh-CN]{font-family:var(--sans)}
+.bio .kicker{font-size:clamp(11px,.86vw,16px)}
+.column h3:not(:lang(zh-CN)),.project-title h3:not(:lang(zh-CN)){font-family:var(--display);font-weight:540;letter-spacing:-.055em}
+@media(max-width:900px){.bio .kicker{font-size:10px}}
+@media(max-width:760px){
+ .bio h1#name:lang(en){font-size:min(22.75vw,136px)}
+}
+@media(max-width:430px) and (max-height:725px){.bio h1#name:lang(en){font-size:min(20.8vw,74px)}}
+
+/* A three-beat timing game lives in the same controls as the hand. */
+.control-deck #play-orbit{border-color:color-mix(in srgb,var(--shift) 56%,transparent);color:var(--shift)}
+.control-deck #play-orbit:hover{color:#121825;background:#ff9c60;border-color:#ff9c60}
+.control-deck #play-orbit .ic{width:20px;height:20px}
+#orbit-console[hidden],.control-deck[hidden],#lock-on[hidden]{display:none}
+#orbit-console{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;pointer-events:auto;white-space:nowrap}
+#orbit-console button{height:43px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-weight:560;transition:transform .2s cubic-bezier(.14,.68,.12,1.4),border-color .25s}
+#orbit-console button:hover{transform:scale(1.04)}
+#orbit-console button:active{transform:scale(.97)}
+#strike{min-width:154px;padding:0 22px;gap:15px;background:#ff995b;color:#10131b;font-size:15px;border:1px solid #ffad84;box-shadow:0 2px 22px rgba(249,115,62,.21)}
+#strike kbd{font:500 10px var(--mono);text-transform:uppercase;color:inherit;border:1px solid #15192470;border-radius:5px;letter-spacing:.055em}
+#quit-orbit{width:43px;border:1px solid var(--line);background:var(--paper)}
+#quit-orbit:hover{border-color:var(--ink)}
+.orbit-caption{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);font-size:15px;font-weight:480;letter-spacing:-.018em;line-height:1.35;text-align:center;color:var(--ink);text-shadow:0 2px 12px var(--paper),0 0 3px var(--paper)}
+.orbit-track{display:flex;gap:9px;padding:0 5px}
+.orbit-track i{width:10px;height:10px;border:1px solid var(--muted);border-radius:50%;transition:background .23s}
+.orbit-track i.now{border-color:var(--shift);outline:1px solid var(--shift);outline-offset:2px}
+.orbit-track i.hit{border-color:var(--shift);background:var(--shift);box-shadow:0 0 10px var(--accent)}
+.orbit-track i.miss{background:var(--muted);opacity:.49}
+.playing .reticle,.playing .locator{visibility:hidden}
+.playing .touch{cursor:crosshair}
+#lock-on{--target:260px;clip-path:inset(max(-65%,calc(var(--bar) + 5px + var(--target)*.5 - var(--gy))) -65% -65%);position:absolute;pointer-events:none;left:var(--gx);top:var(--gy);width:var(--target);aspect-ratio:1;translate:-50% -50%;z-index:2}
+#lock-on i,#lock-on b,#lock-on:after{position:absolute;inset:0;border-radius:50%}
+#lock-on i{border:2px solid var(--shift);box-shadow:0 0 0 5px rgba(var(--halo),.16),0 0 21px rgba(var(--halo),.24)}
+#lock-on:after{content:"";inset:-7%;border:1px dashed var(--shift);opacity:.65}
+#lock-on b{border:2px solid var(--ink);box-shadow:0 0 14px rgba(var(--cold),.25);will-change:transform}
+#lock-on.aligned i{border-color:#fff;background:#ff94361a;box-shadow:0 0 0 6px #ff8b42be,0 0 42px #ff6f22aa,inset 0 0 28px #ff6f2266}
+#lock-on.aligned b{border-color:#ffa366}
+.playing .stage-main .touch{inset:2% 7% 12% 6%}
+@media(max-width:1020px){.oscillo{display:none}.monitor{padding:5px;gap:0}.locale .ic{display:none}}
+@media(max-width:820px) and (min-width:761px){.locale{font-size:9px}.control-deck{gap:5px}.control-deck button{padding:0 10px}}
+@media(max-width:760px){
+ #orbit-console{position:relative;left:auto;transform:none;gap:10px}
+ .hero.playing .base{justify-content:center;gap:16px}
+ .orbit-caption{left:calc(50% + 25px);bottom:calc(100% + 9px);font-size:13px;font-weight:560;line-height:1.35;padding:4px 9px;background:color-mix(in srgb,var(--paper) 80%,transparent);border-radius:12px}
+ #orbit-console button{height:39px}
+ #quit-orbit{width:39px}
+ #strike kbd{display:none}
+ #strike{padding:0 23px;min-width:105px;font-size:14px}
+ .control-deck{gap:5px}.control-deck button{padding:0 10px;gap:5px}
+ .monitor{padding:0}
+}
+@media(max-width:452px){
+ .control-deck #scan .ic,.control-deck .launch .ic,.control-deck #catch .ic{display:none}
+ .control-deck button{padding:0 11px}
+}
+@media(max-width:395px){.control-deck button{padding:0 10px}}
+@media(max-width:358px){
+ .control-deck button{font-size:11px;padding:0 8px}
+ .control-deck{gap:4px}.hero.playing .base{gap:8px}
+ #name .letter{margin-left:0}
+}
+@media(max-width:344px){.control-deck #play-orbit .ic{display:none}}
+
+@media(max-width:760px){.hero.playing .monitor{margin-left:0}}
+.control-deck button:focus-visible{outline-offset:1px}
+
+/* Keep the contact point visible through the timing cue. */
+#lock-on i:before,#lock-on i:after{
+ content:"";position:absolute;inset:-6%;pointer-events:none;
+ background:linear-gradient(var(--shift),var(--shift)) center top / 2px 5% no-repeat,
+            linear-gradient(var(--shift),var(--shift)) center bottom / 2px 5% no-repeat;
+}
+#lock-on i:after{transform:rotate(90deg)}
+#lock-on.aligned:after,#lock-on.sealing:after{border-style:solid;opacity:.85}
+#lock-on.sealing b{background:#ffae6012;box-shadow:0 0 20px rgba(var(--halo),.68)}
+#lock-on.deflect i,#lock-on.deflect b{border-style:dashed;opacity:.8}
+#orbit-console[data-phase=result] .orbit-caption,
+#orbit-console[data-phase=final] .orbit-caption{color:var(--shift)}
+#orbit-console #strike[aria-disabled=true]{
+ cursor:default;color:var(--muted);background:color-mix(in srgb,var(--paper) 87%,transparent);
+ box-shadow:none;border-color:var(--line);transform:none;
+}
+#orbit-console #strike[aria-disabled=true] kbd{border-color:var(--line)}
+@media(prefers-reduced-motion:no-preference){
+ #strike{transition:color .17s,background-color .21s,transform .18s}
+ .orbit-track i.hit{animation:dot-in .58s var(--ease)}
+ #orbit-console[data-phase=result] .orbit-caption{animation:stamp .4s var(--ease)}
+ @keyframes dot-in{0%{scale:.72}42%{scale:1.5}100%{scale:1}}
+ @keyframes stamp{from{opacity:.25;translate:0 6px}to{opacity:1;translate:0 0}}
+}
+
+.hero.cue #strike{background:#ffc08a;border-color:#fff1ca;box-shadow:0 0 0 3px #ff97494d,0 0 24px #ff6e2780}
+@media(prefers-reduced-motion:reduce){.hero.cue #strike{outline:3px double var(--ink);outline-offset:3px}}

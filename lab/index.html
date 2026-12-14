@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shadow Hand · Kinematic study</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="spin" viewBox="0 0 24 24"><path d="M20.6 10A8.7 8.7 0 1 0 20 16M21 4v6h-6"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+  <symbol id="orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></symbol>
+  <symbol id="control" viewBox="0 0 24 24"><path d="M4 10v8l4 4h9l3-6V8a1.5 1.5 0 0 0-3 0v4-7a1.5 1.5 0 0 0-3 0v6-8a1.5 1.5 0 0 0-3 0v8-6a1.5 1.5 0 0 0-3 0v9l-2-4a1.2 1.2 0 0 0-2 0Z"/></symbol>
+  <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .8 6M4 4v6h6M12 8v4l3 2"/></symbol>
+  <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m-5 0 5-5"/></symbol>
+  <symbol id="soundOn" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+</svg>
+<main class="hero">
+  <div class="stage">
+    <canvas id="sim3d" aria-hidden="true"></canvas>
+    <canvas id="sim" tabindex="0" aria-label="Interactive robotic hand. Use the arrow keys to orbit." aria-describedby="tip"></canvas>
+    <div class="readings">
+      <div class="label"><i></i><span data-zh="运动学演示">Kinematic demo</span></div>
+      <dl>
+        <div><dt data-zh="偏航">Yaw</dt><dd id="ro-yaw">−27°</dd></div>
+        <div><dt data-zh="俯仰">Pitch</dt><dd id="ro-pitch">14°</dd></div>
+        <div><dt data-zh="握合">Grasp</dt><dd id="ro-grasp">0%</dd></div>
+        <div><dt data-zh="方块">Cube</dt><dd id="ro-cube">0°</dd></div>
+      </dl>
+    </div>
+    <div class="tools">
+      <button type="button" id="sound" aria-label="Sound" aria-pressed="false" title="Sound"><svg aria-hidden="true"><use href="#mute"/></svg></button>
+      <button type="button" id="reset" aria-label="Reset" title="Reset"><svg aria-hidden="true"><use href="#resetIcon"/></svg></button>
+    </div>
+    <div class="targets" aria-hidden="true">
+      <div class="label" data-zh="20 个关节目标">20 joint targets</div>
+      <div class="hud-bars"></div>
+    </div>
+    <aside id="tip"><svg aria-hidden="true"><use href="#orbit"/></svg><span data-zh="拖动视角，点击手掌转动方块">Drag to orbit · Tap the hand to turn</span></aside>
+  </div>
+  <footer class="hud">
+    <button type="button" id="turn"><svg aria-hidden="true"><use href="#spin"/></svg><span data-zh="旋转 90°">Turn 90°</span></button>
+    <div class="transport">
+      <span id="phase" role="status" data-zh="待机">Ready</span>
+      <input id="time" type="range" min="0" max="2700" step="10" value="0" aria-label="Turn timeline in milliseconds">
+      <output id="elapsed" for="time">0.00 <span>/ 2.70 s</span></output>
+    </div>
+    <button type="button" id="teleop" aria-pressed="false"><svg aria-hidden="true"><use href="#control"/></svg><span data-zh="手动控制">Teleop</span></button>
+  </footer>
+</main>
+<script src="ui.js"></script>
+<script src="sim.js"></script>
+<script src="three.min.js"></script>
+<script src="hero3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+/* Contact details, set as two lines of the same typographic composition. */
+#contact .chapter-title{margin-bottom:clamp(40px,4.2vw,88px)}
+.mail-row{
+ position:relative;display:grid;align-items:center;
+ grid-template-columns:clamp(100px,10.2vw,195px) minmax(0,1fr) max-content;
+ column-gap:clamp(12px,1.4vw,28px);
+ padding:clamp(20px,2.1vw,44px) 0;
+ border-block-start:1px solid var(--line)
+}
+.mail-row:has(+.foot){border-block-end:1px solid var(--line)}
+.mail-label{letter-spacing:.105em;color:var(--muted)}
+#contact .address{
+ font-size:min(7.05vw,7.94vw - 12px,139px);line-height:1.12;letter-spacing:-.023em;
+ white-space:nowrap;gap:.25em;margin:-.02em 0 .04em -.022em;
+ transition:color .3s
+}
+#contact .address span{letter-spacing:inherit}
+#contact .mail-plane{
+ color:var(--shift);width:.54em;height:.54em;
+ stroke-width:1.38;transition:transform .6s var(--ease),filter .5s
+}
+.mail-copy{
+ position:relative;display:flex;justify-content:end;align-items:center;gap:10px;
+ padding:0 2px 0 0;min-height:48px;min-width:7.25em;
+ font:450 clamp(14px,1.08vw,19px)/1.2 var(--sans);
+ color:var(--muted);transition:color .24s
+}
+.mail-copy .ic{width:20px;height:20px;stroke-width:1.6}
+.mail-copy path{stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .4s var(--ease)}
+.mail-copy use{transition:opacity .2s}
+.mail-copy:is(:hover,:focus-visible),.mail-copied .mail-copy{color:var(--shift)}
+.mail-copied .mail-copy path{stroke-dashoffset:0}
+.mail-copied .mail-copy use{opacity:0}
+#contact .address:is(:hover,:focus-visible){color:#ffb184}
+#contact .address:is(:hover,:focus-visible) .mail-plane{
+ transform:translate(.17em,-.095em) rotate(16deg);
+ filter:drop-shadow(0 0 .12em #ff85487a)
+}
+#contact .foot{margin-top:clamp(5px,1vw,22px)}
+@media(min-width:761px) and (max-width:980px){
+ .mail-row{grid-template-columns:86px minmax(0,1fr) auto}
+ #contact .address{font-size:min(6.75vw,9.3vw - 22px)}
+ .mail-copy{min-width:6.4em;gap:7px}
+}
+@media(max-width:760px){
+ .mail-row{grid-template-columns:minmax(0,1fr) auto;row-gap:4px;padding:4px 0 clamp(19px,4vw,31px)}
+ #contact .address{font-size:min(9vw,66px);grid-column:1/-1;grid-row:2;min-height:44px}
+ .mail-copy{font-size:13px;gap:8px}
+ .mail-copy .ic{width:17px;height:17px}
+ #contact .chapter-title{margin-bottom:32px}
+}
+@media(min-width:980px) and (min-aspect-ratio:5/3){
+ #contact .chapter-title{margin-bottom:2.2vw}
+ .mail-row{padding-block:1.45vw}
+ #contact .foot{padding-block:15px}
+ #contact .fine{padding-top:19px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .mail-copied .mail-copy:after{
+  content:"";position:absolute;right:-4px;width:30px;height:30px;pointer-events:none;
+  border-radius:50%;border:1px solid var(--shift);opacity:0;
+  animation:copied-pulse .92s ease-out
+ }
+ .mail-copied:before{
+  content:"";position:absolute;bottom:-1px;left:0;width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,#f68747 62%,#ffddb7 93%,transparent);
+  transform-origin:right;opacity:0;animation:mail-glint 1.04s var(--ease)
+ }
+ .mail-copied .mail-plane{animation:mail-swoop .92s var(--ease)}
+ @keyframes copied-pulse{0%{opacity:.9;transform:scale(.42)}100%{opacity:0;transform:scale(2.1)}}
+ @keyframes mail-glint{0%{opacity:0;transform:scaleX(0)}20%{opacity:.96}100%{opacity:0;transform:scaleX(1)}}
+ @keyframes mail-swoop{
+  0%{opacity:1}30%{transform:translate(.42em,-.39em) rotate(-12deg);opacity:0}
+  32%{transform:translate(-.16em,.21em) rotate(18deg);opacity:0}
+  100%{transform:translate(0) rotate(0);opacity:1}
+ }
+}

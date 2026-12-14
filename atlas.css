@@ -1,0 +1,184 @@
+/* A small, local map of the experiments. The graph only intercepts drags on a tool. */
+#tool-atlas {
+  --at-cold: #345977;
+  --at-warm: #b84110;
+  --at-spark: #da4411;
+  --at-grain: #295174;
+  --at-button: linear-gradient(140deg,#fff 3%, #c9dbe9 34%, #597895 58%,#375272 80%,#fff);
+  --at-ember: linear-gradient(135deg,#fee6cc 2%,#ff995e 26%,#ff511c 54%,#aa1e00 78%,#fa8540);
+  --at-ink: var(--ink);
+  display: block;
+  min-width: 0;
+  margin: clamp(36px,4vw,66px) 0 0;
+  color: var(--ink);
+  font: 400 1rem/1.45 var(--sans);
+  isolation: isolate;
+  container-type: inline-size;
+}
+:root[data-theme=dark] #tool-atlas {
+  --at-cold: #add4fb;
+  --at-warm: #ff925e;
+  --at-spark: #ff773d;
+  --at-grain: #c4dfff;
+  --at-button: radial-gradient(circle at 34% 28%,#fff,#ebf8ff 13%,#a0bdda 33%,#354760 60%,#122036 74%,#91bce3 90%);
+  --at-ember: radial-gradient(circle at 31% 26%,#ffefd5,#ffac77 18%,#ff5b0c 50%,#93300a 76%,#ff9448 97%);
+}
+#tool-atlas .at-key {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  display: flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font: 400 clamp(10px,2.3cqw,12px)/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .057em;
+}
+#tool-atlas .at-heading {
+  color: var(--at-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+#tool-atlas .at-heading svg {
+  width: 17px;
+  height: 17px;
+  color: var(--at-warm);
+  display: block;
+}
+#tool-atlas .at-sky {
+  position: relative;
+  isolation: isolate;
+  margin: 12px 0 10px;
+  height: clamp(231px, 55cqw, 340px);
+  background: radial-gradient(ellipse, color-mix(in srgb,var(--at-cold) 7%,transparent),transparent 69%);
+  -webkit-tap-highlight-color: transparent;
+}
+#tool-atlas .at-sky > canvas, #tool-atlas .at-sky > svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events:none;
+}
+#tool-atlas .at-link {
+  stroke: var(--at-cold);
+  color: var(--at-cold);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: .34;
+  transition: opacity .25s ease, stroke .25s ease;
+  fill:none;
+}
+#tool-atlas .at-link.connected { stroke:var(--at-spark); opacity:.83; }
+#tool-atlas .at-pulse {
+  fill:none;
+  stroke:var(--at-ink);
+  stroke-linecap:round;
+  stroke-width:1.45;
+  stroke-dasharray:.052 1;
+  opacity:0;
+}
+#tool-atlas .at-node {
+  display: block;
+  position: absolute;
+  left:0;
+  top:0;
+  height:46px;
+  width:max-content;
+  min-width:44px;
+  padding:0 4px;
+  border:0;
+  margin:0;
+  background:none;
+  text-align:center;
+  color:color-mix(in srgb,var(--muted),var(--at-ink) 30%);
+  font: 450 clamp(11px,2.75cqw,15px)/1.12 var(--sans);
+  letter-spacing:-.02em;
+  white-space:nowrap;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+  cursor:grab;
+  border-radius:8px;
+  transition:color .22s ease;
+}
+#tool-atlas .at-node.connected { color:var(--at-ink) }
+#tool-atlas .at-node:focus-visible { outline:1.5px solid var(--at-warm); outline-offset:3px }
+#tool-atlas .at-node[aria-pressed=true] {color:var(--at-warm);z-index:2}
+#tool-atlas .at-node:active, #tool-atlas .at-node.moving { cursor:grabbing }
+#tool-atlas .at-node .at-tool {
+  display:block;
+  position:relative;
+  transform:translateY(14px);
+  text-shadow:0 0 3px var(--paper),0 0 5px var(--paper),0 0 8px var(--paper);
+  background:radial-gradient(ellipse, var(--paper) 34%, transparent 81%);
+}
+#tool-atlas .at-node[aria-pressed=true] .at-tool{ font-weight:570 }
+#tool-atlas .at-pin {
+  display:block;
+  position:absolute;
+  top:13px;
+  left:50%;
+  translate:-50% -50%;
+  width:var(--at-size);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:var(--at-button);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--at-cold) 52%,transparent),0 0 12px color-mix(in srgb,var(--at-cold) 40%,transparent);
+  transition:scale .28s ease, box-shadow .28s ease;
+}
+#tool-atlas .at-pin:before,#tool-atlas .at-pin:after {
+  position:absolute;
+  content:"";
+  border-radius:50%;
+  opacity:0;
+  transition:opacity .3s ease;
+}
+#tool-atlas .at-pin:before{inset:-5px;border:1px solid currentColor}
+#tool-atlas .at-pin:after{inset:-11px;border:1px dotted currentColor}
+#tool-atlas .at-node[aria-pressed=true] .at-pin {
+  background:var(--at-ember);
+  box-shadow:0 0 0 1px var(--at-spark), 0 0 16px color-mix(in srgb,var(--at-spark) 62%,transparent),0 0 47px color-mix(in srgb,var(--at-spark) 46%,transparent);
+}
+#tool-atlas .at-node[aria-pressed=true] .at-pin:before {opacity:.76}
+#tool-atlas .at-node[aria-pressed=true] .at-pin:after {opacity:.56}
+#tool-atlas .at-node:hover .at-pin,#tool-atlas .at-node:focus-visible .at-pin {scale:1.2}
+#tool-atlas .at-node:hover .at-pin:before{opacity:.66}
+#tool-atlas .at-note {
+  display:grid;
+  grid-template-columns:auto 1fr;
+  gap: clamp(13px,4cqw,24px);
+  border-top:1px solid var(--line);
+  min-height: 5.7em;
+  padding-top: 15px;
+  font:400 clamp(14px,3.24cqw,18px)/1.5 var(--sans);
+  letter-spacing:-.01em;
+  color:var(--muted);
+}
+#tool-atlas .at-note:lang(zh-CN) { line-height:1.6; letter-spacing:.01em }
+#tool-atlas .at-index {font:400 .78em/1.92 var(--mono);color:var(--at-warm);letter-spacing:.04em}
+#tool-atlas .at-index span {color:var(--muted)}
+#tool-atlas .at-copy b {font-weight:545;color:var(--at-ink)}
+#tool-atlas .at-copy {text-wrap:pretty}
+#tool-atlas .at-copy b {white-space:nowrap}
+#tool-atlas .at-verbal {
+  display:block;
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  white-space:nowrap;
+  clip-path: inset(50%);
+}
+@container (max-width:340px) {
+  #tool-atlas .at-note {grid-template-columns:1fr;align-content:start;gap:10px;min-height:7.5em}
+  #tool-atlas .at-index {line-height:1}
+}
+@media(prefers-reduced-motion:reduce) {
+  #tool-atlas * {transition:none!important}
+  #tool-atlas .at-pin {scale:1!important}
+}

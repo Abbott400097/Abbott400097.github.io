@@ -1,0 +1,274 @@
+(() => {
+'use strict';
+const $=s=>document.querySelector(s), root=document.documentElement;
+const hero=$('.hero'), host=$('#engine'), stage=$('.stage-main'), pad=$('.touch'), back=$('#backstop');
+const gripButton=$('#catch'), scanButton=$('#scan'), pause=$('#freeze'), audio=$('#audio');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const options=new URLSearchParams(location.search);
+const clock=$('.oscillo'),hint=$('#hint'),mast=$('.mast');
+const keys=Array.from({length:20},()=>clock.appendChild(document.createElement('i')));
+const sky=starfield($('#cosmos'));
+const dots=['Dexterous manipulation','Robot learning','Vision, language & action','Teleoperation','Policy memory','Embodied AI','Simulation'];
+const zhDots=['灵巧操作','机器人学习','视觉语言动作模型','遥操作','策略记忆','具身智能','机器人仿真'];
+const lang=()=>root.lang.startsWith('zh');
+const T=(en,cn)=>lang()?cn:en;
+const state={x:0,y:0,roll:0,spin:0,swirl:0,grip:0,scan:0,impulse:0,light:false,scroll:0};
+let x=0,y=0,roll=0,spin=0,grip=0,scan=0,swirl=0,drag=null,raf=0,freeze=reduce.matches;
+let t=.1,last=0,visible=true,need=2,engine=null,frames=null,frameIndex='',lastSky=0;
+let W,H,w,h,ax,ay,bar,dpr=1,baseline=0,frameCost=0,elapsed=0;
+let sound,muted=true,manual=null;
+let guided=!freeze;
+if(guided)state.grip=.9;
+function greeting(){
+ const open=Math.max(0,Math.min(1,(t-.3)/.97));
+ const contact=Math.max(0,Math.min(1,(state.scroll-.04)/.37));
+ return Math.max(.9*(1-open*open*(3-2*open)),contact*contact*(3-2*contact));
+}
+function tone(f=300,vol=.045,length=.42,shift=1.1,delay=0){
+ if(muted||!sound)return;
+ const o=sound.createOscillator(),a=sound.createGain(),u=sound.currentTime+delay;
+ o.type='sine';o.frequency.setValueAtTime(f,u);o.frequency.exponentialRampToValueAtTime(f*shift,u+length);
+ a.gain.setValueAtTime(.0001,u);a.gain.exponentialRampToValueAtTime(vol,u+.015);
+ a.gain.exponentialRampToValueAtTime(.0001,u+length);
+ o.connect(a);a.connect(sound.destination);o.start(u);o.stop(u+length+.015);
+}
+audio.onclick=()=>{
+ if(!sound)try{sound=new AudioContext()}catch{audio.hidden=true;return}
+ muted=!muted;
+ if(muted)sound.suspend();else{sound.resume();tone(392);tone(587,.035,.52,1.03,.1)}
+ audio.setAttribute('aria-pressed',String(!muted));
+};
+document.querySelectorAll('nav a,.ctas a,.under,.folio-arrow').forEach((a,i)=>a.addEventListener('pointerenter',()=>tone(390+47*(i%5),.013,.142,1.01)));
+const game=window.orbitGame({
+  hero,pad,currentGrip:()=>state.grip,labelsChanged:labels,deck:$('.control-deck'),locale:lang,quiet:()=>reduce.matches||freeze,tone,refresh,
+  move(action){
+    guided=false;drag=null;x=0;y=0;roll=0;
+    manual=null;grip=Number(action==='caught');
+    if(action==='miss')spin+=Math.PI*.64;
+    if(action==='open')spin+=Math.PI*.32;
+    if(action==='caught'||action==='miss')pulse();
+    labels();refresh();
+  }
+});
+function labels(){
+ const txt=grip?T('Release','松开'):T('Grasp','抓取');
+ gripButton.querySelector('span').textContent=txt;
+ gripButton.setAttribute('aria-pressed',String(!!grip));
+ scanButton.setAttribute('aria-pressed',String(!!scan));
+ const stopped=game.active()&&!game.finished()?game.paused():freeze;
+ const next=game.active()&&!game.finished()?(stopped?T('Resume game','继续游戏'):T('Pause game','暂停游戏')):freeze?T('Play animation','播放动画'):T('Pause animation','暂停动画');
+ pause.setAttribute('aria-label',next);pause.title=next;
+ pause.setAttribute('aria-pressed',String(stopped));
+ pause.querySelector('svg').innerHTML=stopped?'<path d="M7 5v14l11-7Z" fill="currentColor" stroke="none"/>':'<path d="M9 6v12M15 6v12"/>';
+ $('.control-deck').setAttribute('aria-label',T('Hand controls','机械手控制'));
+ const title=grip?T('Click to release the cube. Drag or use arrow keys to rotate.','点击松开方块，拖动或用方向键旋转。'):T('Click to grasp the cube. Drag or use arrow keys to rotate.','点击抓取方块，拖动或用方向键旋转。');
+ pad.setAttribute('aria-label',title);pad.removeAttribute('title');
+ $('#hint span').textContent=grip?T('Tap to release','轻点松开'):T('Drag to orbit · Tap to grasp','拖动旋转 · 轻点抓取');
+ root.classList.toggle('frozen',freeze||game.paused());
+ hero.classList.toggle('capturing',!!grip);
+ game.message();
+}
+function translate(){
+ labels();
+ const line=(lang()?zhDots:dots).map(t=>'<span>'+t+'</span>').join('');
+ $('.belt').innerHTML=('<div>'+line+'</div>').repeat(4);
+ state.light=root.dataset.theme==='light';
+ refresh();
+}
+function refresh(){
+ need=3;
+ if(visible&&!document.hidden&&!raf&&!rendering)raf=requestAnimationFrame(draw);
+}
+function pulse(){
+ if(!reduce.matches&&!freeze)state.impulse=1;
+ swirl+=1.9;
+ refresh();
+}
+function capture(){
+ if(game.active()){game.judge();return}
+ guided=false;
+ grip=1-grip;spin+=grip?0:Math.PI*.51;
+ manual={from:state.grip,to:grip,age:0,duration:grip?.86:.69};
+ labels();refresh();
+ tone(grip?180:220,.058,.45,grip?.62:1.55);
+}
+function spectre(){
+ guided=false;
+ scan=1-scan;labels();pulse();
+ tone(scan?440:672,.048,.62,scan?1.84:.62);tone(1200,.028,.26,.9,.2);
+}
+gripButton.onclick=capture;scanButton.onclick=spectre;
+pause.onclick=()=>{if(game.active()&&!game.finished()){game.togglePause();last=0;return}guided=false;freeze=!freeze;labels();last=0;refresh()};
+reduce.addEventListener('change',()=>{guided=false;freeze=reduce.matches;labels();refresh()});
+new MutationObserver(translate).observe(root,{attributes:true,attributeFilter:['lang','data-theme']});
+function size(){
+ W=hero.clientWidth;H=hero.clientHeight;bar=mast.offsetHeight;
+ const r=stage.getBoundingClientRect(), base=hero.getBoundingClientRect();
+ w=Math.round(r.width);h=Math.round(r.height);
+ ax=r.left-base.left;ay=r.top-base.top;
+ sky.resize(W,H);
+ if(engine)engine.resize(w,h,dpr);
+ baseline=base.y+scrollY;refresh();
+}
+function react(e){
+ if(game.active()||drag||freeze||reduce.matches||e.pointerType==='touch')return;
+ x=Math.max(-1,Math.min(1,(e.clientX/W-.5)*2));
+ y=Math.max(-1,Math.min(1,(.5-(e.clientY+scrollY-baseline)/H)*2));
+}
+hero.addEventListener('pointermove',react);
+hero.addEventListener('pointerleave',()=>{x=0;y=0});
+pad.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary)return;
+ guided=false;pad.setPointerCapture(e.pointerId);
+ drag={x:e.clientX,y:e.clientY,angle:roll,spin:spin,dist:0};refresh();
+});
+pad.addEventListener('pointermove',e=>{
+ if(!drag||game.active())return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ drag.dist=Math.max(drag.dist,Math.hypot(dx,dy));
+ roll=Math.min(63,Math.max(-80,drag.angle+dx*200/w));
+ spin=drag.spin+dx*5.6/w;
+ x=Math.min(1,Math.max(-1,dx*4/w));y=Math.min(1,Math.max(-1,-dy*5/h));
+ refresh();
+});
+pad.addEventListener('pointerup',e=>{
+ if(!drag)return;
+ const tap=drag.dist<6;drag=null;
+ if(tap)capture();else tone(330,.025,.24,.85);
+ refresh();
+});
+pad.addEventListener('pointercancel',()=>{drag=null;refresh()});
+pad.addEventListener('click',e=>{if(!e.detail)capture()});
+pad.onkeydown=e=>{
+ if(game.active())return;
+ if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home'].includes(e.key)){
+   e.preventDefault();
+   guided=false;
+   if(e.key==='Home'){roll=0;x=0;y=0;spin=0}
+   else if(e.key==='ArrowUp'||e.key==='ArrowDown')y=Math.min(1,Math.max(-1,y+(e.key==='ArrowUp'?.4:-.4)));
+   else roll=Math.min(63,Math.max(-80,roll+(e.key==='ArrowRight'?15:-15)));
+   refresh();
+ }
+};
+window.addEventListener('scroll',()=>{
+ if(!reduce.matches)root.style.setProperty('--rotation',(.065*scrollY)+'deg');
+ if(visible&&!freeze)refresh();
+},{passive:true});
+function suspend(){
+ if((!visible||document.hidden||document.querySelector('dialog[open]'))&&raf){cancelAnimationFrame(raf);raf=0;last=0}
+ else if(visible&&!document.hidden)refresh();
+}
+new MutationObserver(suspend).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+document.addEventListener('visibilitychange',suspend);
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(!visible)game.leave(false);suspend()}).observe(hero);
+new ResizeObserver(size).observe(stage);
+new ResizeObserver(size).observe(hero);
+const cache=new Map();
+function fallback(){
+ engine=null;
+ if(window.handFrames){frames=window.handFrames;frameIndex='';hero.classList.add('flat');hero.classList.remove('ready');refresh();return}
+ const tag=document.createElement('script');tag.src='poses.js';tag.onload=()=>{if(window.handFrames)fallback()};document.head.append(tag);
+}
+let scanLoading=false;
+function scanFallback(){
+ if(window.scanFrames){Object.assign(frames,window.scanFrames);refresh();return}
+ if(scanLoading)return;
+ scanLoading=true;
+ const tag=document.createElement('script');tag.src='assets/scan-poses.js';
+ tag.onload=()=>{if(window.scanFrames)scanFallback()};
+ tag.onerror=()=>{scanLoading=false;scan=0;labels();refresh()};
+ document.head.append(tag);
+}
+function lookup(){
+ if(state.scan>.01&&!frames.xray)scanFallback();
+ const closed=state.grip>.018;
+ const m=state.scan>.5&&frames.xray?(closed?'holdScan':'xray'):(closed?'capture':'orbit');
+ const s=closed?state.grip:game.active()?.5:Math.max(0,Math.min(1,.5+state.roll*.013+Math.sin(t*.61)*.31+state.x*.14));
+ const k=Math.round(s*(frames[m].length-1)),f=frames[m][k];
+ if(frameIndex!==m+k){
+   frameIndex=m+k;back.src=f.src;
+   for(let off of [-1,1]){
+     const next=frames[m][k+off];
+     if(next&&!cache.has(next)){
+       const img=new Image();img.src=next.src;cache.set(next,img);
+       if(cache.size>12)cache.delete(cache.keys().next().value);
+     }
+   }
+ }
+ return f;
+}
+let rendering=false;
+function paint(time,force=false){
+ const dt=last?Math.min(.082,Math.max(0,(time-last)/1000)):.016;
+ last=time;
+ if(!freeze&&!game.paused())t+=dt;
+ let changed=game.advance(dt,w);
+ const smooth=(key,v,rate)=>{
+   const d=v-state[key];
+   if(Math.abs(d)<.0004){state[key]=v;return}
+   changed=true;state[key]+=d*(reduce.matches?1:1-Math.exp(-dt*rate));
+ };
+ smooth('x',x,6);smooth('y',y,6);smooth('roll',roll,drag?17:7);
+ if(game.active()){
+   Object.assign(state,game.stroke);
+ }else if(manual){
+   const m=manual;
+   m.age+=dt;
+   const u=freeze||reduce.matches?1:Math.min(1,m.age/m.duration);
+   state.grip=m.from+(m.to-m.from)*u*u*(3-2*u);
+   state.compression=m.to&&!freeze?Math.max(0,Math.sin((u-.61)*Math.PI/.39))*.56:0;
+   if(u===1){
+      manual=null;state.compression=0;
+      if(m.to){game.ripple();state.flash=freeze?0:1}
+      pulse();tone(m.to?880:659,.034,.6,.99);
+   }
+   changed=true;
+ }else{
+   state.slip=state.compression=0;state.flash=(state.flash||0)*Math.exp(-dt*5.5);
+   smooth('grip',guided?greeting():grip,guided?10:(grip?5.2:4.2));
+ }
+ smooth('scan',scan,16);smooth('spin',spin,6);smooth('swirl',swirl,3.5);
+ smooth('scroll',reduce.matches||freeze?0:Math.max(0,Math.min(.93,(scrollY-baseline)/H)),7);
+ state.impulse*=Math.exp(-dt*2.37);
+ const pose=engine?engine.render(t,state):frames?lookup():null;
+ const cx=ax+w*(pose?.cx??.49),cy=ay+h*(pose?.cy??.3);
+ if(pose&&engine)hero.classList.add('ready');
+ hero.style.setProperty('--gx',cx.toFixed(1)+'px');
+ hero.style.setProperty('--gy',cy.toFixed(1)+'px');
+ // Fade the prompt as the cube approaches the navigation on shallow screens.
+ if(W>760)hint.style.opacity=Math.max(0,Math.min(1,(cy-bar-.14*w-34)/20)).toFixed(2);
+ if(pose)keys.forEach((bar,i)=>bar.style.transform='scaleY('+(.16+.81*Math.abs(Math.sin(pose.joints[i]*(i%3===0?2.4:1.5)+i*.19)))+')');
+ if(time-lastSky>26||need||force||freeze){
+   sky.draw(t,cx,cy,w,state);if(game.active())game.trail($('#cosmos').getContext('2d'));lastSky=time;
+ }
+ if(!force&&engine&&!freeze){
+   elapsed+=dt;frameCost+=Number(dt>.049);
+   if(elapsed>1.65){
+     if(frameCost>12&&dpr>.84){dpr=.82;engine.resize(w,h,dpr)}
+     frameCost=0;elapsed=0;
+   }
+ }
+ need=Math.max(0,need-1);
+ return changed;
+}
+function draw(time){
+ raf=0;
+ if(document.hidden||!visible||document.querySelector('dialog[open]'))return;
+ if(!need&&last&&time-last<(engine?15:26)&&(!freeze||game.active())){raf=requestAnimationFrame(draw);return}
+ rendering=true;
+ const changed=paint(time);
+ rendering=false;
+ if(need||(!game.paused()&&(changed||!freeze)))raf=requestAnimationFrame(draw);
+}
+size();
+try{
+ if(!window.THREE||options.has('flat')||!host.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'}))fallback();
+ else{
+   dpr=Math.min(devicePixelRatio||1,1.6);
+   engine=kineticScene(host);
+   host.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
+   size();
+ }
+}catch(e){console.warn('Using rendered poses',e);fallback()}
+translate();
+})();

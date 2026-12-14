@@ -1,57 +1,45 @@
-# Bingxi Li, personal site
+# Bingxi Li · Robot learning and embodied AI
 
-A single-page research site. Plain static files, no build step.
+Static personal portfolio at [abbott400097.github.io](https://abbott400097.github.io/). GitHub Pages serves the root of the main branch.
 
-## Files
+Open `index.html` directly, or run `python3 -m http.server 8000 --bind 127.0.0.1` in this directory. No install or build is required. All assets, the PDF and Three.js are local. External project and lab links need internet access.
 
-| File | What it does |
-| --- | --- |
-| `index.html` | All page content and styles |
-| `sim.js` | Shadow Hand kinematics, the block-rotation motion, camera, and the 2D fallback renderer |
-| `hero3d.js` | WebGL hero (three.js 0.180 from jsDelivr). Falls back to the 2D sketch when offline, without WebGL 2, or with `?flat` in the URL |
-| `fx.js` | Card tilt, cursor trail, counters, the small sim screens, the particle field in the π0 panel |
-| `extras.js` | Boot screen, command menu, theme switch, odometer numbers, skill graph, confetti |
-| `more.js` | Sound (off by default), project detail panels, chart tooltips, the ablation slope chart, live GitHub activity, section dots, keyboard shortcuts |
-| `Bingxi_Li_CV.pdf` | The CV linked from the page |
-| `og.jpg`, `apple-touch-icon.png` | Link preview image and home-screen icon |
+## Site layout
 
-## Run it locally
+The personal site lives at the root. `UNC/`, `final-study/` and `project/` are separate course pages with their own assets and URLs. Retain those directories when copying a portfolio-only release into this repository. The root files `extras.js`, `fx.js`, `hero3d.js`, `more.js` and `sim.js` belong to the previous layout and are no longer loaded by the homepage.
 
-Double-click `index.html`, or serve the folder:
+## Interactions
 
-```
-python -m http.server 8000
-```
+Drag the palm to rotate it, or tap to grasp and release. Focus it to use arrow keys or Home. Use X-ray to inspect each joint chain. The sound control is opt-in. The motion control pauses the scene. The interface respects reduced motion and suspends the hero when a dialog takes focus or the scene leaves the viewport. Swipe the project carousel and drag the skills diagram in About.
 
-then open http://localhost:8000. The 3D hero needs an internet connection to load three.js; without one you get the 2D version.
+Select Play to start three rounds. Tap the hand, select Catch or press Space when the two rings meet. The closing rings synchronize the drop and finger motion. On contact, the wrist settles and a hit lights a dot in the English name. The pause control suspends the current round. In reduced motion, watch for the cue light. Escape exits. The challenge is a timing game for visitors and does not measure the performance of a policy.
 
-## Publish on GitHub Pages
+Both addresses in Contact are mailto links. The adjacent controls copy each address. If the browser blocks copying, the address is selected for manual copying.
 
-1. Create a repository named `<your-username>.github.io`.
-2. Put every file from this folder at the root of that repository and push.
-3. In `index.html`, change `<meta property="og:image" content="og.jpg">` to the full URL, for example `https://<your-username>.github.io/og.jpg`. Link previews on chat apps and social sites need an absolute URL.
+## Editing
 
-## Edit the content
+- `signature.css` and `orbit.js` implement the Space Grotesk wordmark, responsive playing controls, and timing game. The score lives in memory only.
+- `contact.css` styles the two contact rows. For address updates, change the corresponding link text, mailto URL and JSON-LD in `index.html`.
 
-- Text lives in `index.html`: the hero, the four highlight numbers (`.stats`), Research, Projects, Education, Skills, Honors, and the footer. Change "Updated October 2026" in the footer when you edit.
-- Replace `Bingxi_Li_CV.pdf` to update the CV. Keep the file name or update the three links to it.
-- The skill graph nodes are listed in `extras.js` (`const N = [...]`). Keep them in sync with the Skills chips.
-- The boot screen lines are in `extras.js` (`const lines = [...]`).
+- `mechanism.js` builds the hand. `stage.js` handles the lighting, camera and joint view. `crystal.js` defines the cube shader. `atmosphere.js` draws the trails, stars and orbital paths.
+- `motion.js` coordinates animation, input, audio and the fallback. For browsers without WebGL 2 or using ?flat, `poses.js` supplies 66 synchronized frames. A further 50 frames load from `assets/scan-poses.js` on the first X-ray request. In fallback mode the hand uses discrete angles and fixed grasp frames.
+- `night.css` defines the visual treatment. `atlas.js` and `projects.js` enhance existing content with the skills network and project carousel.
 
-## Things visitors can do
+- `index.html` holds the English page and Chinese translations in the data-zh attributes.
+- `site.js` holds case studies, keyboard navigation, language and theme settings and the dialog logic. The page defaults to English and remembers the language and color choices locally when storage is available.
+- `site.css`, `memory.css`, `memory.js`, `figures.js` and `campus.js` implement the visual system, figures and the paired gripper demonstration.
+- `lab/` contains the 20-target kinematic demo, its WebGL renderer, a 2D fallback and local Three.js. Controls include orbit, manual grasp, turn, pause, timeline, mute and reset.
+- `Bingxi_Li_CV.pdf` is unchanged from the public site. Replace it when updating the CV. The canonical and sharing URLs still point to the original GitHub Pages origin.
+- `og.jpg`, `assets/mark.svg` and `apple-touch-icon.png` are the sharing and icon assets.
 
-- Click the hand or "Turn the block" to rotate the block; click the floor to send a ripple; drag to orbit the camera. While the block turns, rings ahead of each fingertip show where it will be over the next 0.5 s.
-- "Teleop" lets the mouse drive the hand: up and down to grasp, sideways to lead with one finger.
-- Ctrl K (⌘K on Mac) or `/` opens the command menu; `?` lists the shortcuts.
-- The speaker button turns on synthesized sound: the hand hums with its joint speed, and medals chime.
-- "All strategies and lessons" and "Features and data" open detail panels. They can be linked directly with `#pi0-details` and `#signalmap-details`.
-- Project cards show when each repository was last pushed, fetched live from the GitHub API (hidden if the request fails).
-- Click the name in the hero to scatter the letters.
-- ↑ ↑ ↓ ↓ ← → ← → B A makes the hand wave.
-- Clicking a medal in Honors flips it.
+## Navigation
 
-People who set "reduce motion" in their operating system get a calm version: no boot screen, no automatic animation, everything visible from the start.
+The original #research, #vla-memory, #projects, #card-pi0, #card-fm, #card-signal, #education, #skills, #honors, #pi0-details and #signalmap-details anchors remain. New entry points include #memory-details, #models-details, #about, #contact and #simulator. The lab can be opened with ?flat#simulator for a 2D check. Use ?lang=zh to open Chinese directly. Press Ctrl K, Command K, / or ? for the quick menu. Escape dismisses it.
 
-## Credits
+## Research and credits
 
-three.js (MIT license). Archivo and Source Serif 4 from Google Fonts (SIL Open Font License). The π0 results come from the README of [openpi-dexterous-public](https://github.com/Abbott400097/openpi-dexterous-public).
+The benchmark comparison refers to existing checkpoints on the original CV. The paired grippers illustrate a research question. The hand model plays a kinematic sequence. Neither is a learned policy replay. The 73% figure reflects positive goal progress in an unreproduced historical run. Project results are from the existing site and https://github.com/Abbott400097/openpi-dexterous-public.
+
+The hero uses a procedural five-finger model with a custom glass material and light environment. Its release and grasp are choreographed for storytelling. The lab is a separate interactive kinematic study. The hand study plate was rendered from the included model. The campus plate uses simplified building footprints from https://github.com/Abbott400097/Signal-Map, © OpenStreetMap contributors under ODbL 1.0. See https://www.openstreetmap.org/copyright and the data in campus.js. Building heights and event markers are illustrative.
+
+Space Grotesk, Geist, Instrument Serif and IBM Plex Mono are included under SIL OFL. Three.js 0.180 is included under MIT. License files are under assets/fonts/ and lab/.
