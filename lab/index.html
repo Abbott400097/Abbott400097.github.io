@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Shadow Hand · Kinematic study</title>
-<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="lab.css?v=orbit-7">
 </head>
 <body>
 <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -22,6 +22,7 @@
     <canvas id="sim3d" aria-hidden="true"></canvas>
     <canvas id="sim" tabindex="0" aria-label="Interactive robotic hand. Use the arrow keys to orbit." aria-describedby="tip"></canvas>
     <div class="readings">
+      <h1 data-zh="掌内旋转">In-hand rotation</h1>
       <div class="label"><i></i><span data-zh="运动学演示">Kinematic demo</span></div>
       <dl>
         <div><dt data-zh="偏航">Yaw</dt><dd id="ro-yaw">−27°</dd></div>
@@ -31,12 +32,27 @@
       </dl>
     </div>
     <div class="tools">
+      <button type="button" id="traces" aria-label="Fingertip paths" title="Fingertip paths" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18C7 18 6 6 12 6s3 11 9 11" stroke-dasharray="2 3"/><circle cx="3" cy="18" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="21" cy="17" r="1.8"/></svg><span data-zh="轨迹">Paths</span></button>
       <button type="button" id="sound" aria-label="Sound" aria-pressed="false" title="Sound"><svg aria-hidden="true"><use href="#mute"/></svg></button>
       <button type="button" id="reset" aria-label="Reset" title="Reset"><svg aria-hidden="true"><use href="#resetIcon"/></svg></button>
+    </div>
+    <div class="sweep" aria-hidden="true">
+      <svg viewBox="0 0 136 96">
+        <g id="sweep-ticks"></g>
+        <path class="ring" d="M18 82a50 50 0 0 1 100 0"/>
+        <path class="fill" pathLength="100" d="M18 82a50 50 0 0 1 100 0"/>
+        <text x="68" y="82" text-anchor="middle">0°</text>
+      </svg>
+      <span class="label" data-zh="本次转角">Turn angle</span>
     </div>
     <div class="targets" aria-hidden="true">
       <div class="label" data-zh="20 个关节目标">20 joint targets</div>
       <div class="hud-bars"></div>
+    </div>
+    <div class="views" role="group" aria-label="Camera view">
+      <button data-view="home" aria-pressed="true" data-zh="斜视">Oblique</button>
+      <button data-view="palm" aria-pressed="false" data-zh="正面">Palm</button>
+      <button data-view="top" aria-pressed="false" data-zh="俯视">Top</button>
     </div>
     <aside id="tip"><svg aria-hidden="true"><use href="#orbit"/></svg><span data-zh="拖动视角，点击手掌转动方块">Drag to orbit · Tap the hand to turn</span></aside>
   </div>
@@ -50,9 +66,10 @@
     <button type="button" id="teleop" aria-pressed="false"><svg aria-hidden="true"><use href="#control"/></svg><span data-zh="手动控制">Teleop</span></button>
   </footer>
 </main>
-<script src="ui.js"></script>
-<script src="sim.js"></script>
-<script src="three.min.js"></script>
-<script src="hero3d.js"></script>
+<script src="ui.js?v=orbit-7"></script>
+<script src="sim.js?v=orbit-7"></script>
+<script src="three.min.js?v=orbit-7"></script>
+<script src="../crystal.js?v=orbit-7"></script>
+<script src="hero3d.js?v=orbit-7"></script>
 </body>
 </html>

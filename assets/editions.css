@@ -1,0 +1,38 @@
+/* Three interactive studies below the project carousel. */
+#more-work{margin-top:clamp(64px,7vw,134px)}
+#more-work .ed-head{display:flex;align-items:center;gap:2vw;margin-bottom:clamp(26px,2.3vw,42px)}
+#more-work .ed-head:after{content:"";height:1px;flex:1;background:var(--line)}
+#more-work h3{font:400 clamp(41px,4.15vw,80px)/1.08 var(--serif);letter-spacing:-.035em}
+#more-work h3:lang(zh-CN){font:480 clamp(30px,3.2vw,61px)/1.23 var(--sans)}
+#more-work .ed-hint{order:1;display:flex;gap:.7em;align-items:center;color:var(--muted)}
+#more-work .ed-hint svg{color:var(--shift);width:21px;height:21px}
+#more-work .ed-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,2.2vw,47px)}
+#more-work article{display:flex;flex-direction:column;min-width:0}
+#more-work .ed-scene{position:relative;aspect-ratio:8/5;background:#070d19;isolation:isolate}
+#more-work canvas,#more-work input{position:absolute;display:block;width:100%;height:100%;inset:0;margin:0}
+#more-work input{appearance:none;opacity:0;cursor:ew-resize;touch-action:pan-y pinch-zoom}
+#more-work .ed-scene:has(input:focus-visible){outline:2px solid var(--shift);outline-offset:5px}
+#more-work h4{font:530 clamp(22px,2.03vw,38px)/1.16 var(--display);letter-spacing:-.041em;margin:clamp(19px,1.7vw,34px) 0 .46em}
+#more-work h4:lang(zh-CN){font-family:var(--sans);letter-spacing:-.018em}
+#more-work p{font-size:clamp(15px,1.1vw,20px);line-height:1.6;color:var(--muted);max-width:44ch;text-wrap:pretty}
+#more-work p:lang(zh-CN){line-height:1.8}
+#more-work .ed-links{display:flex;align-items:center;gap:clamp(22px,2vw,42px);margin-top:auto;padding-top:clamp(14px,1.3vw,27px)}
+#more-work .under{border-color:var(--line);padding:7px 0;gap:.85em;margin:0;font-size:clamp(14px,1vw,18px)}
+#more-work .under:hover{border-color:currentColor}
+@media(max-width:800px){
+ #more-work .ed-row{grid-template-columns:1fr;gap:48px}
+ #more-work h4{font-size:clamp(26px,5.2vw,36px)}
+ #more-work .ed-head{gap:4vw;justify-content:space-between}
+ #more-work h3{font-size:clamp(29px,8.15vw,48px)}
+ #more-work h3:lang(zh-CN){font-size:clamp(26px,6.8vw,41px)}
+ #more-work .ed-hint{font-size:10px;gap:6px;letter-spacing:.02em}
+ #more-work p{font-size:16px;max-width:50ch}
+}
+@media(max-width:520px){
+ #more-work .ed-head:after{display:none}
+ #more-work .ed-hint:lang(en){max-width:9em;line-height:1.35}
+}
+@media(max-width:370px){
+ #more-work .ed-hint svg{display:none}
+ #more-work .ed-hint:lang(en){max-width:6em}
+}

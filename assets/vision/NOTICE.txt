@@ -1,0 +1,10 @@
+MediaPipe Tasks Vision, copyright Google LLC. Apache License 2.0, see LICENSE.txt.
+Package @mediapipe/tasks-vision 0.10.22-rc.20250304
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.22-rc.20250304
+vision_bundle.js wraps the CommonJS distribution for a dedicated classic worker.
+Source map references were removed and whitespace normalized. The wasm binaries
+are unmodified. Only the selected SIMD or compatibility runtime runs per session.
+MediaPipe Hand Landmarker (float16, revision 1)
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+The web app computes hand pose locally, on explicit activation only.

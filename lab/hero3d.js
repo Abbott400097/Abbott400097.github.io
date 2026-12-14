@@ -9,6 +9,8 @@
   if(!context)return;
   const {PALM,CUBE,PIVOT}=sim.geom, D=Math.PI/180, FLOOR=-100;
   const T=THREE,V=T.Vector3, lite=innerWidth<720;
+  const level=Number(document.documentElement.dataset.gold)||0;
+  const trim=[0xff9851,0xffda75,0xffb088,0xffcf4a][level];
   const renderer=new T.WebGLRenderer({canvas:host,context,alpha:true,antialias:true});
   renderer.setClearColor(0x000000,0);
   renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -29,7 +31,10 @@
       if(v>.38&&v<.8 && (u>.08&&u<.19 || u>.52&&u<.58)) value=1.6+Math.sin(v*14.8)*.8;
       if(v>.26&&v<.78 && (u>.34&&u<.36 || u>.76&&u<.8 || u>.938&&u<.95)) value=5.5;
       if(v>.58 && v<.61) value=1.45;
-      pixels[k]=value;pixels[k+1]=value*.985;pixels[k+2]=value*.973;pixels[k+3]=1;
+      pixels[k]=value*.75;pixels[k+1]=value*.9;pixels[k+2]=value*1.21;
+      if(v>.28&&v<.85&&u>.215&&u<.239){
+        pixels[k]=3.6;pixels[k+1]=1.32;pixels[k+2]=.38;
+      }pixels[k+3]=1;
     }
     const pano=new T.DataTexture(pixels,w,h,T.RGBAFormat,T.FloatType);
     pano.mapping=T.EquirectangularReflectionMapping;
@@ -42,20 +47,20 @@
   }
   studio();
   scene.add(new T.HemisphereLight(0xe6edff,0x483e38,.47));
-  const key=new T.DirectionalLight(0xfff9f3,1.96);
+  const key=new T.DirectionalLight(0xf4f6ff,2.28);
   key.position.set(-170,415,280); key.target.position.set(0,60,0);
   key.castShadow=true;key.shadow.mapSize.set(1024,1024);
   Object.assign(key.shadow.camera,{left:-150,right:150,top:180,bottom:-180,near:180,far:750});
   key.shadow.bias=-.00022;key.shadow.normalBias=.18;
-  const rim=new T.DirectionalLight(0xeef2fe,2.5);
+  const rim=new T.DirectionalLight(level===3?0xffb958:0x76b6ff,3.6);
   rim.position.set(280,120,-360);
-  const warm=new T.PointLight(0xff3810,2150,110,2);
+  const warm=new T.PointLight(trim,12100,126,2);
   scene.add(key,key.target,rim,warm);
 
   const metal=(color,metalness,roughness)=>new T.MeshStandardMaterial({color,metalness,roughness});
-  const shell=metal(0xd9d9d8,.94,.25), titanium=metal(0xa1a0a0,.91,.31),
-    chrome=metal(0xe9e9ea,1,.14), graphite=metal(0x343438,.8,.36),soft=metal(0x19191b,.17,.55), black=metal(0x08090b,.56,.39),
-    amber=new T.MeshBasicMaterial({color:'#ff5027',toneMapped:false});
+  const shell=metal(level===3?0xffc26b:level===2?0xffddc7:0xe9f0ff,.85,.196), titanium=metal(level===3?0xb17733:0x8798ae,.91,.27),
+    chrome=metal(0xf3f2ff,.93,.12), graphite=metal(0x243349,.77,.31),soft=metal(0x0e1421,.32,.46), black=metal(0x08090b,.56,.39),
+    amber=new T.MeshBasicMaterial({color:trim,toneMapped:false});
   function part(parent,geo,mat,x=0,y=0,z=0,shadow=false) {
     const m=new T.Mesh(geo,mat);
     m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;
@@ -73,7 +78,7 @@
     cyl(p,r,.56,chrome,x,y,z).rotation.x=Math.PI/2;
     cyl(p,r*.58,.6,black,x,y,z+.1*dir,6).rotation.x=Math.PI/2;
   }
-  const grid=new T.GridHelper(1600,40,0xa8a8a8,0x888888);
+  const grid=new T.GridHelper(1600,40,0x87c3f3,0x7c9bcc);
   grid.position.y=FLOOR;grid.material.transparent=true;grid.material.opacity=.17;
   grid.material.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 floorCoord;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloorCoord=position;');
@@ -81,6 +86,29 @@
   };
   grid.material.depthWrite=false;
   scene.add(grid);
+  // A machined plinth and 5° fiducials sit in the same camera frame as
+  // the mechanism. The long pointer follows the object's signed yaw.
+  const base=new T.Group();scene.add(base);base.position.y=FLOOR;
+  const ink=new T.MeshBasicMaterial({color:0xb2cdee,transparent:true,opacity:.67,toneMapped:false});
+  const dark=metal(0x17253b,.76,.33);
+  cyl(base,92,4,dark,0,-1,0,96);cyl(base,70,3,graphite,0,1.2,0,96);
+  cyl(base,48,5,titanium,0,2,0,80);cyl(base,46,4,black,0,3.3,0,80);
+  function arc(parent,r,h,t,mat,span=Math.PI*2){
+    const ring=part(parent,new T.RingGeometry(r-t,r,128,1,0,span),mat,0,h,0);
+    ring.rotation.x=-Math.PI/2;return ring;
+  }
+  arc(base,92,1.17,.65,chrome);arc(base,72,1.16,.43,ink);
+  arc(base,65,2.81,.5,amber);arc(base,44,5.42,.5,chrome);
+  const points=[];
+  for(let i=0;i<72;i++){
+    const a=i*Math.PI/36;
+    for(const r of [89-(i%9===0?10:i%3===0?6:3),89])points.push(r*Math.cos(a),1.4,r*Math.sin(a));
+  }
+  const ticks=new T.BufferGeometry();ticks.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  base.add(new T.LineSegments(ticks,new T.LineBasicMaterial({color:0xcde0ff,transparent:true,opacity:.72,toneMapped:false})));
+  const pointer=new T.Group();base.add(pointer);
+  arc(pointer,91,1.82,1.15,amber,Math.PI*.5);
+  box(pointer,2.8,.6,16,.21,amber,0,2,82);
   // Exposed tendons under the upper wrist collar
   cyl(scene,31,20,graphite,0,-91,0,64);
   cyl(scene,22,65,black,0,-52,0,48);
@@ -135,17 +163,17 @@
   const cubeGroup=new T.Group();cubeGroup.position.fromArray(CUBE.c);
   handRoot.add(cubeGroup);
   const d=CUBE.h*2;
-  const glass=new T.MeshStandardMaterial({color:0xff1200,roughness:.12,metalness:.68,emissive:0xdb0800,emissiveIntensity:.12,transparent:true,opacity:.62});
-  box(cubeGroup,d-4,d-4,d-4,1.7,new T.MeshStandardMaterial({color:0xed1803,metalness:.86,roughness:.14,emissive:0xe81c03,emissiveIntensity:.45}),0,0,0);
-  box(cubeGroup,d,d,d,1.26,glass,0,0,0,true);
-  const inset=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(d-1.5,d-1.5,d-1.5)),new T.LineBasicMaterial({color:0xffaba0,transparent:true,opacity:.52,toneMapped:false}));
-  cubeGroup.add(inset);
+  const block=window.makeCrystal(T,d);cubeGroup.add(block.object);
+  const pupil=metal(0x49342a,.38,.26);
   const white=new T.MeshBasicMaterial({color:0xfff3e8,toneMapped:false});
   const face=new T.Group();cubeGroup.add(face);
   for(let i=0;i<4;i++){
     const side=new T.Group();face.add(side);
     side.rotation.y=i*Math.PI/2;
-    for(let j=0;j<=i;j++)cyl(side,1.15,.13,white,(j-i/2)*4.1,0,CUBE.h+.08).rotation.x=Math.PI/2;
+    for(let j=0;j<=i;j++){
+      cyl(side,1.26,.1,pupil,(j-i/2)*4.1,0,CUBE.h+.06).rotation.x=Math.PI/2;
+      cyl(side,.84,.12,white,(j-i/2)*4.1,0,CUBE.h+.14).rotation.x=Math.PI/2;
+    }
   }
   // Segments are oriented from neighbouring joint axes, so hinge pins and
   // split shells follow the flexion plane even when the wrist turns.
@@ -172,7 +200,7 @@
       for(let sign of [-1,1]){
         cyl(g,r*.87,.95,titanium,sign*1.115*r,0,0).rotation.z=Math.PI/2;
         cyl(g,r*.53,1.38,black,sign*1.162*r,0,0).rotation.z=Math.PI/2;
-        cyl(g,r*.375,1.58,chrome,sign*1.174*r,0,0).rotation.z=Math.PI/2;
+        cyl(g,r*.375,1.58,k===0?amber:chrome,sign*1.174*r,0,0).rotation.z=Math.PI/2;
         cyl(g,r*.2,1.7,graphite,sign*1.185*r,0,0,6).rotation.z=Math.PI/2;
       }
       if(!distal)stud(g,0,len*.5,-r*1.08,1.2,-1);
@@ -209,6 +237,10 @@
   }
   function placeHand(S){
     const q=S.q;
+    const loaded=Math.max(0,Math.min(1,(q[7]-46)/77));
+    warm.intensity=10600+loaded*2600;
+    block.update(S.cubeA*.02,.36+loaded*.41,level===3?2:0,level);
+    pointer.rotation.y=S.cubeA*D;
     handRoot.rotation.set(q[1]*D,0,q[0]*D,'ZYX');
     cubeGroup.rotation.set(-10*D,S.cubeA*D,0,'XYZ');
     origin.fromArray(S.st.chains[3][0]);

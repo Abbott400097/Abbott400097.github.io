@@ -1,0 +1,53 @@
+@font-face{font-family:Title;src:url("assets/fonts/chapter.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Song;src:url("assets/fonts/chapter-sc.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Syne;src:url("assets/fonts/syne.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Unbounded;src:url("assets/fonts/unbounded.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Barlow;src:url("assets/fonts/barlowcondensed.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Fraunces;src:url("assets/fonts/fraunces.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Michroma;src:url("assets/fonts/michroma.woff2") format("woff2");font-display:swap}
+:root{--bevel:0px;--offset:0px;--edge:color-mix(in srgb,var(--shift) 53%,var(--paper))}
+:root[data-gold="1"]{--bevel:1px;--offset:.35px}
+:root[data-gold="2"]{--bevel:2px;--offset:.76px}
+:root[data-gold="3"]{--bevel:3px;--offset:1.1px}
+.bio h1#name:lang(zh-CN){font-family:Song,"Songti SC",serif;font-weight:400;transition:color .42s}
+.hero[data-finish] #name:lang(zh-CN){color:var(--shift)}
+[data-theme=dark] .hero[data-finish="1"] #name:lang(zh-CN){color:#ffe7af}
+[data-theme=light] .hero[data-finish="2"] #name:lang(zh-CN){color:#873815}
+.hero.orbit-over,.hero.orbit-over .touch{cursor:pointer}
+.hero.orbit-over .locator,.hero[data-orbit] .locator{color:var(--shift)}
+.hero.orbit-over .reticle{visibility:hidden}
+.belt{--em:clamp(23px,1.97vw,42px);overflow:clip;line-height:1.08;perspective:960px}
+.belt>div{position:relative;animation-duration:62s}
+.belt.reading>div{animation:none;transform:translateX(var(--center))}
+.belt a{display:block;color:inherit}
+.belt a:focus-visible{outline-offset:4px}
+.belt span{font:400 var(--em)/1.16 var(--sans);letter-spacing:-.025em}
+.belt i{font:inherit;display:inline-block;transition:color .3s}
+.belt i:lang(en){word-spacing:.085em}
+.belt b{display:inline-block;font:inherit;transition:transform .42s var(--ease),text-shadow .36s,color .26s;transition-delay:calc(var(--step)*37ms)}
+.belt [data-cut="0"] i:lang(en){font-family:Syne;letter-spacing:-.045em;font-size:1.02em}
+.belt [data-cut="1"] i:lang(en){font-family:Instrument;font-style:italic;letter-spacing:.012em;font-size:1.32em}
+.belt [data-cut="2"] i:lang(en){font-family:Michroma;letter-spacing:-.024em;font-size:.77em}
+.belt [data-cut="3"] i:lang(en){font-family:Barlow;text-transform:uppercase;letter-spacing:.045em;font-size:1.05em}
+.belt [data-cut="4"] i:lang(en){font-family:Fraunces;letter-spacing:-.048em;font-size:1em}
+.belt [data-cut="5"] i:lang(en){font-family:Unbounded;letter-spacing:-.042em;font-size:.85em}
+.belt [data-cut="6"] i:lang(en){font:400 .78em Plex;letter-spacing:.024em;text-transform:uppercase}
+.belt span:lang(zh-CN){font:430 calc(.83*var(--em))/1.5 var(--sans);letter-spacing:.1em}
+.belt span:after{transition:transform .58s var(--ease)}
+.belt a:is(:hover,:focus-visible) span:after{transform:rotate(.5turn) scale(1.25)}
+.belt a:is(:hover,:focus-visible){color:var(--shift)}
+[data-gold] .belt b,.chapter-title h2:lang(en),#more-work #builds-heading:lang(en){
+ text-shadow:.3px calc(var(--bevel)*.38) var(--edge),var(--offset) var(--bevel) color-mix(in srgb,var(--edge) 70%,var(--paper)),var(--offset) calc(var(--bevel)*1.8) calc(var(--bevel)*2.6) #03081335;
+}
+.belt a:is(:hover,:focus-visible) b{transform:translateY(-.13em) rotateX(-9deg);text-shadow:.2px 1px var(--edge),.5px 2px var(--edge),1px 3px var(--soft),1.3px 4px var(--line),1.3px 7px 12px rgba(var(--halo),.26)}
+.chapter-title h2:lang(en),#more-work #builds-heading:lang(en){font-family:Title,var(--serif);letter-spacing:-.057em;font-weight:400;font-synthesis:none;line-height:1.08}
+.chapter-title h2:lang(en) em,#more-work #builds-heading em{font:italic 1.09em/.95 Instrument,serif;letter-spacing:-.026em}
+.chapter-title h2:lang(zh-CN),#more-work #builds-heading:lang(zh-CN){font-family:Song,serif;letter-spacing:.01em}
+.chapter-title .reg{color:var(--shift);rotate:45deg}
+.chapter-title .num{letter-spacing:.06em}
+.column p,.project-title+p,.story p{text-wrap:pretty}
+#lab{background:#090f1b;--line:#273144;--soft:#162237;color:#f2f5fc}
+#lab .band{background:#090f1b;color:#d7e2fa}
+@media(min-width:761px){.chapter-title h2:lang(en){font-size:clamp(56px,7.4vw,160px)}}
+@media(max-width:760px){.chapter-title h2:lang(en){font-size:min(11.1vw,79px)}}
+@media(prefers-reduced-motion:reduce){.belt:not(.reading){overflow:auto;scrollbar-width:thin}.belt:not(.reading)>div{animation:none}.belt>div[aria-hidden]{display:none}.belt b,.belt span:after{transition:none}.belt a:is(:hover,:focus-visible) b{transform:none}}

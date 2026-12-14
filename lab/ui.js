@@ -3,12 +3,14 @@
   const zh = new URLSearchParams(location.search).get('lang') === 'zh';
   const L = (en,cn) => zh ? cn : en;
   const el = id => document.getElementById(id);
+  const level = Math.max(0,Math.min(3,Number(new URLSearchParams(location.search).get('gold'))||0));
+  document.documentElement.dataset.gold=String(level);
   const turn = el('turn'), tele = el('teleop'), sound = el('sound'), slider = el('time'), tip = el('tip');
   if (zh) {
     document.documentElement.lang = 'zh-CN';
     document.title = 'Shadow Hand · 运动学演示';
     document.querySelectorAll('[data-zh]').forEach(s => s.textContent = s.dataset.zh);
-    for(const [id,txt] of Object.entries({sim:'交互式机械手，使用方向键改变视角',reset:'重置',time:'旋转进度（毫秒）',sound:'声音'})){
+    for(const [id,txt] of Object.entries({sim:'交互式机械手，使用方向键改变视角',reset:'重置',traces:'指尖轨迹',time:'旋转进度（毫秒）',sound:'声音'})){
       el(id).setAttribute('aria-label',txt);
       if(el(id).title) el(id).title=txt;
     }
@@ -18,11 +20,15 @@
     hero.classList.add('cover');
     hero.inert=true;
   }
-  // The containing dialog already identifies this as a kinematic demo.
-  if (window.parent!==window) {
-    const label=document.querySelector('.readings .label');
-    label.textContent=L('Pose readout','姿态数据');
-  }
+  const views=[...document.querySelectorAll('[data-view]')];
+  document.querySelector('.views').setAttribute('aria-label',L('Camera view','相机视角'));
+  views.forEach(button=>button.onclick=()=>window.handSim.view(button.dataset.view));
+  window.labView=key=>views.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===key)));
+  el('traces').onclick=()=>window.handSim.paths();
+  const dial=document.querySelector('.sweep');
+  el('sweep-ticks').innerHTML=Array.from({length:37},(_,i)=>'<path d="M10 82H'+(i%9?6:1)+'" transform="rotate('+(i*5)+' 68 82)"/>').join('');
+  const dialText=dial.querySelector('text');
+  const sweep=dial.querySelector('.fill');
   const groups = {WR:2, FF:3, MF:3, RF:3, LF:4, TH:5};
   document.querySelector('.hud-bars').innerHTML=Object.entries(groups).map(([label,n])=>'<div><b>'+'<i></i>'.repeat(n)+'</b><small>'+label+'</small></div>').join('');
 
@@ -52,7 +58,7 @@
   };
   window.siteSound={ping};
   let lastPhase, lastTurn, lastManual, lastTime, lastAngle;
-  window.labUpdate = (ms,running,manual,angle,speed) => {
+  window.labUpdate = (ms,running,manual,angle,speed,travel) => {
     if (lastManual !== manual) {
       lastManual=manual;
       tele.setAttribute('aria-pressed',manual); slider.disabled=manual;
@@ -72,6 +78,10 @@
     }
     if(lastTime!==ms) {
       lastTime=ms;
+      const a=travel/90;
+      dialText.textContent=Math.round(a*90)+'°';
+      sweep.style.strokeDasharray=(a*100)+' 100';
+      slider.setAttribute('aria-valuetext',phase+' · '+(ms/1000).toFixed(2)+L(' seconds',' 秒'));
       slider.value=ms; slider.style.setProperty('--pct',ms/27+'%');
       el('elapsed').firstChild.nodeValue=(ms/1000).toFixed(2)+' ';
     }

@@ -50,6 +50,67 @@ const game=window.orbitGame({
     labels();refresh();
   }
 });
+let orbitPress=null,orbitPointer=null,cubeX=0,cubeY=0;
+state.hoverOrbit=state.pinnedOrbit=-1;
+function orbitIndex(e){
+ if(game.active()||e.target!==pad&&e.target.closest('a,button,.bio,.base,#name'))return -1;
+ const r=hero.getBoundingClientRect(),u=e.clientX-r.left,v=e.clientY-r.top;
+ const p=pad.getBoundingClientRect();
+ if(Math.hypot(u-cubeX,v-cubeY)<w*.072||Math.hypot(e.clientX-p.left-p.width/2,e.clientY-p.top-p.height/2)<w*.028)return -1;
+ return sky.pick(u,v);
+}
+function orbitLabel(){
+ const i=state.hoverOrbit<0?state.pinnedOrbit:state.hoverOrbit;
+ hero.classList.toggle('orbit-over',state.hoverOrbit>=0&&!game.active());
+ if(i<0||game.active()){
+   $('#hint span').textContent=grip?T('Tap to release','轻点松开'):T('Drag to orbit · Tap to grasp','拖动旋转 · 轻点抓取');
+ }else{
+   $('#hint span').textContent=T('Orbit ','轨道 ')+String(i+1).padStart(2,'0')+' · '+
+    (state.pinnedOrbit===i?T('Selected','已选中'):T('Select','点选'));
+ }
+}
+function hoverLane(i){
+ if(i===state.hoverOrbit)return;
+ state.hoverOrbit=i;orbitLabel();refresh();
+}
+function selectLane(index){
+ state.pinnedOrbit=index;
+ if(index<0)delete hero.dataset.orbit;
+ else{hero.dataset.orbit=index+1;tone(392*2**([0,2,4,7,9][index]/12),.028,.46,1.003)}
+ orbitLabel();refresh();
+}
+hero.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary)return;
+ orbitPointer=null;
+ const lane=orbitIndex(e);
+ orbitPress=lane<0?null:{lane,id:e.pointerId,x:e.clientX,y:e.clientY};
+ if(orbitPress&&e.target!==pad)hero.setPointerCapture(e.pointerId);
+},true);
+hero.addEventListener('pointermove',e=>{
+ if(orbitPress&&e.pointerId===orbitPress.id&&Math.hypot(orbitPress.x-e.clientX,orbitPress.y-e.clientY)>6)orbitPress=null;
+ orbitPointer=e.pointerType!=='touch'&&!drag&&!game.active()&&e.target!==null&&(e.target===pad||!e.target.closest('a,button,.bio,.base,#name'))?
+   {target:e.target,clientX:e.clientX,clientY:e.clientY}:null;
+ hoverLane(orbitPointer?orbitIndex(orbitPointer):-1);
+});
+hero.addEventListener('pointerleave',()=>{orbitPointer=null;hoverLane(-1)});
+hero.addEventListener('pointercancel',()=>{orbitPress=null;hoverLane(-1)},true);
+hero.addEventListener('pointerup',e=>{
+ if(!orbitPress||orbitPress.id!==e.pointerId)return;
+ const {lane,x,y}=orbitPress;orbitPress=null;
+ if(game.active()||Math.hypot(x-e.clientX,y-e.clientY)>=6)return;
+ drag=null;guided=false;
+ hoverLane(e.pointerType==='touch'?-1:lane);
+ selectLane(state.pinnedOrbit===lane?-1:lane);
+},true);
+pad.setAttribute('aria-keyshortcuts','[ ] Escape');
+pad.addEventListener('keydown',e=>{
+ if(game.active()||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(!['[',']','Escape'].includes(e.key))return;
+ orbitPointer=null;e.preventDefault();hoverLane(-1);
+ const i=state.pinnedOrbit,n=sky.count();
+ selectLane(e.key==='Escape'?-1:((i<0&&e.key==='['?0:i)+(e.key===']'?1:-1)+n)%n);
+});
+
 function labels(){
  const txt=grip?T('Release','松开'):T('Grasp','抓取');
  gripButton.querySelector('span').textContent=txt;
@@ -62,16 +123,28 @@ function labels(){
  pause.querySelector('svg').innerHTML=stopped?'<path d="M7 5v14l11-7Z" fill="currentColor" stroke="none"/>':'<path d="M9 6v12M15 6v12"/>';
  $('.control-deck').setAttribute('aria-label',T('Hand controls','机械手控制'));
  const title=grip?T('Click to release the cube. Drag or use arrow keys to rotate.','点击松开方块，拖动或用方向键旋转。'):T('Click to grasp the cube. Drag or use arrow keys to rotate.','点击抓取方块，拖动或用方向键旋转。');
- pad.setAttribute('aria-label',title);pad.removeAttribute('title');
- $('#hint span').textContent=grip?T('Tap to release','轻点松开'):T('Drag to orbit · Tap to grasp','拖动旋转 · 轻点抓取');
+ pad.setAttribute('aria-label',title+T(' Use [ and ] to select an orbit. Escape clears it.',' 按 [ 和 ] 选轨道，Esc 取消。'));pad.removeAttribute('title');
+ orbitLabel();
  root.classList.toggle('frozen',freeze||game.paused());
  hero.classList.toggle('capturing',!!grip);
  game.message();
 }
 function translate(){
  labels();
- const line=(lang()?zhDots:dots).map(t=>'<span>'+t+'</span>').join('');
- $('.belt').innerHTML=('<div>'+line+'</div>').repeat(4);
+ const dest=['#ideal','#pi0-details','#models-details','#mirror','#vla-memory','#research','#simulator'];
+ const belt=$('.belt');
+ belt.setAttribute('aria-label',T('Explore by topic','按主题探索'));
+ const line=copy=>(lang()?zhDots:dots).map((t,i)=>{
+   const text=lang()?t:t.split(' ').map((part,j)=>'<b style="--step:'+j+'">'+part.replace('&','&amp;')+'</b>').join(' ');
+   return '<a href="'+dest[i]+'" data-cut="'+i+'"'+(copy?' tabindex="-1"':'')+'><span><i>'+text+'</i></span></a>';
+ }).join('');
+ belt.innerHTML=Array.from({length:4},(_,i)=>'<div'+(i?' aria-hidden="true"':'')+'>'+line(i)+'</div>').join('');
+ belt.onfocusin=e=>{
+   if(!e.target.matches(':focus-visible'))return;
+   belt.classList.add('reading');
+   belt.style.setProperty('--center',Math.min(0,(belt.clientWidth-e.target.offsetWidth)/2-e.target.offsetLeft)+'px');
+ };
+ belt.onfocusout=()=>belt.classList.remove('reading');
  state.light=root.dataset.theme==='light';
  refresh();
 }
@@ -155,6 +228,7 @@ pad.onkeydown=e=>{
  }
 };
 window.addEventListener('scroll',()=>{
+ orbitPointer=null;hoverLane(-1);
  if(!reduce.matches)root.style.setProperty('--rotation',(.065*scrollY)+'deg');
  if(visible&&!freeze)refresh();
 },{passive:true});
@@ -188,7 +262,7 @@ function loadSpill(){
  if(window.spillFrames){Object.assign(frames,window.spillFrames);refresh();return}
  if(spillLoading||frames.spill)return;
  spillLoading=true;
- const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-6';
+ const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-7';
  tag.onload=()=>{if(window.spillFrames)loadSpill()};
  tag.onerror=()=>{spillLoading=false};
  document.head.append(tag);
@@ -255,7 +329,8 @@ function paint(time,force=false){
  smooth('scan',scan,16);smooth('spin',spin,6);smooth('swirl',swirl,3.5);
  smooth('scroll',reduce.matches||freeze?0:Math.max(0,Math.min(.93,(scrollY-baseline)/H)),7);
  state.impulse*=Math.exp(-dt*2.37);
- state.inGame=game.active();
+ state.inGame=game.active();state.still=freeze||reduce.matches;
+ if(state.inGame){orbitPointer=null;if(state.pinnedOrbit>=0)selectLane(-1);hoverLane(-1)}
  const pose=engine?engine.render(t,state):frames?lookup():null;
  let cx=ax+w*(pose?.cx??.49),cy=ay+h*(pose?.cy??.3);
  if(state.spill){
@@ -264,6 +339,7 @@ function paint(time,force=false){
    const smooth=k*k*(3-2*k);
    cx+=(ax+.49*w-cx)*smooth;cy+=(ay+.316*h-cy)*smooth;
  }
+ cubeX=cx;cubeY=cy;
  if(pose&&engine)hero.classList.add('ready');
  hero.style.setProperty('--gx',cx.toFixed(1)+'px');
  hero.style.setProperty('--gy',cy.toFixed(1)+'px');
@@ -271,7 +347,7 @@ function paint(time,force=false){
  if(W>760)hint.style.opacity=Math.max(0,Math.min(1,(cy-bar-.14*w-34)/20)).toFixed(2);
  if(pose)keys.forEach((bar,i)=>bar.style.transform='scaleY('+(.16+.81*Math.abs(Math.sin(pose.joints[i]*(i%3===0?2.4:1.5)+i*.19)))+')');
  if(time-lastSky>23||need||force||freeze||game.active()){
-   sky.draw(t,cx,cy,w,state,ax+w*.493,ay+h*.329);if(game.active())game.trail($('#cosmos').getContext('2d'));lastSky=time;
+   sky.draw(t,cx,cy,w,state,ax+w*.493,ay+h*.329);if(orbitPointer)hoverLane(orbitIndex(orbitPointer));if(game.active())game.trail($('#cosmos').getContext('2d'));lastSky=time;
  }
  if(!force&&engine&&!freeze){
    elapsed+=dt;frameCost+=Number(dt>.049);

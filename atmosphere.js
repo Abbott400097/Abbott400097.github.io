@@ -11,6 +11,30 @@ window.starfield=function(canvas,front){
    [.321,.58,.86,.089,.87,.66,3.03,.39,.77]
  ];
  const ctx=canvas.getContext('2d'),tau=Math.PI*2;
+ const lanes=planes.map(()=>({hover:0,pin:0,phase:0,major:0,locked:false,pulse:1}));
+ let visible=4,blocked=false,lastTime;
+ // Measure the distance in CSS pixels, even on the compressed side of a
+ // tilted orbit. Mirroring the pointer into one quadrant leaves one minimum.
+ function pick(x,y){
+   if(blocked||x<0||y<0||x>w||y>h)return -1;
+   let best=w<761?13:9,index=-1;
+   for(let i=0;i<visible;i++){
+     const {dx,dy,c,sn,major:a,minor:b}=lanes[i];
+     if(!a)continue;
+     const u=Math.abs((x-dx)*c+(y-dy)*sn),v=Math.abs((y-dy)*c-(x-dx)*sn);
+     // Scaling a circle by at least b gives a conservative distance bound.
+     if(Math.abs(Math.hypot(u/a,v/b)-1)*b>best)continue;
+     let lo=0,hi=Math.PI/2;
+     for(let j=0;j<20;j++){
+       const angle=(lo+hi)/2,ca=Math.cos(angle),sa=Math.sin(angle);
+       if((b*b-a*a)*sa*ca+a*u*sa-b*v*ca<0)lo=angle;
+       else hi=angle;
+     }
+     const p=(lo+hi)/2,d=Math.hypot(a*Math.cos(p)-u,b*Math.sin(p)-v);
+     if(d<best){best=d;index=i}
+   }
+   return index;
+ }
  let seed=972;
  const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647};
  const dust=Array.from({length:470},()=>[rand(),rand(),rand()**4,rand(),rand()]);
@@ -26,6 +50,7 @@ window.starfield=function(canvas,front){
  let w,h,R,grad,bronze;
  function resize(W,H){
    w=W;h=H;R=Math.min(1.75,devicePixelRatio,Math.sqrt(3200000/(W*H)));
+   lanes.forEach(lane=>lane.major=0);
    canvas.width=Math.floor(W*R);canvas.height=Math.floor(H*R);ctx.setTransform(R,0,0,R,0,0);
    bronze=ctx.createLinearGradient(0,0,w,0);
    bronze.addColorStop(0,'rgba(248,173,74,.18)');bronze.addColorStop(.47,'#bb8235');bronze.addColorStop(.8,'#ffd97f');bronze.addColorStop(1,'#9f6a21');
@@ -48,6 +73,15 @@ window.starfield=function(canvas,front){
  function draw(t,cx,cy,unit,scene,ox,oy){
    near.clearRect(0,0,w,h);
    const {x,y,grip,scan,light,impulse,swirl,gold:level=0,grade=0}=scene;
+   blocked=!!scene.inGame;
+   visible=level>1?5:4;
+   const dt=lastTime===undefined?0:Math.min(.1,Math.max(0,t-lastTime));
+   lastTime=t;
+   const fade=(value,on,rate)=>{
+     const target=on?1:0;
+     if(scene.still||blocked||Math.abs(target-value)<.001)return target;
+     return target+(value-target)*Math.exp(-dt*rate);
+   };
    ctx.clearRect(0,0,w,h);
    const mobile=w<761, weight=mobile?.66:1,blue=level>=1.5?(light?'#8c6225':'#ffe4ae'):light?'#446789':'#b4d6ff',white=light?'#394d6b':'#f6f5e8',gold=level>.48?(light?'#8e5c0e':'#ffce58'):light?'#993814':'#ffad70';
    const base=mobile?h*.981:h*.89;
@@ -97,28 +131,45 @@ window.starfield=function(canvas,front){
      p.quadraticCurveTo(-r*.08,r*.08,-r*.71,0);p.quadraticCurveTo(-r*.08,-r*.08,0,-r);p.fill();
      p.globalAlpha*=.082;p.beginPath();p.arc(0,0,r*.88,0,tau);p.fill();p.restore();
    };
-   for(let i=0;i<5;i++){
+   for(let i=0;i<visible;i++){
      const [R0,follow,az,precession,elev,rate,theta,speed,weight0]=planes[i];
+     // Integrate a little extra orbital velocity instead of jumping to a
+     // different phase when the selection changes or the hand is released.
+     const lane=lanes[i],locked=!blocked&&scene.pinnedOrbit===i;
+     lane.hover=fade(lane.hover,!blocked&&scene.hoverOrbit===i,16);
+     lane.pin=fade(lane.pin,locked,11);
+     lane.pulse=scene.still||!locked?1:lane.locked?Math.min(1,lane.pulse+dt/.89):0;
+     lane.locked=locked;
+     const pin=lane.pin,lit=Math.max(lane.hover,pin);
+     if(!scene.still)lane.phase+=Math.sign(speed)*dt*(lit*.19+pin*.26);
      const beat=t*rate+theta;
      const glow=i===4?lev(2):1;
-     if(!glow)continue;
      const bright=glow*weight*focus*weight0;
      const color=[accent,tint,level>=.5?pearl:blue,level>1.5?rose:blue,level>2.5?pearl:rose][i];
      const A=az+t*precession+Math.sin(beat*.61)*.27+x*(.08+.03*i)+swirl*precession*.45;
      const tilt=elev+Math.sin(beat)*(.15+.023*i)+y*.12;
      const s=Math.cos(tilt),c=Math.cos(A),sn=Math.sin(A);
-     const scale=unit*R0*(1-.075*follow*grip+.036*Math.sin(beat+.9*i)+.07*impulse);
+     const scale=unit*R0*(1-.075*follow*grip+.036*Math.sin(beat+.9*i)+.07*impulse)+weight*(lit+pin);
      const dx=ox+(cx-ox)*follow+unit*(.012+.006*i)*Math.sin(beat*.86+.7)+x*unit*.009*i;
      const dy=oy+(cy-oy)*follow+unit*(.015+.007*i)*Math.cos(beat*.72+theta)+unit*.01*i;
-     const phi=t*speed+theta+swirl*speed*.29;
+     Object.assign(lane,{dx,dy,c,sn,major:scale,minor:scale*s});
+     const phi=t*speed+theta+swirl*speed*.29+lane.phase;
      const pen=(front)=>front?near:ctx;
      const half=(g,before)=>{
-       g.save();g.translate(dx,dy);g.rotate(A);g.scale(1,s);
+       g.save();g.translate(dx,dy);g.rotate(A);
+       const start=before?0:Math.PI;
+       if(lit>.001){
+         // Draw a constant-width penumbra around the same projected path.
+         g.strokeStyle=color;g.globalAlpha=glow*lit*(light?.08:.11);
+         g.lineWidth=4+pin*3;g.beginPath();g.ellipse(0,0,scale,scale*s,0,start,start+Math.PI);g.stroke();
+         g.globalAlpha=glow*lit*(before?.48:.68);
+         g.lineWidth=1+.34*pin;g.stroke();
+       }
+       g.scale(1,s);
        g.strokeStyle=color;g.lineWidth=(before?.72:.88)/Math.max(.55,Math.sqrt(s));
        g.globalAlpha=bright*(before?.28:.37);
        if(i===2)g.setLineDash([1.6,5.5]);
        if(i===4)g.setLineDash([scale*.23,scale*.06,2,scale*.08]);
-       const start=before?0:Math.PI;
        g.beginPath();g.arc(0,0,scale,start+.017,start+Math.PI-.017);g.stroke();
        g.restore();
      };
@@ -127,7 +178,7 @@ window.starfield=function(canvas,front){
      if(i===0){
        ctx.save();ctx.translate(dx,dy);ctx.rotate(A);ctx.scale(1,s);
        ctx.rotate(t*.061+swirl*.14);ctx.strokeStyle=color;ctx.lineWidth=.84;
-       ctx.globalAlpha=bright*.49;ctx.beginPath();
+       ctx.globalAlpha=bright*(.49+.34*lit);ctx.beginPath();
        for(let k=0;k<120;k++){
           if(k%30>23)continue;
           const a=k*tau/120,r=scale+5,l=(k%10===0?9:k%5===0?5:2.6)*weight;
@@ -140,17 +191,34 @@ window.starfield=function(canvas,front){
        return [dx+u*c-v*sn,dy+u*sn+v*c,z];
      };
      // A bright head and tapered tail for each moving satellite.
-     const trail=i===4?1.31:.41+.14*i;
+     const trail=(i===4?1.31:.41+.14*i)+.24*lit;
      for(let j=0;j<12;j++){
        const a=phi-Math.sign(speed)*trail*j/12,b=a-Math.sign(speed)*trail/12;
        const [X,Y,z]=point(a),[X2,Y2]=point(b);
        const g=pen(z>0),d=1-j/12;
-       g.strokeStyle=color;g.globalAlpha=bright*(.28+.49*d)*d;
-       g.lineWidth=(.65+d*1.48)*(1+.19*z);
+       g.strokeStyle=color;g.globalAlpha=Math.min(1,bright*(.28+.49*d)+.62*lit*glow)*d;
+       g.lineWidth=(.65+d*(1.48+.84*lit))*(1+.19*z);
        g.beginPath();g.moveTo(X,Y);g.lineTo(X2,Y2);g.stroke();
      }
      const [X,Y,z]=point(phi),g=pen(z>0);
-     const glowR=(i===0?8:5.8)*(1+z*.31)*weight;
+     const glowR=(i===0?8:5.8)*(1+z*.31)*weight*(1+.39*lit);
+     if(lit>.001){
+       // A pair of arcs brackets the moving head. On selection a smaller
+       // light travels to the opposite side of this lane.
+       const r=glowR+5+pin*2;
+       g.save();g.translate(X,Y);g.rotate(phi*.75);g.strokeStyle=white;
+       g.globalAlpha=lit*glow*.85;g.lineWidth=1.08;
+       for(let j=0;j<2;j++){
+          g.beginPath();g.arc(0,0,r,j*Math.PI-.59-pin*.58,j*Math.PI+.59+pin*.58);g.stroke();
+       }
+       g.restore();
+       if(pin>.001){
+         const q=lane.pulse;
+         const a=phi+Math.sign(speed)*Math.PI*q*q*(3-2*q);
+         const [bx,by,bz]=point(a);
+         blink(pen(bz>0),bx,by,(7.5+bz*2+4*Math.sin(q*Math.PI))*weight,color,pin*glow,a*.36);
+       }
+     }
      blink(g,X,Y,glowR*1.4,color,glow*.92,phi*.34);
      g.globalAlpha=.96*glow;g.fillStyle=white;
      g.beginPath();g.arc(X,Y,Math.max(.92,glowR*.26),0,tau);g.fill();g.globalAlpha=1;
@@ -210,5 +278,5 @@ window.starfield=function(canvas,front){
 
    ctx.globalAlpha=light?.32:.52;ctx.fillStyle=texture;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
  }
- return {resize,draw};
+ return {resize,draw,pick,count:()=>visible};
 };

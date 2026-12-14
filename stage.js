@@ -9,7 +9,7 @@ window.kineticScene=function(host){
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   const world=new T.Group();scene.add(world);
-  const {model,wrist,fore,pose,fingers,joints}=buildManipulator(T);world.add(model);
+  const {model,wrist,fore,pose,mirror,fingers,joints}=buildManipulator(T);world.add(model);
   const glass=makeCrystal(T,47);world.add(glass.object);
   const key=new T.DirectionalLight(0xe0ebff,1.96),rim=new T.DirectionalLight(0x6ca5ff,3.5);
   key.position.set(-230,365,220);key.castShadow=true;key.shadow.mapSize.set(768,768);
@@ -119,6 +119,103 @@ window.kineticScene=function(host){
     alloys.set(m,[c.clone(),new T.Color(finish)]);
   }
   const smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
+  // The cuff turns with the forearm. The dial hangs off the hand's plane
+  // in its own bearings so that the hand occludes it as the view changes.
+  function goldwork(){
+    const tau=2*Math.PI;
+    function group(parent){
+      const g=new T.Group();parent.add(g);return g;
+    }
+    const cuff=group(fore),dial=group(world),outer=group(dial),inner=group(dial);
+    const brass=new T.MeshStandardMaterial({color:0xf1b752,metalness:.87,roughness:.23,emissive:0x210b01});
+    const enamel=new T.MeshStandardMaterial({color:0x4a2215,metalness:.67,roughness:.27});
+    const bright=new T.MeshStandardMaterial({color:0xffdc8d,metalness:.79,roughness:.17,emissive:0x592b03});
+    const gem=new T.BufferGeometry(),points=[];
+    // An elongated double pyramid, with separately lit faces at each ridge.
+    const edge=[[1,0,0],[0,1,0],[-1,0,0],[0,-1,0]];
+    for(let i=0;i<4;i++){
+      const a=edge[i],b=edge[(i+1)%4];
+      points.push(...a,...b,0,0,1,...b,...a,0,0,-1);
+    }
+    gem.setAttribute('position',new T.Float32BufferAttribute(points,3));gem.computeVertexNormals();
+    function arc(parent,radius,gauge,alloy,offset=0,start=0,span=tau){
+      const track=new T.Mesh(new T.TorusGeometry(radius,gauge,8,112,span),alloy);
+      track.rotation.z=start;track.position.z=offset;parent.add(track);
+    }
+    function marks(parent,shape,alloy,count,start,step,place){
+      const row=new T.InstancedMesh(shape,alloy,count),item=new T.Object3D();
+      for(let i=0;i<count;i++){
+        const a=start+i*step,[r,z,w,h,d,tilt=0]=place(i);
+        item.position.set(r*Math.cos(a),r*Math.sin(a),z);
+        item.rotation.set(tilt,0,a,'ZXY');item.scale.set(w,h,d);
+        item.updateMatrix();row.setMatrixAt(i,item.matrix);
+      }
+      parent.add(row);
+    }
+    const bezel=group(cuff),counter=group(cuff);
+    cuff.position.y=-26;cuff.rotation.x=Math.PI/2;
+    arc(bezel,33.7,1.36,brass,-3.2);
+    arc(bezel,33.7,1.36,brass,3.2);
+    arc(bezel,33.5,3,enamel);
+    marks(bezel,new T.RoundedBoxGeometry(1,1,1,1,.08),bright,48,0,tau/48,
+      i=>[35.4,0,3,i%4?.92:2.5,i%4?3:6,.24]);
+    arc(counter,40,.55,bright);
+    marks(counter,gem,brass,12,0,tau/12,i=>[40,0,i%3?1.6:3,i%3?3:5,2.3,.4]);
+
+    // Leave the lower-right sector open for the forearm and the upper-left
+    // sector for the result text. The inner and outer scales tip separately.
+    arc(outer,93,.86,brass,0,-.84,3.02);
+    arc(outer,93,.86,brass,0,3.49,1.46);
+    arc(outer,98,.43,bright,-1,-.43,2.42);
+    arc(outer,98,.43,bright,-1,3.67,1.1);
+    const tick=i=>[92,0,i%5?2.2:6,i%5?.55:1.2,1.26,.4];
+    const tooth=new T.BoxGeometry(1,1,1);
+    marks(outer,tooth,brass,51,-.62,.05,tick);
+    marks(outer,tooth,brass,26,3.6,.05,tick);
+    marks(outer,gem,bright,2,-.84,3.02,()=>[93,0,2.35,6.6,2.8,.4]);
+    marks(outer,gem,bright,2,3.49,1.46,()=>[93,0,1.85,5.4,2.8,.4]);
+    marks(outer,gem,bright,13,Math.PI/2-.6,.1,i=>{
+      const h=i===6?16:i%2?2.6:i===4||i===8?10:5;
+      return [95+h*.53,0,h,i===6?5.5:i%2?1.8:3.1,3.3,.64];
+    });
+    arc(inner,83,.48,brass,0,3.67,4.75);
+    marks(inner,gem,bright,10,3.754,.51,i=>[83,0,i%3?1.5:2.6,i%3?3:5,2,.46]);
+    // Open the dial behind the palm. The bands have their own transparency
+    // so the transition leaves the metal and the X-ray depth test intact.
+    const finishes=new Map();
+    dial.traverse(part=>{
+      if(!part.isMesh)return;
+      const original=part.material;
+      if(!finishes.has(original)){
+        const m=original.clone();m.transparent=true;m.depthWrite=false;
+        finishes.set(original,m);
+      }
+      part.material=finishes.get(original);
+    });
+    const bands=[brass,enamel,bright];
+    bands.forEach(m=>{m.transparent=true});
+    return (t,g,x,y,grip,backdrop=false)=>{
+      const second=Math.min(1,Math.max(0,g-1)),third=Math.max(0,g-2);
+      cuff.visible=second>0;dial.visible=backdrop||third>0;
+      for(const m of bands)m.opacity=second;
+      cuff.scale.set(.8+.2*second,.8+.2*second,.6+.4*second);
+      bezel.rotation.z=.39*t-.75*second;
+      counter.rotation.set(.09*Math.sin(t*.67),.12*Math.cos(t*.61),-.28*t+.5*second);
+      dial.position.set(14+3*x,10+8*(1-grip)+2*y,-104+20*third);
+      dial.rotation.set(.12+.13*Math.sin(t*.34)-y*.14,.26+.13*Math.cos(t*.37)+x*.17,0);
+      for(const finish of finishes.values())finish.opacity=.91*third;
+      dial.scale.setScalar(.76+.24*third);
+      if(backdrop){
+        dial.position.set(x*12,y*11,-230);
+        dial.rotation.set(.10-y*.13,.19+x*.23,.34);
+        dial.scale.setScalar(1.56);
+        for(const finish of finishes.values())finish.opacity=.62+.14*third;
+      }
+      outer.rotation.z=.067*Math.sin(t*.39)-.36*(1-third);
+      inner.rotation.set(.30*Math.sin(t*.45),-.32*Math.cos(t*.45),.13*Math.sin(t*.52)-.25*(1-third));
+    };
+  }
+  let polish;
   // Stay on the same quaternion hemisphere throughout a partial closure. The
   // free cube can rotate past a half turn while the hand is still closing.
   let side=0;
@@ -176,8 +273,51 @@ window.kineticScene=function(host){
     floor.color.setRGB(.246+.15*g,.342-.094*g,.617-.49*g);
     signal.color.setRGB(1,.413+.35*g,.125);
   }
+  const tips=fingers.map(()=>({x:0,y:0}));
+  function renderMirror(t,state){
+    const frame=state.mirror, {x,y,grip}=frame, gold=state.gold||0;
+    world.rotation.set(0,0,0);world.position.set(0,0,0);
+    glass.object.visible=false;
+    gild(state.metal??gold/3);
+    mirror(frame);
+    const width=height*camera.aspect;
+    const palm=xyz.set(0,71*frame.scale,0).applyQuaternion(frame.rotation);
+    model.position.set(.24*width*x,.19*height*y-29+24*grip,0).sub(palm);
+    // Constrain the entire linkage to the live frustum. Keep its proportions
+    // and retain natural perspective when fingertips point at the lens.
+    let left=-Infinity,right=Infinity,bottom=-Infinity,top=Infinity;
+    for(const {pivot} of cores){
+      pivot.getWorldPosition(v);
+      const k=.5*(1-v.z/camera.position.z);
+      left=Math.max(left,-k*width-v.x+13);right=Math.min(right,k*width-v.x-13);
+      bottom=Math.max(bottom,-k*height-v.y+13);top=Math.min(top,k*height-v.y-13);
+    }
+    model.position.x+=Math.min(right,Math.max(left,0));
+    model.position.y+=Math.min(top,Math.max(bottom,0));
+    const {position:origin}=model;
+    warm.color.setHex(0xff782d);bounce.color.setHex(0xff9a4d);
+    warm.position.set(origin.x-86,origin.y+100,70);
+    bounce.position.set(origin.x+60,origin.y+48,-54);
+    warm.intensity=34000;bounce.intensity=14500;
+    rim.position.x=65+gold*18;rim.intensity=4+gold*.3;
+    if(!polish)polish=goldwork();
+    polish(t,gold,x,y,grip,true);
+    section(state.scan>.5);
+    renderer.render(scene,camera);
+    palm.add(origin).project(camera);
+    positions.cx=(palm.x+1)*.5;positions.cy=(1-palm.y)*.5;
+    fingers.forEach(({tip},i)=>{
+      tip.getWorldPosition(v).project(camera);
+      tips[i].x=(v.x+1)*.5;tips[i].y=(1-v.y)*.5;
+    });
+    positions.tips=tips;positions.joints=joints;
+    positions.calls=renderer.info.render.calls;
+    return positions;
+  }
   function render(t,state){
-    let {x=0,y=0,grip=0,roll=0,scan=0,scroll=0,spin=0,compression=0,flash=0,spill=0,grade=0,metal=0}=state;
+    if(state.mirror)return renderMirror(t,state);
+    glass.object.visible=true;positions.tips=undefined;
+    let {x=0,y=0,grip=0,roll=0,scan=0,scroll=0,spin=0,compression=0,flash=0,spill=0,grade=0,metal=0,gold=0}=state;
     gild(metal);
     const tip=bump(spill/.684)-.12*bump((spill-.56)/.36);
     const yaw=91-16*tip+13*x+10*Math.sin(.5*t)+roll;
@@ -207,7 +347,7 @@ window.kineticScene=function(host){
     }else if(spill>=.56){
       grade=0;replenish(spill);
     }
-    glass.update(t,.18+grip*.66+flash*.71,grade);
+    glass.update(t,.18+grip*.66+flash*.71,grade,gold);
     warm.color.setHex(grade===2?0xffbd2d:grade===1?0x25edcd:grade===-1?0xff263e:0xff6314);
     bounce.color.copy(warm.color);
     warm.position.copy(glass.object.position);warm.position.y-=20;bounce.position.copy(warm.position);
@@ -215,6 +355,13 @@ window.kineticScene=function(host){
     warm.intensity=59000*(1-.74*grip+flash*.31);bounce.intensity=8500*(1-.72*grip);
     world.rotation.z=scroll*.23;
     world.position.y=scroll*27;
+    if(gold>1&&!polish)polish=goldwork();
+    if(polish)polish(t,gold,x,y,grip);
+    world.rotation.y=gold*(.018*Math.sin(t*.54)+x*.018);
+    world.rotation.x=gold*(.012*Math.cos(t*.43)-y*.014);
+    world.position.z=gold*7;
+    rim.position.x=50+gold*42*Math.sin(t*.61);
+    rim.intensity=3.5+gold*.46;
     section(scan>.5);renderer.render(scene,camera);
     const q=glass.object.getWorldPosition(xyz).project(camera);
     positions.cx=(q.x+1)*.5;positions.cy=(1-q.y)*.5;positions.joints=joints;

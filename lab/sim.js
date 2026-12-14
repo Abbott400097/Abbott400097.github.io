@@ -166,13 +166,53 @@
   const cam = {...home}, goal = {...home};
   let lastT=0, ext=null;
   const PIVOT = [0, 70, 12];
-  const AMBER = '255,86,37';
+  const AMBER = getComputedStyle(document.documentElement).getPropertyValue('--tone').trim();
   let W=0, H=0, dpr=1, ax=0, ay=0, s=1;
   let q=POSE.rest.slice(), cubeA=0, raf=0, drag=null, anim=null, progress=0, baseline=0;
   const trails = [[], [], [], [], []];
   const ripples = [];
   let prevQ = q.slice(), jointSpeed = 0;
-  let teleop = false;
+  let teleop = false, paths = false;
+  const presets={home, palm:{yaw:0,pitch:0}, top:{yaw:-15*D,pitch:65*D}};
+  const traces=document.getElementById('traces');
+  function view(key) {
+    const p=presets[key]; if(!p)return;
+    goal.yaw=p.yaw; goal.pitch=p.pitch; drag=null;
+    window.labView(key); request();
+  }
+  function togglePaths(enabled=!paths){
+    paths=enabled; traces.setAttribute('aria-pressed',String(paths));request();
+  }
+  // The curves are forward kinematics of the displayed turn. Reproject them
+  // when the camera moves but never recompute the pose table during a drag.
+  const samplePaths=Array.from({length:91},(_,i)=>{
+    const m=motion(i*.03,POSE.rest);
+    return solve(m.q,m.c).tips;
+  });
+  function showTargets(st){
+    if(!paths)return;
+    ctx.save();
+    const widths=W<=640?1:1.4;
+    if(!teleop){
+      for(let finger=0;finger<5;finger++){
+        const points=samplePaths.map(pts=>P(pts[finger]));
+        ctx.strokeStyle='rgba('+AMBER+',.84)';ctx.lineWidth=widths;
+        ctx.beginPath();points.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+        ctx.fillStyle='#ffdcbe';
+        points.forEach(([x,y],i)=>{if(i%5===0){ctx.beginPath();ctx.arc(x,y,widths*1.65,0,Math.PI*2);ctx.fill()}});
+      }
+    }
+    for(const chain of st.chains){
+      ctx.lineWidth=widths;ctx.strokeStyle='#b5f4ffad';ctx.beginPath();
+      chain.map(P).forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+      chain.map(P).forEach(([x,y],i)=>{
+        const tip=i===chain.length-1;
+        ctx.fillStyle=tip?'#ffad6d':'#122538';ctx.strokeStyle=tip?'#fff0dc':'#acf0ff';
+        ctx.beginPath();ctx.arc(x,y,widths*(tip?4:2.5),0,Math.PI*2);ctx.fill();ctx.stroke();
+      });
+    }
+    ctx.restore();
+  }
   const tele = { px: 0.5, py: 0.2 };
   const ro = { yaw: document.getElementById('ro-yaw'), pitch: document.getElementById('ro-pitch'), grasp: document.getElementById('ro-grasp'), last: '' };
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -198,10 +238,11 @@
     W=Math.max(1,r.width); H=Math.max(1,r.height);
     canvas.width=Math.round(W*dpr);
     canvas.height=Math.round(H*dpr);
-    const mobile=!cover&&W<=640, top=mobile?Math.min(85,H*.20):0;
-    s = Math.min((H-top)/280,W/210);
-    ax = W/2+8*s;
-    ay = top+(H-top)*.49;
+    const mobile=!cover&&W<=640;
+    const top=mobile?Math.min(83,H*.21):0,bottom=mobile?Math.min(76,H*.21):0;
+    s = Math.min((H-top-bottom)/302,W/220);
+    ax=W/2+6*s;
+    ay=top+(H-top-bottom)*.455;
     if(cover) {
       s=Math.min(H/236,W/180);
       ax=W*.5+8*s;
@@ -274,19 +315,30 @@
   }
 
   function drawForearm(st) {
-    const a = P([0, -100, 0]), b = P(st.wristPt);
-    const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
-    g.addColorStop(0, 'rgba(170,170,170,0)');
-    g.addColorStop(1, 'rgba(170,170,170,0.16)');
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = g;
-    ctx.lineWidth = 44 * s * b[3];
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-    ctx.strokeStyle = 'rgba(230,230,230,0.45)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 5]);
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-    ctx.setLineDash([]);
+    // Canvas fallback shares the turntable and its yaw index with WebGL.
+    const ring=(a,r,y=-99)=>P([r*Math.sin(a),y,r*Math.cos(a)]);
+    const ink='rgb('+AMBER+')', [x,y]=P(st.wristPt);
+    ctx.save();
+    ctx.lineWidth=1;
+    for(const [radius,color,border] of [[92,'#15243a','#71869f'],[71,'#24334b','#a0bacb'],[65,'#122030',ink],[45,'#070e18','#71869f']]){
+      poly(Array.from({length:72},(_,k)=>ring(k*5*D,radius)));
+      ctx.fillStyle=color;ctx.strokeStyle=border;ctx.fill();ctx.stroke();
+    }
+    for(let k=0;k<=72;k++){
+      const index=k===72, a=(index?cubeA:k*5)*D;
+      const [x0,y0]=ring(a,index?74:k%3?85:80), [x1,y1]=ring(a,90);
+      ctx.strokeStyle=index?ink:'#b5c6dc';ctx.lineWidth=index?2.6:1;
+      ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    }
+    ctx.lineCap='round';
+    const metal=ctx.createLinearGradient(x-25*s,y,x+25*s,y);
+    ['#15253b','#6b86a6','#1a293e','#060d19','#314869','#829bbb'].forEach((c,i)=>metal.addColorStop(i/5,c));
+    for(const [start,end,width,c] of [[-89,-73,54,'#0c1425'],[-72,-14,42,metal],[-72,-70,46,'#becfe6'],[-25,-15,46,'#0c1425'],[-19,-18,46,ink],[-15,0,33,metal]]){
+      const [ax,ay]=P([0,start,0]),[bx,by]=P([0,end,0]);
+      ctx.lineCap=width===33?'round':'butt';ctx.strokeStyle=c;ctx.lineWidth=width*s;
+      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawTrails(now) {
@@ -364,7 +416,8 @@
       }
       if (ext) {
         const live3 = drawTrails(now);
-        drawChunk(now);
+        if(!paths)drawChunk(now);
+        showTargets(st);
         hudUpdate();
         return live3 || ripples.length > 0;
       }
@@ -372,17 +425,17 @@
     drawGrid();
     drawForearm(st);
     const live = drawTrails(now);
-    drawChunk(now);
+    if(!paths)drawChunk(now);
 
     const items = [];
-    const lw = 3.8 * s;
-    const jr = 2.5 * s;
+    const lw = 6.6 * s;
+    const jr = 3.65 * s;
 
     // Palm slab
     const pb = st.palmB.map(P), pf = st.palmF.map(P);
     const avg = (a) => a.reduce((m, p) => m + p[2], 0) / a.length;
     items.push({ z: avg(pb), d: () => {
-      poly(pb); ctx.fillStyle = 'rgba(38,38,38,0.96)'; ctx.fill();
+      poly(pb); ctx.fillStyle = 'rgba(11,25,44,0.96)'; ctx.fill();
       ctx.strokeStyle = 'rgba(235,235,235,0.30)'; ctx.lineWidth = 1; ctx.stroke();
     } });
     items.push({ z: avg(pf), d: () => {
@@ -392,7 +445,7 @@
       ctx.stroke();
       poly(pf);
       const g = ctx.createLinearGradient(pf[0][0], pf[0][1], pf[3][0], pf[3][1]);
-      g.addColorStop(0, 'rgba(214,214,214,0.10)'); g.addColorStop(1, 'rgba(214,214,214,0.24)');
+      g.addColorStop(0, 'rgba(214,214,214,0.10)'); g.addColorStop(1, 'rgba(152,194,233,0.45)');
       ctx.fillStyle = g; ctx.fill();
       ctx.strokeStyle = 'rgba(230,230,230,0.75)'; ctx.lineWidth = 1.4; ctx.stroke();
     } });
@@ -405,7 +458,7 @@
       const marked = fi === 0;
       items.push({ z: avg(pts), d: () => {
         poly(pts);
-        ctx.fillStyle = marked ? `rgba(255,80,32,${facing ? 0.5 : 0.16})` : `rgba(255,65,21,${facing ? 0.2 : 0.06})`;
+        ctx.fillStyle = marked ? `rgba(${AMBER},${facing ? 0.5 : 0.16})` : `rgba(${AMBER},${facing ? 0.2 : 0.06})`;
         ctx.fill();
         ctx.strokeStyle = marked && facing ? 'rgba(255,161,116,0.95)' : facing ? 'rgba(220,236,248,0.85)' : 'rgba(220,236,248,0.22)';
         ctx.lineWidth = facing ? 1.5 : 1;
@@ -457,6 +510,7 @@
     } });
 
     items.sort((a, b) => a.z - b.z).forEach((it) => it.d());
+    showTargets(st);
 
     hudUpdate();
     return live || ripples.length > 0;
@@ -493,7 +547,7 @@
   function request() { if (!raf) raf = requestAnimationFrame(frame); }
 
   function hudUpdate() {
-    window.labUpdate(Math.round(progress),Boolean(anim),teleop,cubeA,jointSpeed);
+    window.labUpdate(Math.round(progress),Boolean(anim),teleop,cubeA,jointSpeed,cubeA-baseline);
     // Joint target bars
     for (let i = 0; i < bars.length; i++) {
       const [lo, hi] = RANGE[i];
@@ -546,7 +600,7 @@
   function reset(){
     anim=null; teleop=false; drag=null;
     hero.classList.remove('teleop'); canvas.classList.remove('grabbing');
-    Object.assign(goal,home); ripples.length=0;
+    Object.assign(goal,home);window.labView('home');togglePaths(false);ripples.length=0;
     baseline=0; scrub(0);
     window.siteSound.ping();
   }
@@ -585,7 +639,7 @@
   }
   canvas.addEventListener('pointermove',fingerInput);
   window.handSim={ turn:play, setTeleop, reset, scrub, get teleop(){return teleop;},
-    attach,detach,redraw:request,geom:{PALM,CUBE,PIVOT,FINGERS},hero,stage };
+    attach,detach,view,paths:togglePaths,redraw:request,geom:{PALM,CUBE,PIVOT,FINGERS},hero,stage };
 
   // Embedded cover uses the same geometry with no pointer or key handlers.
   if(cover){
@@ -603,7 +657,7 @@
   window.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) {
-      drag.moved = true;
+      drag.moved = true;window.labView(null);
       canvas.classList.add('grabbing');
     }
     if (!drag.moved) return;
@@ -611,7 +665,7 @@
     drag.vx = drag.vx * 0.6 + (dx / dms) * 0.4;
     drag.vy = drag.vy * 0.6 + (dy / dms) * 0.4;
     goal.yaw = clamp(goal.yaw + dx * 0.006, -80 * D, 80 * D);
-    goal.pitch = clamp(goal.pitch + dy * 0.004, -8 * D, 50 * D);
+    goal.pitch = clamp(goal.pitch + dy * 0.004, -8 * D, 72 * D);
     drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
 
     request();
@@ -621,7 +675,7 @@
     const clicked = !drag.moved && e.type === 'pointerup';
     if (!reduce.matches && drag.moved && performance.now() - drag.t < 80) {
       goal.yaw = clamp(goal.yaw + drag.vx * 40 * 0.006, -80 * D, 80 * D);
-      goal.pitch = clamp(goal.pitch + drag.vy * 40 * 0.004, -8 * D, 50 * D);
+      goal.pitch = clamp(goal.pitch + drag.vy * 40 * 0.004, -8 * D, 72 * D);
     }
     drag = null;
     request();
@@ -641,8 +695,9 @@
       tele.px=clamp(tele.px+step[0]*.015);
       tele.py=clamp(tele.py-step[1]*.016);
     }else {
+      window.labView(null);
       goal.yaw=clamp(goal.yaw+step[0]*D,-80*D,80*D);
-      goal.pitch=clamp(goal.pitch+step[1]*D,-8*D,50*D);
+      goal.pitch=clamp(goal.pitch+step[1]*D,-8*D,72*D);
     }
     request();
   });

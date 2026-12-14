@@ -46,9 +46,9 @@
     [516,42,[[238,43],[238,50],[243,50],[243,62],[240,60],[243,70],[231,70],[234,60],[224,60],[228,70],[215,70],[219,60],[208,60],[212,70],[200,71],[203,60],[193,60],[196,70],[184,71],[187,60],[177,60],[181,70],[168,71],[171,61],[161,61],[165,70],[152,71],[156,61],[149,64],[149,71],[137,71],[137,64],[147,61],[146,29],[134,32],[134,2],[145,2],[145,-11],[233,-11],[233,1],[225,1],[225,29],[231,29],[231,17],[239,18],[239,27],[243,27],[243,43]]], // Walter Royal Davis Library
     [1162,16,[[128,132],[200,132],[201,147],[128,145]]], // Frank Porter Graham Student Union
   ];
-  const ink = '#151516', orange = '#ff773d', paper = '#fffaf0';
+  const ink = '#231c20', paper = '#fff7da';
   const events = new Map([[18, [-138,-139,44]], [2,[-30,107,47]], [516,[191,23,53]]]);
-  let rotation = 0;
+  let rotation = 0, time = .54;
   const project = ([x,y], z = 0) => {
     const a=x*Math.cos(rotation)-y*Math.sin(rotation),b=x*Math.sin(rotation)+y*Math.cos(rotation);
     return [232 + (a-b)*.494, 174 + (a+b)*.273 - z*.68];
@@ -75,6 +75,40 @@
     ctx.fill();
   }
 
+  function terrain(){
+    const g=ctx.createLinearGradient(40,0,260,340);
+    g.addColorStop(0,'#ffb76c');g.addColorStop(.54,'#ff8241');g.addColorStop(1,'#f75a30');
+    ctx.fillStyle=g;ctx.fillRect(0,0,480,320);
+    for(let i=-25;i<=25;i++){
+      const w=i%5?.28:.58;
+      path([project([i*25,-700]),project([i*25,700])],null,w,'#993c2246');
+      path([project([-700,i*25]),project([700,i*25])],null,w,'#993c2246');
+    }
+    const plan=[[-214,-89],[-186,-190],[-101,-190],[-101,-255],[35,-255],[35,-195],
+      [133,-195],[133,-156],[186,-156],[186,-64],[254,-27],[254,95],
+      [219,99],[219,163],[141,163],[141,189],[0,196],[0,245],[-60,245],[-60,197],
+      [-173,197],[-214,135]];
+    const surface=plan.map(p=>project(p));
+    for(let k=11;k>=0;k--){
+      const shade=k>9?'#99371e77':k===1?'#fff1c8':k===4?'#ffb66e':ink;
+      path(surface.map(([x,y])=>[x,y+k]),k?shade:'#ffb266',.53,ink);
+    }
+    ctx.save();ctx.clip();
+    for(let i=-7;i<=7;i++){
+      const y=i*24;
+      for(let j=-6;j<6;j++){
+        const x=j*24,[u,v]=project([x,y]);
+        dot(u,v,.46,'#a54925a6');
+      }
+    }
+  }
+  function tree(x,y,n){
+    const [u,v]=project([x,y]),r=1.4+.96*(.5+.5*Math.cos(39*n));
+    dot(u+1.6,v,r*1.16,'#9d4726',.55);
+    path([[u,v],[u,v-3]],null,.83,ink);
+    dot(u,v-3.9,r,ink,1.33);dot(u-.49,v-4.52,r*.71,'#d35e31',1.22);
+    dot(u-.9,v-5.29,r*.33,'#ffe2a9');
+  }
   function landscape() {
     const roads = [
       [[-186,-182],[-15,-186],[112,-187]],
@@ -91,27 +125,32 @@
     ];
     for (const line of roads) {
       const points = line.map(p => project(p));
-      path(points,null,1.7);
-      path(points,null,.98,orange);
+      path(points,null,3.1,'#a85332');
+      path(points,null,2.51,'#fff0c3');
+      if(line.length>3){
+        const u=(time*.63+line.length*.82)%(line.length-1),i=Math.floor(u);
+        const [x,y]=points[i].map((v,j)=>v+(points[i+1][j]-v)*(u-i));
+        dot(x,y,1.45,ink);dot(x,y,.68,paper);
+      }
     }
     for (let i = 0; i < 26; i++) {
       const y = -134 + 8 * i;
       for (const x of [-59,-4]) {
         if (Math.abs(y % 49) < 6) continue;
-        const [u,v] = project([x,y]);
-        dot(u+1,v,2.5,ink,.5);
-        dot(u,v-1.6,1.65,ink);
+        tree(x,y,i+x);
       }
     }
     for (let i = 0; i < 25; i++) {
-      const [x,y] = project([i*10-125,169]);
-      dot(x,y,1.15,ink);
+      tree(i*10-125,169,i);
+      if(i<21)tree(i*10-109,-191,i+9);
+      if(i<16)tree(-127,10*i-89,i+3);
     }
   }
 
   function building([id,h,plan]) {
     const hot = events.has(id);
-    const top = hot ? paper : orange;
+    const top = hot ? paper : id%3?'#ff9753':'#ffac67';
+    const roof = hot ? '#fffce6' : id%3?'#ffc07a':'#ffd08b';
     // Both visible elevations in one continuous parallel projection.
     const walls = [];
     plan.forEach((a,i) => {
@@ -132,7 +171,27 @@
         }
       }
     }
-    path(plan.map(p => project(p,h)),top,.78);
+    const outline=plan.map(p => project(p,h));
+    path(outline.map(([x,y])=>[x,y+.84]),ink,.6);
+    path(outline,roof,.6);
+    const center=outline.reduce(([a,b],[x,y])=>[a+x/plan.length,b+y/plan.length],[0,0]);
+    const inset=outline.map(([x,y])=>[.88*x+.12*center[0],.88*y+.12*center[1]]);
+    if(id!==443 && id!==245){
+      ctx.save();ctx.clip();
+      path(inset,null,.4,hot?'#a87352':'#b85732');
+      const [u,v]=center;
+      for(let k=-6;k<=6;k++){
+        path([[u+k*6-23,v+13],[u+k*6+23,v-13]],null,.35,'#ce6c3499');
+      }
+      if(id%2 || hot){
+        const [x,y]=plan[0],a=plan[Math.floor(plan.length/2)];
+        const cx=(a[0]+x)/2,cy=(a[1]+y)/2;
+        const rect=[[cx-4,cy-3],[cx+4,cy-3],[cx+4,cy+3],[cx-4,cy+3]];
+        path(rect.map(p=>project(p,h)),ink,.5);
+        path(rect.map(p=>project(p,h+2)),paper,.48);
+      }
+      ctx.restore();
+    }
     if (id === 245) {
       const apex = project([-29,218], h + 11);
       path([project(plan[0],h),project(plan[1],h),apex],paper);
@@ -148,61 +207,77 @@
     draw();
     canvas.dispatchEvent(new Event('plate-ready'));
   }
-  function draw(t=1) {
-    // Three active venues rise in sequence as the map comes into view.
-    const scene = t===1 ? buildings : buildings.map(([id,h,poly])=>{
-      if (!events.has(id)) return [id,h,poly];
-      const delay=id===18 ? .13 : id===2 ? .23 : .33;
-      const f = Math.max(0,Math.min(1,(t-delay)*2));
-      return [id,h*(1-.55*(1-f)**3),poly];
-    });
+  function draw(){
     ctx.setTransform(canvas.width/480,0,0,canvas.height/320,0,0);
-    ctx.fillStyle = orange;
-    ctx.fillRect(0,0,480,320);
-    ctx.lineJoin = 'round';
-    landscape();
+    ctx.lineJoin='round';
+    terrain();landscape();
+    const depth=([,,poly])=>poly.reduce((s,p)=>s+project(p)[1]/poly.length,0);
+    const scene=[...buildings].sort((a,b)=>depth(a)-depth(b));
+    const pins=[];
     for (const [,h,poly] of scene) {
-      const shade = poly.map(([x,y]) => project([x+h*.55,y-h*.15]));
-      path(shade,ink);
-      poly.forEach((p,i) => {
-        const next = (i+1)%poly.length;
-        path([project(p),project(poly[next]),shade[next],shade[i]],ink,.2);
+      const shade=poly.map(([x,y])=>project([x+h*.62,y-h*.16]));
+      path(shade,'#b84d28',0);
+      poly.forEach((p,i)=>{
+        const j=(i+1)%poly.length;
+        path([project(p),project(poly[j]),shade[j],shade[i]],'#b84d28',0);
       });
     }
-    for (const b of scene) building(b);
-    for (const [id,h] of scene) {
-      if (!events.has(id)) continue;
-      const [x,y,hPin] = events.get(id), lift = hPin*(.25+.75*Math.sin(Math.max(0,(t-.4)/.6)*Math.PI*.5));
-      const [u,v] = project([x,y],h);
-      if (id !== 18) {
-        path([[u,v],[u,v-lift]],null,2.1,paper);
-        dot(u,v-lift,7.7,paper);
-      }
-      dot(u,v,3,ink,.57);
-      path([[u,v],[u,v-lift]],null,1.1);
-      dot(u,v-lift,7,ink);
-      dot(u,v-lift,2.5,paper);
+    ctx.restore();
+    for (const b of scene)building(b);
+    for(const [id,h] of scene){
+      if(!events.has(id))continue;
+      const [x,y,lift]=events.get(id);
+      const [u,v]=project([x,y],h);
+      const w=v-lift*.95+Math.sin(time*2+id)*1.64;
+      dot(u,v,4.6,ink,.57);dot(u,v,3.4,paper,.57);
+      path([[u,v],[u,w]],null,2.9,paper);
+      path([[u,v],[u,w]],null,1.47,ink);
+      pins.push([u,w]);
+    }
+    for(const [i,a] of pins.entries()){
+      const b=pins[(i+1)%pins.length];
+      const control=[(a[0]+b[0])/2,(a[1]+b[1])/2-30-i*12];
+      const at=v=>a.map((x,j)=>x*(1-v)**2+control[j]*2*v*(1-v)+b[j]*v*v);
+      const points=Array.from({length:50},(_,k)=>at(k/49));
+      ctx.setLineDash([2.8,2.6]);ctx.lineDashOffset=-time*5;
+      path(points,null,1.47,paper);
+      path(points,null,.8,ink);
+      ctx.setLineDash([]);
+      const u=(time*.33+i*.28)%1;
+      const [x,y]=at(u);
+      dot(x,y,3.1,ink);dot(x,y,1.84,paper);
+    }
+    for(const [i,[x,y]] of pins.entries()){
+      const f=(time*.59+i*.33)%1;
+      ctx.globalAlpha=1-f;
+      ctx.beginPath();ctx.arc(x,y,8+f*16,0,Math.PI*2);
+      ctx.strokeStyle=paper;ctx.lineWidth=1.14;ctx.stroke();ctx.globalAlpha=1;
+      dot(x,y,8.8,paper);dot(x,y,7.8,ink);
+      dot(x,y,3.54,paper);dot(x,y,1.94,'#f96b34');
     }
   }
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let target=0, frame=0, start=0, active=false;
-  function tick(now) {
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  let target=0,frame=0,last=0,visible=false,active=false;
+  function tick(now){
     frame=0;
-    if (document.hidden || still.matches || !active) return;
-    const t=Math.min(1,Math.max(0,(now-start)/1950));
-    rotation+=(target-.13*(1-t)**2-rotation)*.13;
-    draw(t);
-    if(t<1 || Math.abs(target-rotation)>.001)frame=requestAnimationFrame(tick);
+    if(document.hidden||!visible||still.matches||!active)return;
+    if(now-last>38){
+      time+=Math.min(.07,(now-last)/1000);last=now;
+      rotation+=(target+.047*Math.sin(time*.59)-rotation)*.17;
+      draw();
+    }
+    frame=requestAnimationFrame(tick);
   }
-  function play() {if(!frame && active && !still.matches)frame=requestAnimationFrame(tick)}
-  canvas.addEventListener('plate-active',e=>{active=e.detail;start=performance.now();play()});
+  function play(){if(!frame&&visible&&active&&!still.matches&&!document.hidden)frame=requestAnimationFrame(tick)}
+  canvas.addEventListener('plate-active',e=>{active=e.detail;play()});
   canvas.parentElement.addEventListener('pointermove',e=>{
     if(still.matches||e.pointerType==='touch')return;
-    const r=canvas.getBoundingClientRect();target=((e.clientX-r.left)/r.width-.5)*.31;play();
+    const r=canvas.getBoundingClientRect();target=((e.clientX-r.left)/r.width-.5)*.29;play();
   });
-  canvas.parentElement.addEventListener('pointerleave',()=>{target=0;play()});
-  still.addEventListener('change',()=>{if(still.matches){target=0;rotation=0;draw()}});
+  canvas.parentElement.addEventListener('pointerleave',()=>{target=0});
+  still.addEventListener('change',()=>{target=rotation=0;draw();play()});
+  document.addEventListener('visibilitychange',play);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;play()},{threshold:.1}).observe(canvas);
   size();
-  if ('ResizeObserver' in window) new ResizeObserver(size).observe(canvas);
-  else window.addEventListener('resize',size);
+  new ResizeObserver(size).observe(canvas);
 })();

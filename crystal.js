@@ -4,7 +4,7 @@ window.makeCrystal = function makeCrystal(T, size) {
   'use strict';
   const object = new T.Group();
   const uniforms = {
-    side:{value:size}, clock:{value:0}, energy:{value:0}, stamp:{value:0}
+    side:{value:size}, clock:{value:0}, energy:{value:0}, stamp:{value:0}, award:{value:0}
   };
   const material = new T.ShaderMaterial({
     uniforms,
@@ -25,7 +25,7 @@ window.makeCrystal = function makeCrystal(T, size) {
     fragmentShader: `
       varying vec3 point, outward, incident;
       varying mat3 basis;
-      uniform float clock,energy,stamp;
+      uniform float clock,energy,stamp,award;
       const vec3 gold=vec3(1.,.59,.118);
       const vec3 fire=vec3(1.,.203,.017);
       const vec3 pearl=vec3(1.,.83,.58);
@@ -111,6 +111,34 @@ window.makeCrystal = function makeCrystal(T, size) {
         float attenuation=1.-smoothstep(.65,.99,max(abs(s.z),max(abs(s.x),abs(s.y))));
         return lum*attenuation*fine(d,.041);
       }
+      // A suspended octahedron. Intersect each refracted ray with four
+      // pairs of planes. Each glass face shows a different view of the cut.
+      vec4 planes(vec3 p){
+        return vec4(p.x+p.y+p.z,p.x+p.y-p.z,p.x-p.y+p.z,-p.x+p.y+p.z);
+      }
+      vec3 inclusion(vec3 c,vec3 origin,vec3 ray){
+        float a=.47*clock+.51;
+        mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
+        origin.xz=turn*origin.xz;
+        ray.xz=turn*ray.xz;
+        origin.y-=.054*sin(clock*1.32);
+        vec4 p=planes(origin),d=planes(ray);
+        d=mix(vec4(-1.),vec4(1.),step(vec4(0.),d))*max(abs(d),vec4(.0001));
+        float r=.42+.022*award;
+        vec4 u=(r-p)/d,v=(-r-p)/d;
+        vec4 lo=min(u,v),hi=max(u,v);
+        float enter=max(max(lo.x,lo.y),max(lo.z,lo.w));
+        float leave=min(min(hi.x,hi.y),min(hi.z,hi.w));
+        float coverage=smoothstep(-.029,.029,leave-enter);
+        vec3 hit=origin+ray*enter;
+        vec3 normal=sign(hit)*.57735;
+        float seam=min(abs(hit.x),min(abs(hit.y),abs(hit.z)));
+        float face=sat(.36+.67*dot(normal,normalize(vec3(cos(a),.83,sin(a)))));
+        vec3 facet=mix(vec3(.047,.012,.001),gold*2.31,face*face);
+        facet+=pearl*(hairline(seam,.009)*.85+fine(leave-enter,.055)*1.4);
+        facet+=gold*pow(sat(dot(reflect(ray,normal),normalize(vec3(-.4,.73,.6)))),18.)*2.8;
+        return mix(c,facet,coverage*.87*smoothstep(.0,1.,award));
+      }
       void main() {
         vec3 n=normalize(outward);
         vec3 rd=normalize(incident);
@@ -145,6 +173,7 @@ window.makeCrystal = function makeCrystal(T, size) {
         float ticks=step(.095,nearestCorner)*(1.-smoothstep(.115,.29,nearestCorner));
         c+=pearl*.57*hairline(rim-.098,.0045)*ticks;
         c+=pearl*.33*hairline(rim-.123,.003)*fine(nearestCorner-.13,.043);
+        if(award>.0)c=inclusion(c,p,glassRay);
         c+=vec3(.004,.006,.012);
         c=pow(max(c,vec3(.0001)),vec3(1.06,1.07,1.05));
         c*=.98+energy*.34+.026*sin(clock*1.4);
@@ -232,7 +261,8 @@ window.makeCrystal = function makeCrystal(T, size) {
   }));
   halo.frustumCulled=false;
   object.add(halo);
-  return {object,update(time,energy=0,grade=0) {
+  return {object,update(time,energy=0,grade=0,award=0) {
+    uniforms.award.value=award;
     uniforms.stamp.value=grade;
     uniforms.clock.value=time;
     uniforms.energy.value=Math.max(0,Math.min(1,energy));

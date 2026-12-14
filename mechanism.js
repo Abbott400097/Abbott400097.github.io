@@ -183,7 +183,41 @@ window.buildManipulator = function(T) {
     if(i<2)seg.add(planes[i+1]);
   }));
   const joints=[];
+  const attitude=new T.Euler();
+  let tracking=false;
+  // Solve the instrument's links in palm space. A single reflection on the
+  // root changes chirality, including the housings, pads and exposed cables.
+  function mirror(frame){
+    tracking=true;
+    model.quaternion.copy(frame.rotation);
+    model.scale.set(frame.side*frame.scale,frame.scale,frame.scale);
+    wrist.quaternion.identity();
+    attitude.setFromQuaternion(frame.rotation,'ZXY');
+    // The forearm follows most of a large turn. The remainder is taken
+    // up by the wrist, keeping the cuff and linkage around a shared pivot.
+    fore.rotation.set(-.38*Math.sin(attitude.x),0,-.48*frame.side*Math.sin(attitude.z),'XYZ');
+    joints[0]=-fore.rotation.z;joints[1]=-fore.rotation.x;
+    joints[19]=attitude.y*frame.side;
+    fingers.forEach(({base,planes},i)=>{
+      const {spread,twist,fold}=frame.digits[i];
+      base.rotation.set(0,0,spread,'ZYX');
+      planes.forEach((o,k)=>o.rotation.set(fold[k],k===0?twist:0,0,'XYZ'));
+      if(i<4){
+        const j=2+3*i;
+        joints[j]=-spread;joints[j+1]=fold[0];joints[j+2]=fold[1]+fold[2];
+      }else{
+        joints[14]=spread;joints[15]=twist;
+        for(let k=0;k<3;k++)joints[16+k]=fold[k];
+      }
+    });
+  }
   function pose(t,amount,fx,fy,roll,mix,compression=0){
+    if(tracking){
+      tracking=false;
+      model.scale.setScalar(1);
+      fore.rotation.x=0;
+      fingers[4].planes[0].rotation.y=0;
+    }
     // The four fingers cradle the block before the opposing thumb seats it.
     const grip=.79*amount;
     wrist.rotation.set((fy*5+Math.sin(t*.85)*2.1-6*grip-4*compression)*D, (11*fx+Math.sin(t*.54)*5)*D,(fx*3+Math.cos(t*.57)*2.4)*D,'YXZ');
@@ -212,5 +246,5 @@ window.buildManipulator = function(T) {
       }
     });
   }
-  return {model,wrist,fore,palm,fingers,pose,joints};
+  return {model,wrist,fore,palm,fingers,pose,mirror,joints};
 };
