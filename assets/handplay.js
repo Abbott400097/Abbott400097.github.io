@@ -1,4 +1,20 @@
 'use strict';
+// Use the same view cone, finger curls and grip limits in practice and play.
+window.readHandGesture=function(pose,armed){
+   const {grip}=pose;
+   const {palm}=pose;
+   // Knuckles can occlude one another as the fingers curl. Retain a wider
+   // envelope on the way into a fist, but never accept the back of a hand.
+   const closing=armed&&pose.grip>.31;
+   const face=closing?.34:armed?.57:.73,up=closing?.47:armed?.58:.72;
+   const roll=closing?.91:armed?.81:.66;
+   const correction=!palm?.known||palm.facing<face?'face':
+     palm.up<up||Math.abs(palm.roll)>roll?'upright':null;
+   const fingers=pose.digits.slice(0,4).map(d=>d.fold.reduce((s,k)=>s+k,0));
+   const open=grip<=.275&&fingers.filter(a=>a<1.08).length>=3;
+   const closed=grip>=.52&&fingers.filter(a=>a>1.62).length>=3;
+   return {correction,open,closed};
+};
 /* Each open palm arms one round. Latch the aim at exposure, before asynchronous inference. */
 window.createHandPilot=function({hero,refresh,game,webgl,cue}){
  const $=s=>document.querySelector(s), panel=$('#orbit-console'),exit=$('#quit-orbit');
@@ -23,7 +39,7 @@ window.createHandPilot=function({hero,refresh,game,webgl,cue}){
    if(kind==='lost')return T('Hand lost · Show an open palm','手离开了画面，请重新张开手掌');
    if(kind==='face')return T('Turn your palm toward the camera','请把掌心转向镜头');
    if(kind==='upright')return T('Raise your fingers · wrist below','指尖朝上，手腕在下');
-   if(!seen)return T('Palm to camera · fingers up','掌心朝向镜头，指尖朝上');
+   if(!seen)return T('Show your palm · fingers up','请张开手掌，指尖朝上');
    if(!armed)return kind==='opening'?T('Hold steady…','保持张开…'):T('Open your hand to start','张开手掌开始这一轮');
    return T('Make a fist when the rings meet','双环重合时握拳');
  }
@@ -79,14 +95,7 @@ window.createHandPilot=function({hero,refresh,game,webgl,cue}){
    }
    if(performance.now()-sample.time>800){lost();return}
    missing=false;seen=idle=performance.now();
-   const {palm}=pose;
-   // Knuckles can occlude one another as the fingers curl. Retain a wider
-   // envelope on the way into a fist, but never accept the back of a hand.
-   const closing=armed&&pose.grip>.31;
-   const face=closing?.34:armed?.57:.73,up=closing?.47:armed?.58:.72;
-   const roll=closing?.91:armed?.81:.66;
-   const correction=!palm?.known||palm.facing<face?'face':
-     palm.up<up||Math.abs(palm.roll)>roll?'upright':null;
+   const {correction,open,closed}=readHandGesture(pose,armed);
    if(correction){
      first=openAt=null;model=null;grip=0;
      bars.forEach(el=>el.classList.remove('lit'));
@@ -103,9 +112,6 @@ window.createHandPilot=function({hero,refresh,game,webgl,cue}){
    if(armed&&side!==pose.side){
      reset();game().rearm();status('open');return;
    }
-   const fingers=pose.digits.slice(0,4).map(d=>d.fold.reduce((s,k)=>s+k,0));
-   const open=grip<=.275&&fingers.filter(a=>a<1.08).length>=3;
-   const closed=grip>=.52&&fingers.filter(a=>a>1.62).length>=3;
    if(!armed){
      if(!open){openAt=null;status('spread');return}
      if(openAt===null||side!==pose.side){side=pose.side;openAt=sample.time;status('opening');return}

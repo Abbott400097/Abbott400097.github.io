@@ -1,40 +1,27 @@
 /* Single local camera session. No telemetry, raw frames or poses are retained. */
 (()=>{
 'use strict';
-const $=s=>document.querySelector(s),panel=$('#mirror'),start=$('#mirror-start'),canvas=$('#reflection');
-const note=$('.mirror-response'),video=document.createElement('video');
+const $=s=>document.querySelector(s),panel=$('#mirror'),start=$('#mirror-start');
+let canvas=$('#reflection');
+const note=$('.mirror-response'),video=$('#mirror video'),practice=createGripPractice(panel);
 video.muted=true;video.playsInline=true;
 const T=(en,cn)=>document.documentElement.lang.startsWith('zh')?cn:en;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-let rig,guide,frame,raf=0,previous=0,began=0,run=null,marks=[];
+let rig,frame,rest,raf=0,previous=0,began=0,run=null,marks=[];
 const play=window.mainHand;
 const fragment=()=>{if(location.hash==='#mirror')history.replaceState(null,'',location.pathname+location.search)};
 const shot=document.createElement('canvas'),raw=shot.getContext('2d',{alpha:false});
 const tracksOff=s=>s?.getTracks().forEach(track=>track.stop());
 const message=s=>{if(note.textContent!==s)note.textContent=s};
-function stick(c,pts){
- const g=c.getContext('2d'),w=c.width,h=c.height;
- g.clearRect(0,0,w,h);if(!pts)return;
- const at=i=>[w*pts[i].x,h*pts[i].y];
- const draw=(indices,color,r)=>{
-   g.beginPath();g.strokeStyle=color;g.lineWidth=r;g.lineCap='round';g.lineJoin='round';
-   indices.forEach((i,j)=>j?g.lineTo(...at(i)):g.moveTo(...at(i)));g.stroke();
- };
- const bones=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]];
- {
-  g.save();g.translate(w,0);g.scale(-1,1);
-  for(const part of bones){draw(part,'#485876',w*.037);draw(part,'#adbed6',w*.019)}
- }
- for(const part of bones)draw(part,'#a6ffe8',1.8);
- pts.forEach((_,i)=>{g.beginPath();g.arc(...at(i),w*.014,0,7);g.fillStyle=i%4?'#fff6e3':'#ffb264';g.fill()});
- g.restore();
-}
 function resize(){
  if(!panel.open)return;
  const w=canvas.clientWidth,h=canvas.clientHeight;
- if(rig&&w&&h)rig.resize(w,h,Math.min(1.45,devicePixelRatio||1));
+ if(!w||!h)return;
+ const ratio=Math.min(1.45,devicePixelRatio||1);
+ if(rig)rig.resize(w,h,ratio);
+ else if(canvas.dataset.flat){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
 }
-new ResizeObserver(resize).observe(canvas);
+const observer=new ResizeObserver(resize);observer.observe(canvas);
 // Articulated preview, used only before the camera starts.
 function demonstrate(flexes=[0,0,0,0,0],side='Right',roll=0,yaw=0,dx=0,dy=0) {
  const T=THREE,V=T.Vector3;
@@ -64,15 +51,15 @@ function render(ms){
  if(ms-previous<26)return;
  previous=ms;
  const t=reduced.matches?0:(ms-began)/1000;
- if(!run){
+ if(!run?.stream){
    const q=Math.pow((1-Math.cos(t*1.65))*.5,1.5)*.95;
    const fingers=[q*.7,q*.88,q*.93,q,q*.97];
-   guide=demonstrate(fingers,'Right',7*Math.sin(t*.83),17*Math.sin(t*1.25));
+   const guide=demonstrate(fingers,'Right',7*Math.sin(t*.83),17*Math.sin(t*1.25));
    frame=retargetHand(guide,'Right');
  }
  if(!frame)return;
  if(rig)rig.render(t,{mirror:frame,gold:Number(document.documentElement.dataset.gold||0)});
- else stick(canvas,guide);
+ else drawPracticeArm(canvas,frame,Number(document.documentElement.dataset.gold||0));
  marks.forEach((bar,i)=>{
    const digit=frame.digits[(i+4)%5];
    const amount=Math.min(100,Math.max(0,digit.fold.reduce((a,b)=>a+b,0)* (i===0?54:26)));
@@ -82,15 +69,17 @@ function render(ms){
 function stop(reason=''){
  const session=run;run=null;
  if(session){
-   clearTimeout(session.timer);cancelAnimationFrame(session.poll);
+   clearTimeout(session.timer);clearTimeout(session.transition);clearTimeout(session.idle);
+   cancelAnimationFrame(session.poll);
    tracksOff(session.stream);session.worker?.terminate();
    for(const url of session.blobs)URL.revokeObjectURL(url);
  }
  video.pause();video.srcObject=null;
  raw.clearRect(0,0,shot.width,shot.height);
- guide=frame=null;retargetHand.reset();delete panel.dataset.camera;delete panel.dataset.tracked;
+ frame=rest=null;retargetHand.reset();practice.end();
  start.disabled=false;start.querySelector('span').textContent=T('Enable camera','开启摄像头');
  message(reason);
+ if(panel.open){resize();start.focus({preventScroll:true})}
 }
 async function workerFiles(session){
  const files={};
@@ -143,23 +132,34 @@ async function begin(){
  session.stream=stream;
  stream.getVideoTracks()[0].onended=()=>{if(current())interrupt(T('Camera disconnected.','摄像头已断开。'))};
  try{
-   session.playing=true;fragment();cancelAnimationFrame(raf);
-   panel.close();
-   retargetHand.reset();play.begin(()=>stop());
+   // Keep both previews visible. Only a completed warm-up starts the game.
+   retargetHand.reset();
+   rest=frame=retargetHand(demonstrate(),'Right');
+   retargetHand.reset();practice.start();resize();
+   message('');
    session.timer=setTimeout(fail,60000);
    video.srcObject=stream;await video.play();
    if(!current())return;
-   const aspect=video.videoWidth/video.videoHeight||4/3;
+   let aspect=video.videoWidth/video.videoHeight||4/3;
    const files=await workerFiles(session);if(!current())return;
    const worker=session.worker=new Worker(files['tracker.js']);
    let busy=false,lastVideoTime=-1,lastSent=-100;
    let aim;
-   shot.width=Math.min(720,video.videoWidth);shot.height=Math.round(shot.width/aspect);
+   function fitCamera(){
+     aspect=video.videoWidth/video.videoHeight||4/3;
+     shot.width=Math.min(720,video.videoWidth);shot.height=Math.round(shot.width/aspect);
+   }
+   fitCamera();
    const loop=async stamp=>{
      if(!current())return;
      session.poll=requestAnimationFrame(loop);
      if(busy||video.readyState<2||video.currentTime===lastVideoTime||stamp-lastSent<37)return;
-     aim=play.sample();if(!aim)return;
+     aim=session.playing?play.sample():{practice:true,time:performance.now()};
+     if(!aim)return;
+     if(video.videoHeight&&Math.abs(video.videoWidth/video.videoHeight-aspect)>.001){
+       fitCamera();
+       if(!session.playing)practice.resize(shot.width,shot.height);
+     }
      session.timer=setTimeout(fail,12000);
      busy=true;lastVideoTime=video.currentTime;lastSent=stamp;
      try{
@@ -170,16 +170,40 @@ async function begin(){
        worker.postMessage({image,stamp:Math.round(stamp)},[image]);
      }catch{fail()}
    };
+   function waitForHand(){
+     clearTimeout(session.idle);
+     session.idle=setTimeout(()=>interrupt(T('No hand detected. Camera stopped.','长时间未检测到手，摄像头已关闭。')),60000);
+   }
+   function enterGame(){
+     if(!current()||!panel.open)return;
+     session.playing=true;fragment();cancelAnimationFrame(raf);
+     panel.close();practice.end();frame=rest=null;
+     retargetHand.reset();play.begin(()=>stop());
+     if(!current())return;
+     play.loaded();
+   }
    worker.onerror=fail;
    worker.onmessage=({data})=>{
      if(!current())return;
      if(data.failure){console.warn('Hand tracking:',data.failure);fail();return}
      if(data.ready){
-       clearTimeout(session.timer);retargetHand.reset();play.loaded();session.poll=requestAnimationFrame(loop);return;
+       clearTimeout(session.timer);retargetHand.reset();
+       practice.loaded(shot.width,shot.height);waitForHand();
+       session.poll=requestAnimationFrame(loop);return;
      }
      clearTimeout(session.timer);busy=false;
+     // The final practice frame can return after the handoff. Never let it
+     // arm or score the first real catch.
+     if(session.playing&&aim.practice)return;
      const result=retargetHand(data.points,data.label,aspect);
-     play.receive(result,null,null,aim);
+     if(session.playing){play.receive(result,null,null,aim);return}
+     const pose=performance.now()-aim.time<=800?result:null;
+     if(pose&&!session.transition)waitForHand();
+     if(pose||!panel.hasAttribute('data-tracked'))frame=pose||rest;
+     if(practice.read(pose,data.points,aim.time)){
+       clearTimeout(session.idle);
+       session.transition=setTimeout(enterGame,1850);
+     }
    };
    worker.postMessage({files});
  }catch{fail()}
@@ -195,7 +219,11 @@ function open(){
    const d=document.createElement('div');d.textContent=label;scales.append(d);return d.appendChild(document.createElement('i'));
  });
  if(!rig&&!canvas.dataset.flat){
-   try{rig=kineticScene(canvas)}catch{canvas.dataset.flat='1';canvas.width=800;canvas.height=600}
+   try{rig=kineticScene(canvas)}catch{
+     // A failed WebGL context can leave its canvas unavailable to Canvas2D.
+     const flat=canvas.cloneNode(false);observer.unobserve(canvas);canvas.replaceWith(flat);canvas=flat;
+     canvas.dataset.flat='1';observer.observe(canvas);
+   }
  }
  resize();cancelAnimationFrame(raf);raf=requestAnimationFrame(render);
 }

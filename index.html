@@ -34,7 +34,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="contact.css?v=orbit-10">
 <link rel="stylesheet" href="assets/editions.css?v=orbit-10">
 <link rel="stylesheet" href="editorial.css?v=orbit-10">
-<link rel="stylesheet" href="assets/mirror.css?v=orbit-12">
+<link rel="stylesheet" href="assets/mirror.css?v=orbit-17">
 <script defer src="campus.js?v=orbit-10"></script>
 <script defer src="site.js?v=orbit-14"></script>
 <script defer src="memory.js?v=orbit-10"></script>
@@ -49,7 +49,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/wash.js?v=orbit-12"></script>
 <script defer src="orbit.js?v=orbit-16"></script>
 <script defer src="assets/audio.js?v=orbit-16"></script>
-<script defer src="assets/handplay.js?v=orbit-12"></script>
+<script defer src="assets/handplay.js?v=orbit-17"></script>
 <script defer src="assets/flatprint.js?v=orbit-15"></script>
 <script defer src="motion.js?v=orbit-16"></script>
 <script defer src="projects.js?v=orbit-10"></script>
@@ -58,7 +58,9 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/chronophoto.js?v=orbit-12"></script>
 <script defer src="assets/editions.js?v=orbit-12"></script>
 <script defer src="assets/retarget.js?v=orbit-12"></script>
-<script defer src="assets/mirror.js?v=orbit-12"></script>
+<script defer src="assets/preview-arm.js?v=orbit-17"></script>
+<script defer src="assets/practice.js?v=orbit-17"></script>
+<script defer src="assets/mirror.js?v=orbit-17"></script>
 <link rel="stylesheet" href="assets/field.css?v=orbit-10">
 <link rel="stylesheet" href="assets/cuts.css?v=orbit-10">
 <script defer src="assets/kinetic.js?v=orbit-10"></script>
@@ -417,20 +419,47 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 </dialog>
 <dialog id="mirror" aria-labelledby="mirror-title" aria-describedby="mirror-note">
  <div class="band">
-  <span class="mono"><i class="mirror-dot"></i><span data-zh="机械手  /  手势抓取">Shadow Hand / Camera game</span></span>
-  <button class="close" data-title="Close and stop camera|关闭并停止摄像头"><svg class="ic" aria-hidden="true"><use href="#cross"/></svg></button>
+  <span class="mono"><i class="mirror-dot"></i><span class="before-feed" data-zh="机械手  /  手势抓取">Shadow Hand / Camera game</span><span class="practice-only" data-zh="摄像头已开启  /  试握练习">Camera on / Practice</span></span>
+  <button class="close" data-title="Close and stop camera|关闭并停止摄像头"><span class="practice-only" data-zh="关闭摄像头">Stop camera</span><svg class="ic" aria-hidden="true"><use href="#cross"/></svg></button>
  </div>
  <div class="mirror-room">
   <div class="mirror-copy">
    <h2 id="mirror-title" data-zh="换你来动。">Your <em>move.</em></h2>
-   <p id="mirror-note" data-zh="竖起一只手，掌心朝向摄像头，指尖向上。机械手会跟着你动。双环重合时握拳，再张开手开始下一轮。">Hold one hand upright, palm toward the camera. The robot follows your fingers. Make a fist when the rings meet. Open your hand to play again.</p>
+   <p id="mirror-note" data-zh="开启摄像头后，举起一只手，掌心正对镜头。你会看到机械手跟着你动。先练习一次握拳，成功后再开始三轮挑战。">Raise one open hand with your palm toward the camera. Watch the robot follow your fingers. Try one practice grip before the three timed catches.</p>
    <div class="mirror-response" role="status" aria-live="polite"></div>
    <button id="mirror-start" aria-describedby="local-note"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg><span data-zh="开启摄像头">Enable camera</span></button>
    <p id="local-note" data-zh="仅在本机识别，不录制、不上传。三轮结束、退出游戏或切换标签页会关闭摄像头。">On-device only. No recording or uploads. The camera stops after three rounds, on exit or when you switch tabs.</p>
   </div>
+  <div class="practice-only practice-head">
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <h2 id="practice-title" tabindex="-1"></h2>
+      <p id="practice-hint"></p>
+    </div>
+    <ol class="gesture-steps" aria-hidden="true">
+      <li><b>1</b><span data-zh="张开手掌">Open palm</span></li>
+      <li><b>2</b><span data-zh="握拳">Make a fist</span></li>
+      <li><b>3</b><span data-zh="开始">Play</span></li>
+    </ol>
+  </div>
+  <div class="practice-only practice-eye">
+    <div class="view-caption mono"><span data-zh="你的画面">Your camera</span><span id="palm-status"></span></div>
+    <div class="camera-view" aria-hidden="true">
+      <video muted playsinline disablepictureinpicture></video>
+      <canvas id="palm-skeleton"></canvas>
+      <svg class="palm-guide" viewBox="0 0 235 300" fill="none" aria-hidden="true">
+       <path d="M89 286C88 256 75 242 57 222L14 160Q6 148 17 140Q26 134 38 145L69 173L48 64C44 42 71 36 76 57L94 128L88 26C87 4 116 3 117 25L124 121L133 37C136 16 162 19 161 42L155 128L173 79C179 59 203 66 199 86L187 154C185 167 192 190 178 226C171 245 164 257 166 286"/>
+      </svg>
+    </div>
+  </div>
   <div class="mirror-art" aria-hidden="true">
+    <div class="practice-only view-caption mono"><span data-zh="机械手">Shadow Hand</span><span id="robot-status"></span></div>
     <canvas id="reflection"></canvas>
     <div class="mirror-scales mono"></div>
+  </div>
+  <div class="practice-only practice-foot">
+    <div class="match-label"><i aria-hidden="true"></i><strong id="match-text"></strong></div>
+    <div class="match-track" aria-hidden="true"><i></i></div>
+    <span class="device-note"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6.5 8V5a3.5 3.5 0 017 0v3M10 12v2"/></svg><span data-zh="仅在本机识别，不录制">On device · No recording</span></span>
   </div>
  </div>
 </dialog>

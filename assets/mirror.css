@@ -19,8 +19,6 @@
 #mirror-start:hover{background:#fff0d0}
 #mirror-start[disabled]{opacity:.6;cursor:wait}
 #mirror-start .ic{width:20px;height:20px}
-#mirror[data-camera] #mirror-start{background:transparent;color:var(--ink);border:1px solid #64768f;margin-top:16px}
-#mirror[data-camera] #mirror-start:hover{border-color:var(--ink)}
 .mirror-response{color:var(--glint);font-size:14px;line-height:1.45;text-wrap:pretty}
 .mirror-response:not(:empty){margin-top:16px}
 #mirror[data-tracked] .mirror-response{color:#7af9cb}
@@ -30,10 +28,6 @@
 .mirror-scales div{display:grid;gap:7px;width:clamp(43px,5vw,68px);text-align:center}
 .mirror-scales i{height:3px;background:linear-gradient(90deg,var(--glint) var(--read,0%),#344154 var(--read,0%))}
 
-
-
-#mirror[data-camera] #mirror-title{font-size:clamp(36px,4.35vw,62px)}
-#mirror[data-camera] #mirror-note{font-size:15px}
 @media(max-width:760px){
  #orbit-console[data-phase=final] #mirror-invite{left:calc(50% + 22px);bottom:calc(100% + 6px);height:36px;font-size:12px;padding:0 13px}
  #mirror-lab{font-size:12px;margin-right:8px;gap:6px}
@@ -43,16 +37,13 @@
  .mirror-copy{padding:14px 6% 25px;width:100%}
  #mirror-note{max-width:45ch;line-height:1.42;font-size:14px}
  #local-note{max-width:52ch;font-size:12px}
- #mirror-title,#mirror[data-camera] #mirror-title{font-size:clamp(33px,10vw,49px);margin-bottom:10px}
- #mirror-title:lang(zh-CN),#mirror[data-camera] #mirror-title:lang(zh-CN){font-size:26px}
+ #mirror-title{font-size:clamp(33px,10vw,49px);margin-bottom:10px}
+ #mirror-title:lang(zh-CN){font-size:26px}
  #mirror-start{margin-top:16px;width:100%;height:44px}
 
- #mirror[data-camera] #mirror-note{display:none}
- #mirror[data-camera] .mirror-scales{left:3%;gap:5px;padding:8px;font-size:9px}
- #mirror[data-camera] .mirror-scales div{width:11vw}
  .mirror-response:not(:empty){margin-top:10px}
 }
-@media(max-height:540px) and (orientation:landscape){.mirror-room{display:grid;min-height:0}.mirror-art{order:0;height:auto}.mirror-copy{padding:16px}#mirror-title,#mirror[data-camera] #mirror-title{font-size:28px}#mirror-note,#mirror[data-camera] #mirror-note{display:none}#mirror-start{margin-top:12px}#local-note{font-size:11px}#mirror .band{padding:0 10px 0 16px}.mirror-scales{gap:5px}}
+@media(max-height:540px) and (orientation:landscape){.mirror-room{display:grid;min-height:0}.mirror-art{order:0;height:auto}.mirror-copy{padding:16px} #mirror-title{font-size:28px}#mirror-note{font-size:12px;line-height:1.35;max-width:none}#mirror-start{margin-top:12px;height:38px}#local-note{font-size:11px;margin-top:9px}#mirror .band{padding:0 10px 0 16px}.mirror-scales{gap:5px}}
 @media(max-width:355px){
  #lab .band>span{max-width:128px;line-height:1.45}
  #lab .band{padding-left:14px}
@@ -62,10 +53,16 @@
  #mirror .mirror-scales{gap:6px}
 }
 @media(max-width:760px) and (max-height:670px){
- .mirror-art{height:clamp(213px,40svh,265px)}
+ .mirror-art{height:clamp(185px,36svh,243px)}
+}
+@media(max-width:760px) and (orientation:landscape){
+ #mirror:not([data-camera]) .mirror-room{grid-template-columns:50% 50%}
+ #mirror:not([data-camera]) .mirror-art{height:auto}
+ #mirror:not([data-camera]) .mirror-scales{font-size:8px;gap:5px;padding:5px}
+ #mirror:not([data-camera]) .mirror-scales div{width:34px}
 }
 @media(prefers-reduced-motion:reduce){#orbit-console #mirror-invite{animation:none}}
-/* The grant hands off to the homepage. Stop remains visible for the whole session. */
+/* After practice, Stop remains visible for the whole game. */
 .cam-state,.hero.hand-game .locale,
 .hero.hand-game #orbit-console #strike,.hero.hand-game #orbit-console #mirror-invite,
 .hero.hand-game .oscillo{display:none}
@@ -107,4 +104,144 @@
  .hero.hand-game #quit-orbit:after{content:'Stop'}
  .hero.hand-game #quit-orbit:lang(zh-CN):after{content:'关闭'}
  .hero.hand-game #orbit-console{gap:5px}
+}
+
+/* Camera warm-up. Both surfaces keep the full field of view. */
+#mirror:not([data-camera]) .practice-only,#mirror[data-camera] :is(.mirror-copy,.before-feed){display:none}
+#mirror[data-camera]{
+ --match:0;--signal:var(--glint);--yes:#70f4cc;--gutter:clamp(18px,3vw,42px);
+ width:min(1080px,94vw);max-height:96dvh;background:#090e17;
+}
+#mirror[data-step=fist],#mirror[data-step=matched]{--signal:var(--yes)}
+#mirror[data-correct]{--signal:#ffa182}
+#mirror[data-camera] .band{padding:10px var(--gutter);background:#0b111d}
+#mirror[data-camera] .close{
+ display:flex;gap:9px;align-items:center;justify-content:center;width:auto;padding:0 15px;height:36px;
+ border-radius:24px;font:500 13px/1 var(--sans);color:var(--ink);border:1px solid #425067
+}
+#mirror[data-camera] .close .ic{width:14px;height:14px}
+#mirror[data-camera] .mirror-room{
+ display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto clamp(205px,min(46dvh,35vw),400px) auto;
+ gap:clamp(14px,2.8dvh,26px) 18px;padding:clamp(16px,3dvh,30px) var(--gutter);
+ min-height:0;align-items:stretch
+}
+.practice-head,.practice-foot{grid-column:1/-1;display:flex;align-items:center;gap:20px}
+.practice-head{justify-content:space-between}
+#practice-title{outline:0;font:400 clamp(38px,4.9vw,58px)/1.04 Instrument,serif;margin:0 0 9px;letter-spacing:-.038em}
+#practice-title:lang(zh-CN){font:500 clamp(26px,3.45vw,42px)/1.22 var(--sans);letter-spacing:.01em}
+#practice-title em{color:var(--signal);transition:color .28s}
+#practice-title:lang(zh-CN) em{font-style:normal}
+#practice-hint{min-height:2.84em;font-size:clamp(14px,1.24vw,17px);line-height:1.42;color:#d5ddea;max-width:52ch;text-wrap:pretty}
+.gesture-steps{display:flex;align-items:center;padding:0;margin:0;list-style:none;gap:10px;font:500 13px/1.2 var(--sans);flex:none}
+.gesture-steps li{display:flex;align-items:center;gap:7px;white-space:nowrap;color:#8594ad}
+.gesture-steps li+li:before{content:'';width:clamp(11px,1.6vw,24px);height:1px;background:#3b485d;margin-right:3px}
+.gesture-steps b{display:grid;place-items:center;font:12px/1 Plex,monospace;width:25px;height:25px;border-radius:50%;border:1px solid #404f63}
+.gesture-steps .current{color:var(--ink)}
+.gesture-steps .current b{background:var(--signal);color:#121b28;border:0}
+.gesture-steps .complete,.gesture-steps .complete b{color:var(--yes);border-color:currentColor}
+.practice-eye,#mirror[data-camera] .mirror-art{
+ order:0;isolation:isolate;position:relative;display:block;min-width:0;height:auto;
+ border-radius:12px;overflow:hidden;background:#0d1523;box-shadow:0 0 0 1px #283448
+}
+#mirror[data-camera] .mirror-art{
+ background:radial-gradient(ellipse at 50% 62%,#2b415f99,transparent 75%),radial-gradient(#7da7cc2d .8px,transparent 1px) 50% 30%/18px 18px,#0d1523
+}
+.view-caption{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:36px;z-index:2;font-size:10.5px;letter-spacing:.08em;color:#dce6f4}
+.view-caption span:last-child{color:var(--muted);display:flex;align-items:center;gap:7px}
+.view-caption span:last-child:before{content:'';width:5px;height:5px;background:currentColor;border-radius:50%}
+#palm-status,#mirror[data-tracked] #robot-status{color:var(--signal)}
+.camera-view{position:absolute;inset:36px 0 0;overflow:hidden;background:#060a11}
+.camera-view :is(canvas,video){position:absolute;inset:0;object-fit:contain;display:block;width:100%;height:100%;transform:scaleX(-1)}
+.camera-view video{filter:saturate(.83) brightness(.84)}
+.camera-view video::-webkit-media-controls{display:none!important}
+.palm-guide{
+ position:absolute;width:100%;height:81%;left:0;top:9.5%;stroke:#fffaf0;stroke-dasharray:8 6;stroke-width:2.3;
+ stroke-linejoin:round;stroke-linecap:round;fill:#f8bb6817;filter:drop-shadow(0 1px 4px #08101aec);opacity:.95;transition:opacity .16s
+}
+#mirror[data-tracked] .palm-guide,#mirror[data-step=loading] .palm-guide{opacity:0}
+#mirror[data-camera] #reflection{top:23px;bottom:auto;height:calc(100% - 55px);mask-image:linear-gradient(transparent,#000 5%,#000 96%,transparent);transition:opacity .2s}
+#mirror[data-camera]:not([data-tracked]) #reflection{opacity:.62}
+#mirror[data-camera] .mirror-scales{
+ left:7%;width:86%;bottom:9px;padding:0;gap:12px;display:grid;grid-template-columns:repeat(5,1fr);
+ font-size:10px;line-height:1.1;background:none;letter-spacing:.025em
+}
+#mirror[data-camera] .mirror-scales div{width:auto;gap:5px}
+#mirror[data-camera] .mirror-scales i{background:linear-gradient(90deg,var(--signal) var(--read,0%),#344154 var(--read,0%))}
+.practice-foot{gap:18px;min-height:27px}
+.match-label,.device-note{display:flex;align-items:center;gap:9px;font:500 14px/1.3 var(--sans)}
+.match-label{color:var(--signal)}
+.match-label strong{font-weight:530}
+.match-label i{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;border:1px solid currentColor;flex:none}
+.match-label i:before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}
+#mirror:is([data-step=fist],[data-step=matched]) .match-label i:before{
+ background:none;border-radius:0;width:8px;height:4px;border-left:1.6px solid;border-bottom:1.6px solid;transform:translateY(-1px) rotate(-45deg)
+}
+.match-track{position:relative;flex:1;min-width:35px;overflow:hidden;height:4px;border-radius:4px;background:#253145}
+.match-track:after{content:'';position:absolute;inset:0 auto 0 calc(50% - 2px);width:4px;background:#090e17}
+.match-track i{display:block;width:100%;height:100%;background:var(--signal);transform-origin:left;transform:scaleX(var(--match));transition:transform .1s linear}
+.device-note{color:#a2b0c7;font-size:12px;font-weight:400}
+.device-note svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+@media(max-width:920px){
+ .gesture-steps{gap:6px;font-size:12px}
+ .gesture-steps li{gap:5px}
+ .gesture-steps li+li:before{width:10px}
+ .view-caption{font-size:9.5px;letter-spacing:.04em;padding:0 10px}
+ #mirror[data-camera] .mirror-scales{gap:6px;left:5%;width:90%;font-size:9px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #mirror[data-camera]{--gutter:16px}
+ #mirror[data-camera] .mirror-room{
+   grid-template-columns:100%;grid-template-rows:auto repeat(2,clamp(151px,min(calc((96dvh - 287px)/2),67vw),345px)) auto;
+   padding:14px var(--gutter);gap:12px
+ }
+ #mirror[data-camera] .band{padding:8px var(--gutter)}
+ #mirror[data-camera] .band>span{font-size:9.5px;letter-spacing:.045em}
+ #mirror[data-camera] .close{font-size:12px;padding:0 11px;height:32px;gap:6px}
+ .practice-head{display:grid;grid-template-columns:1fr;gap:12px}
+ #practice-title{font-size:clamp(30px,9.5vw,43px);margin-bottom:6px}
+ #practice-title:lang(zh-CN){font-size:clamp(23px,6.8vw,33px)}
+ #practice-hint{font-size:14px;line-height:1.38;min-height:2.76em;max-width:none}
+ .gesture-steps{order:-1;justify-content:space-between;gap:0;width:100%}
+ .gesture-steps b{width:20px;height:20px;font-size:10px}
+ .gesture-steps li+li:before{width:clamp(10px,6vw,42px)}
+ .view-caption{height:27px}
+ .camera-view{top:27px}
+ #mirror[data-camera] #reflection{top:17px;height:calc(100% - 40px)}
+ #mirror[data-camera] .mirror-scales{bottom:6px}
+ #mirror[data-camera] .mirror-scales div{gap:3px}
+ .practice-foot{gap:12px;min-height:20px}
+ .match-label{font-size:13px}.device-note{display:none}
+}
+@media(max-width:355px) and (orientation:portrait),(max-height:670px) and (orientation:portrait){
+ #mirror[data-camera]{--gutter:11px}
+ #mirror[data-camera] .mirror-room{gap:9px;padding-block:10px;grid-template-rows:auto repeat(2,clamp(130px,calc((96dvh - 220px)/2),222px)) auto}
+ #mirror[data-camera] .band>span{font-size:9px;letter-spacing:0}
+ #mirror[data-camera] .band{padding:5px var(--gutter)}
+ #mirror[data-camera] .close{font-size:11px;padding:0 9px;height:30px}
+ #practice-title{font-size:27px}
+ #practice-title:lang(zh-CN){font-size:21px}
+ #practice-hint,.match-label{font-size:12px}
+ .gesture-steps{font-size:11px}.gesture-steps li+li:before{width:9px}
+ .practice-head{gap:8px}
+}
+@media(max-height:610px) and (orientation:landscape),(max-width:760px) and (orientation:landscape){
+ #mirror[data-camera]{--gutter:16px}
+ #mirror[data-camera] .mirror-room{padding-block:9px;gap:10px;grid-template-rows:auto clamp(122px,calc(96dvh - 185px),295px) auto}
+ #mirror[data-camera] .band{padding-block:4px}
+ #mirror[data-camera] .close{height:29px;font-size:12px}
+ .gesture-steps{display:none}
+ #practice-title,#practice-title:lang(zh-CN){font-size:24px;margin:0}
+ #practice-hint{font-size:13px;line-height:1.28}
+ .practice-head>div{display:flex;align-items:center;gap:15px}
+ #practice-title{white-space:nowrap}
+ .view-caption{height:23px;font-size:9px}
+ .camera-view{top:23px}
+ .practice-foot{min-height:19px}
+ .match-label{font-size:12px}
+ #mirror[data-camera] #reflection{top:15px;height:calc(100% - 35px)}
+ #mirror[data-camera] .mirror-scales{bottom:4px;font-size:8px}
+ .device-note{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ #mirror[data-camera] :is(.match-track i,#reflection,.palm-guide,#practice-title em){transition:none}
 }
