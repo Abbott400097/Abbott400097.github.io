@@ -1,4 +1,4 @@
-/* Free flight and direct steering use the same paper glider. All coordinates
+/* Pointer escort and direct steering use the same paper glider. All coordinates
    are local to the continuous area from the top of About to the bottom of Contact. */
 (()=>{
  'use strict';
@@ -16,7 +16,10 @@
  const {sin,cos,abs,atan2,exp,hypot,PI}=Math,TAU=2*PI,clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
  const dist=(p,q)=>hypot(p.x-q.x,p.y-q.y),mix=(p,q,t)=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
  const point=(x,y)=>({x,y}),unit=v=>clamp(v,0,1);
- const rand=()=>Math.random()*TAU,phases=[rand(),rand(),rand(),rand()];
+ // The glider sleeps until an actual movement, tap or keyboard command.
+ // Its apparent distance changes continuously during approach and departure.
+ let flying=false,near=0,departing=null,coast=0,side=1,landing=0;
+ const smooth=t=>t*t*(3-2*t);
  let w=0,h=0,neck=0,size=0,light,visible=false,frame=0,last=0,clock=0,bank=0,yaw=0,tilt=0;
  let plane,trail=[],drag=null,cursor=null,route=[],saved=[],hold=0,energy=0,leg=null,burst=null;
  let vx=0,vy=0,blue=0,ink=1,top=0,bar=0,labels=[],pointer=null,mark=null;
@@ -33,13 +36,19 @@
    survey=on;dock.dataset.pilot=on?'satellite':'plane';
    if(on){
      const o=globe.orbit;
+     if(!flying){
+       // Materialise on the outer ellipse when the map is the first stop.
+       plane=point(mapBox.x+o.cx+cos(o.angle)*o.a,mapBox.y+o.cy+sin(o.angle)*o.a);
+       probe=1;
+     }
+     takeoff();
      phase=atan2(plane.y-mapBox.y-o.cy,plane.x-mapBox.x-o.cx)-o.angle;
      drag=leg=cursor=pointer=burst=null;route=[];hold=0;mark=null;
    }
    if(still()){
      probe=on?1:0;
-     if(!on&&plane&&inside(plane)){plane=drift(0);trail=[]}
-     paint();
+     if(!on)park();
+     else paint();
    }
  }
  function project(dt){
@@ -56,20 +65,24 @@
  function occulted(){
    if(!globe.orbit||!mapBox.width||plane.y<mapBox.y||plane.x<mapBox.x||plane.y>mapBox.y+mapBox.height)return false;
    const x=plane.x-mapBox.x,y=plane.y-mapBox.y;
-   const {labels,painted}=globe.orbit;
+   const {labels,painted,cx,cy,rim}=globe.orbit;
+   if(rim&&abs(hypot(x-cx,y-cy)-rim)<21)return true;
    return labels.some(k=>x>k.x-23&&x<k.right+23&&y>k.a-17&&y<k.b+17)
      ||painted.some(n=>hypot(n.x-x,n.y-y)<n.radius+17);
  }
  const gold=()=>Number(root.dataset.gold)||0;
  function ready(p){
    setSurvey(false);probe=0;
-   leg=drag=cursor=pointer=burst=null;hold=vx=vy=bank=0;energy=.6;
-   route=[];trail=[];ink=1;
+   energy=.6;
+   ink=1;park();
    if(p){plane=point(p.x,p.y-about.getBoundingClientRect().top);yaw=p.yaw}
    if(plane)sync();
  }
  function atlasPass(){
-   if(game.active()||survey||plane.y>mapBox.section)return;
+   if(!flying||departing||game.active()||survey||plane.y>mapBox.section)return;
+   // A pass counts only when the visitor leads the plane, never on its
+   // distant approach, during an idle wait or on its way out.
+   if(leg?.arrival||(!leg&&!drag&&!route.length&&cursor&&dist(plane,cursor)>size*2.3))return;
    const id=window.flightAtlas?.sample(plane.x,plane.y+top,size,gold());
    if(!Number.isInteger(id))return;
    game.record(id);energy=1;if(!still())burst={...plane,t:clock};
@@ -87,36 +100,66 @@
    const low=clamp(bar-top+pad,pad,h-pad),high=clamp(innerHeight-top-pad,low,h-pad);
    return {pad,low,high};
  }
- // Independent, slowly varying currents. A stationary pointer attracts
- // the centre of a moving oval, not the exact position of the glider.
- function drift(t){
-   const {pad,low,high}=bounds(),span=high-low;
-   const [a,b,c,d]=phases;
-   if(cursor){
-     const radius=clamp(Math.min(w*.084,h*.15),44,128);
-     const angle=t*1.68+.56*sin(t*.82+a)+.19*cos(1.33*t+b)+a;
-     // Shift the oval inwards at the edges, rather than flattening a whole
-     // turn against a screen boundary.
-     const rx=Math.min(radius,(w-2*pad)*.44),ry=Math.min(radius,span*.56);
-     const cx=clamp(cursor.x,pad+.88*rx,w-pad-.88*rx);
-     const cy=clamp(cursor.y,low+.72*ry,high-.72*ry);
-     const x=cx+rx*(cos(angle)*(.82+.21*sin(t*.93+c))+.26*sin(t*.66+d));
-     const y=cy+ry*(.61*sin(angle)+.24*sin(2.12*t+b)+.18*cos(t*.94+a));
-     return point(clamp(x,pad,w-pad),clamp(y,low,high));
-   }
-   const x=.51+.36*sin(.71*t+.41)+.071*sin(t*1.53+.3);
-   const y=.5-.35*cos(.81*t)+.09*sin(1.56*t+c)+.045*sin(2.3*t+d);
-   return point(pad+(w-2*pad)*x,low+span*y);
+ function park(){
+   clearTimeout(landing);
+   if(globe.orbit)globe.orbit.craft=null;
+   if(survey){survey=false;dock.dataset.pilot='plane'}
+   flying=false;
+   vx=vy=bank=near=coast=probe=hold=0;
+   departing=leg=drag=cursor=pointer=burst=null;
+   route=[];trail=[];mark=null;
+   note.removeAttribute('data-hide');
+   cancelAnimationFrame(frame);frame=last=0;
+   ctx.clearRect(0,0,w,h);
  }
  function start(){
-   clock=0;vx=vy=bank=0;tilt=-.13;
-   plane=drift(0);
-   trail=[];
-   for(let i=64;i>=0;i--){
-     const t=-i/50;trail.push({...drift(t),t});
+   park();
+   const {low,high}=bounds();
+   plane=point(w*.5,(low+high)*.5);yaw=-.24;tilt=-.13;
+ }
+ function takeoff(){
+   clearTimeout(landing);
+   flying=true;departing=null;coast=0;
+   if(still()){
+     near=1;
+     if(!survey)landing=setTimeout(park,1750);
+   }else if(!frame&&visible&&!obscured()){
+     last=0;frame=requestAnimationFrame(tick);
    }
-   const prev=trail.at(-2);
-   yaw=atan2(plane.y-prev.y,plane.x-prev.x);
+ }
+ function depart(){
+   if(!flying||departing)return;
+   if(still()||near<.04){park();return}
+   cursor=pointer=drag=leg=burst=null;route=[];mark=null;
+   const {low,high}=bounds();
+   const length=clamp(.29*w,116,405),lift=clamp(.31*(high-low),56,225);
+   const direction=plane.x<w*.25?1:plane.x>w*.75?-1:cos(yaw)<0?-1:1;
+   const dy=plane.y<low+.25*(high-low)?lift:-lift;
+   const carry=Math.min(length*.34,48+hypot(vx,vy)*.064);
+   departing={from:plane,t:0,near,
+     out:point(plane.x+carry*cos(yaw),plane.y+carry*sin(yaw)),
+     to:point(plane.x+direction*length,plane.y+dy)};
+ }
+ function followPoint(p){
+   const {pad,low,high}=bounds();
+   return point(clamp(p.x-side*size*.78,pad,w-pad),clamp(p.y+size*.75,low,high));
+ }
+ // One banked approach from the opposite side of the visible area. Only
+ // the end of the curve is steered, keeping the nose and tail continuous.
+ function arrive(p){
+   const {low,high}=bounds(),span=high-low;
+   side=p.x>w*.5?1:-1;
+   const from=point(side>0?w*.06:w*.94,p.y<low+span*.47?high-.1*span:low+.1*span);
+   const dest=followPoint(p),lift=Math.min(span*.38,w*.22)*(from.y>p.y?-1:1);
+   const out=point(from.x+side*w*.17,from.y+lift);
+   plane=from;orientTo(out);ink=1;energy=.55;
+   leg={from,out,near:point(dest.x-side*.21*w,clamp(dest.y+lift*.56,low,high)),
+        to:dest,t:0,duration:clamp(.46+dist(from,dest)*.00031,.56,.87),arrival:true};
+ }
+ function follow(p){
+   if(departing&&near<.11)park();
+   if(!flying)arrive(p);
+   takeoff();
  }
  function orient(dt){
    const speed=hypot(vx,vy);
@@ -134,7 +177,7 @@
    const heading=yaw+atan2(sin(angle-yaw),cos(angle-yaw))*fold;
    const span=size;
    const scale=span+(clamp(mapBox.width*.033,13,19)*(1+.065*depth)-span)*fold;
-   window.drawFlightWings(ctx,{plane,clock,size:scale,energy,bank,yaw:heading,tilt,ink,day:light&&plane.y<neck-64,gold:gold(),still:still(),probe:fold,depth});
+   window.drawFlightWings(ctx,{plane,clock,size:scale*(.13+.87*smooth(near)),energy,bank,yaw:heading,tilt,ink:ink*near,day:light&&plane.y<neck-64,gold:gold(),still:still(),probe:fold,depth});
  }
  function halo(p,r,alpha){
    ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=alpha;
@@ -147,7 +190,7 @@
  }
  function paint(){
    ctx.clearRect(0,0,w,h);
-   if(game.active())return;
+   if(game.active()||!flying)return;
    const phoenix=gold()===3;
    ctx.save();ctx.lineJoin=ctx.lineCap='round';
    if(route.length){
@@ -157,7 +200,7 @@
    }
    // Sample by age and travelled distance so fast displays leave the same wake.
    for(let i=1;i<trail.length;i++){
-     const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66)*(1-.9*probe);
+     const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66)*(1-.9*probe)*near;
      const day=light&&p.y<neck-65;
      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
      ctx.strokeStyle=phoenix?(day?'#c35909':'#ffba34'):day?'#4676c2':'#57aaff';
@@ -205,12 +248,16 @@
  function chime(){cue('release')}
  function reach(p,announce=true){
    plane=point(p.x,p.y);hold=.24;energy=1;
+   // Keep a clicked landing exact until the next movement.
+   if(cursor&&dist(cursor,p)<4)pointer=cursor=null;
    if(announce){burst={...plane,t:clock};chime()}
  }
  // A click commits to a fixed destination. Its first tangent comes from
  // the current velocity, so steering mid-turn never resets the heading.
  function steer(p,target=true){
    setSurvey(false);
+   if(!flying&&!still())arrive(p);
+   takeoff();
    route=[];leg=null;burst=null;energy=1;hold=0;
    if(still()){
      orientTo(p);plane=p;trail=[];atlasPass();paint();return;
@@ -232,12 +279,23 @@
    const prev=plane;
    clock+=dt;energy*=exp(-dt*2.65);
    probe=clamp(probe+dt*(survey?1.6:-2.4),0,1);
-   if(survey)project(dt);
+   if(!departing)near=Math.min(1,near+dt*(survey?2.4:1.49));
+   if(departing){
+     const l=departing,u=unit((l.t+=dt)/(survey?.33:.75)),s=u*(.37+.63*u);
+     near=l.near*(1-smooth(u));
+     if(u===1){park();return}
+     if(survey)project(dt);
+     else plane=mix(mix(l.from,l.out,s),mix(l.out,l.to,s),s);
+   }else if(survey)project(dt);
    else if(leg){
      const l=leg,s=unit((l.t+=dt)/l.duration);
+     if(l.arrival&&cursor){
+       const to=mix(l.to,followPoint(cursor),1-exp(-dt*18));
+       l.near=point(l.near.x+to.x-l.to.x,l.near.y+to.y-l.to.y);l.to=to;
+     }
      const a=mix(l.from,l.out,s),b=mix(l.out,l.near,s),c=mix(l.near,l.to,s);
      plane=mix(mix(a,b,s),mix(b,c,s),s);
-     if(s===1){leg=null;reach(l.to,l.target)}
+     if(s===1){leg=null;if(!l.arrival)reach(l.to,l.target)}
    }else if(route.length){
      let step=dt*clamp(w*.88,530,1480);
      while(route.length){
@@ -247,20 +305,24 @@
      }
      if(!route.length&&!drag)reach(plane);
    }else if(hold>0||drag)hold-=dt;
-   else{
-     // A damped steering force follows a wandering attractor. Limit travel
-     // speed without tying the simulated turn radius to the display rate.
-     const goal=drift(clock),rate=cursor?7.9:3.95;
+   else if(cursor){
+     // A critically damped pursuit settles next to the pointer without an
+     // idle loop or a periodic offset that drags the plane back and forth.
+     const goal=followPoint(cursor),rate=12.8;
      const dx=plane.x-goal.x,dy=plane.y-goal.y,f=exp(-dt*rate);
      const x=goal.x+(dx+(vx+rate*dx)*dt)*f;
      const y=goal.y+(dy+(vy+rate*dy)*dt)*f;
      const cap=dt*clamp(w*.86,510,1390);
      plane=mix(plane,point(x,y),Math.min(1,cap/(hypot(x-plane.x,y-plane.y)||1)));
    }
+   if(!departing&&!survey&&!drag&&!leg&&!route.length&&hold<=0){
+     coast+=dt;
+     if(coast>1.05)depart();
+   }
    vx=(plane.x-prev.x)/dt;vy=(plane.y-prev.y)/dt;
    orient(dt);
    const overlap=labels.some(r=>plane.x>r.x-size&&plane.x<r.right+size&&plane.y>r.y-size*.65&&plane.y<r.bottom+size*.65);
-   const alpha=occulted() ? .17 : overlap ? .31 : 1;
+   const alpha=occulted() ? .17 : overlap ? (leg?.arrival ? .58 : .34) : 1;
    ink+=(alpha-ink)*(1-exp(-dt*22));
    blue+=((mark===0?1:0)-blue)*(1-exp(-dt*7));
    while(trail.length&&clock-trail[0].t>1.66)trail.shift();
@@ -269,29 +331,29 @@
  }
  function tick(now){
    frame=0;
-   if(!visible||obscured()||still()||game.active())return;
+   if(!visible||!flying||obscured()||still()||game.active())return;
    const dt=last?clamp((now-last)*.001,.001,.065):1/60;last=now;
    // Fixed upper bound keeps a background-tab delay from making a long chord.
    const steps=Math.ceil(dt*90);
-   for(let i=0;i<steps;i++)advance(dt/steps);
+   for(let i=0;i<steps&&flying;i++)advance(dt/steps);
+   if(!flying)return;
    atlasPass();
    paint();frame=requestAnimationFrame(tick);
  }
  function sync(){
    if(!plane&&w)start();
    cancelAnimationFrame(frame);frame=last=0;
-   if(game.active()){ctx.clearRect(0,0,w,h);return}
-   if(!visible||obscured()){drag=leg=cursor=burst=null;route=[];return}
-   if(still()){drag=leg=cursor=burst=null;route=[];trail=[];vx=vy=0;ink=1;probe=survey?1:0}
-   paint();if(!still())frame=requestAnimationFrame(tick);
+   if(!visible||obscured()||game.active()||still()){park();return}
+   if(flying){paint();frame=requestAnimationFrame(tick)}
  }
  function inside(p){return p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h}
  function locate(){
    top=about.getBoundingClientRect().top;
    if(game.active())return;
-   if(survey&&(top+mapBox.y>innerHeight-35||top+mapBox.y+mapBox.height<bar+35))setSurvey(false);
+   if(survey&&(top+mapBox.y>innerHeight-35||top+mapBox.y+mapBox.height<bar+35))park();
    const p=pointer&&point(pointer.x,pointer.y-top);
    cursor=inside(p)&&pointer.y>=bar?p:null;
+   if(pointer&&!cursor&&!drag&&!leg&&!route.length)depart();
  }
  function resize(){
    const r=about.getBoundingClientRect(),nw=root.clientWidth,nh=Math.round(footer.getBoundingClientRect().bottom-r.top);
@@ -304,7 +366,7 @@
    top=r.top;w=nw;h=nh;
    size=clamp(10+w*.015,17.5,37);
    if(!mapBox.width)setSurvey(false);
-   labels=[...document.querySelectorAll('#contact h2,#contact .address,#contact .mail-copy,#contact .foot>*,#about h2,#about .statement,#education,#about .facts dl,#about .facts summary,#at-note,#connections .catalog>*,#flight .air-heading,#flight .air-readout')].filter(el=>el.getClientRects().length).map(el=>{
+   labels=[...document.querySelectorAll('#contact h2,#contact .address,#contact .mail-copy,#contact .foot>*,#about h2,#about .statement,#education>:not(#old-well),#about .facts dl,#about .facts summary,#at-note,#connections .catalog>*,#flight .air-heading,#flight .air-readout')].filter(el=>el.getClientRects().length).map(el=>{
      const b=el.getBoundingClientRect();
      return {x:b.x,right:b.right,y:b.y-top,bottom:b.bottom-top};
    });
@@ -337,12 +399,17 @@
  function move(e){
    if(!e.isPrimary)return;
    if(game.active()||obscured())return;
-   if(inspecting(e.target)){setSurvey(true);return}
+   if(inspecting(e.target)){if(visible&&e.isTrusted)setSurvey(true);return}
    if(e.pointerType!=='touch')setSurvey(false);
    if(e.pointerType==='mouse'||e.pointerType==='pen'){
-     pointer=point(e.clientX,e.clientY);
-     if(visible){
-       locate();
+     if(!visible||!e.isTrusted)return;
+     const p=local(e);
+     if(!drag&&(!inside(p)||e.clientY<bar||e.target.closest('#airway,.mast,dialog'))){
+       depart();return;
+     }
+     if(!still()){
+       follow(p);
+       pointer=point(e.clientX,e.clientY);cursor=p;
        const row=e.target.closest?.('.mail-row');
        mark=row?Number(!!row.previousElementSibling?.matches('.mail-row')):null;
      }
@@ -386,7 +453,9 @@
    drag=null;
    if(still()){atlasPass();paint()}
  }
- function leave(){pointer=cursor=drag=null;mark=null}
+ // A touchscreen reports pointerleave immediately after each tap. Let the
+ // committed flight reach the tap, but discard any cancelled scroll gesture.
+ function leave(e){if(e.pointerType!=='touch')depart()}
  // A tap on a tool or the globe can take the controls from a run without
  // changing the active ring or stealing keyboard focus.
  dock.addEventListener('focusin',e=>{
@@ -429,16 +498,13 @@
  }
  window.addEventListener('hashchange',deeplink);
  narrow.addEventListener('change',()=>switchView(game.active()?'flight':dock.dataset.view));
- globe.addEventListener('pointerenter',e=>{
-   if(e.pointerType!=='touch'&&!game.active())setSurvey(true);
- });
  // Observe the underlying elements. No capture, preventDefault or synthetic
  // clicks: email, copy, selection and mobile scrolling keep their native roles.
  window.addEventListener('pointermove',move,{passive:true});
  window.addEventListener('pointerdown',down,{passive:true});
  window.addEventListener('pointerup',up,{passive:true});
  window.addEventListener('pointercancel',e=>{
-   if(drag?.id===e.pointerId){drag=leg=burst=null;route=[];hold=0}
+   if(drag?.id===e.pointerId)park();
    if(e.pointerType!=='mouse')pointer=cursor=null;
  },{passive:true});
  document.addEventListener('click',e=>{
@@ -448,21 +514,25 @@
    const r=pin.getBoundingClientRect();top=about.getBoundingClientRect().top;
    steer(point(r.left+r.width/2,r.top+r.height/2-top),false);
  });
- root.addEventListener('pointerleave',leave);window.addEventListener('blur',leave);
+ root.addEventListener('pointerleave',leave);window.addEventListener('blur',park);
  function replay(){
    const points=saved.map(p=>point(p.x*w,p.y*h));
-   if(still()){steer(points.at(-1)||point(w*.68,neck*.61));return}
-   pointer=cursor=null;
-   if(points.length){steer(points.shift(),false);route=points}
-   else steer(point(w*(.24+.52*Math.random()),neck+.18*(h-neck)));
+   pointer=cursor=null;top=about.getBoundingClientRect().top;
+   if(!points.length){
+     const {low,high}=bounds();
+     steer(point(w*(.24+.52*Math.random()),low+.6*(high-low)));
+   }else if(still())steer(points.at(-1));
+   else{steer(points.shift(),false);route=points}
  }
  note.addEventListener('click',replay);
  note.addEventListener('keydown',e=>{
    const key={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
    if(!key)return;
    e.preventDefault();pointer=cursor=null;
-   const p=leg?.to||plane,step=clamp(w*.092,48,136);
-   steer(point(clamp(p.x+key[0]*step,size,w-size),clamp(p.y+key[1]*step,size,h-size)));
+   top=about.getBoundingClientRect().top;
+   const {low,high}=bounds(),step=clamp(w*.092,48,136);
+   const p=leg?.to||(flying?plane:point(w*.5,(low+high)*.5));
+   steer(point(clamp(p.x+key[0]*step,size,w-size),clamp(p.y+key[1]*step,low,high)));
  });
  window.addEventListener('scroll',()=>{if(visible)locate()},{passive:true});
  const observer=new ResizeObserver(resize);observer.observe(host);observer.observe(dock);observer.observe(globe);observer.observe(footer);observer.observe(about);

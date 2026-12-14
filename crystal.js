@@ -116,7 +116,7 @@ window.makeCrystal = function makeCrystal(T, size) {
       vec4 cuts(vec3 p){
         return vec4(p.x+p.y+p.z,p.x+p.y-p.z,p.x-p.y+p.z,-p.x+p.y+p.z);
       }
-      vec3 inclusion(vec3 glass,vec3 origin,vec3 ray,float gain,float wash){
+      vec3 inclusion(vec3 glass,vec3 origin,vec3 ray,float wash,out float coverage){
         vec3 viewRay=basis*ray;
         // Tip the long axis off the block's axes so the jewel cuts
         // diagonally across them as the assembly turns.
@@ -137,7 +137,7 @@ window.makeCrystal = function makeCrystal(T, size) {
         float leave=min(min(hi.x,hi.y),min(hi.z,hi.w));
         float chord=leave-enter;
         float aa=clamp(fwidth(chord)*.52,.008,.064);
-        float coverage=smoothstep(-aa,aa,chord);
+        coverage=smoothstep(-aa,aa,chord);
         vec3 hit=origin+ray*enter;
         vec3 normal=sign(hit)*vec3(.59847,.53264,.59847);
         vec3 n=normal;
@@ -147,22 +147,31 @@ window.makeCrystal = function makeCrystal(T, size) {
         float key=dot(n,normalize(vec3(-.53,.81,.48)));
         float fill=dot(n,normalize(vec3(.83,-.46,.27)));
         float shade=sat(.27+.67*key+.13*max(0.,fill)+.12*(1.-sat(chord))+.22*hit.y);
-        shade=shade*shade*.72+shade*.28;
+        // Keep half-lit facets distinct under the same filmic shoulder
+        // as the outer glass. The thick centre absorbs more of the key.
+        shade=shade*shade*(.42+.58*shade)*(.98-.32*sat(chord));
         float edgeDist=min(abs(hit.x),min(abs(hit.y),abs(hit.z)));
         float ridge=hairline(edgeDist,.0055);
         float flash=pow(sat(dot(reflect(viewRay,n),
                                 normalize(vec3(-.33,.67,.65)))),19.);
-        vec3 amber=mix(vec3(.081,.011,.002),vec3(1.38,.53,.116),shade);
-        vec3 yellow=mix(vec3(.278,.061,.002),vec3(1.63,1.03,.115),shade);
-        vec3 body=mix(amber,yellow,gain);
-        // Thin tips transmit more light. The shell's original reflection,
-        // including the corner seams, is added over the cut in main().
-        body+=pearl*(.24*ridge+.155*fine(chord,.052)+.26*flash+.1*wash);
+        // Colour the whole depth of each facet. The same continuous award
+        // value as the bevel drives all three changes, including retries.
+        vec3 stepMix=smoothstep(vec3(0.,1.,2.),vec3(1.,2.,3.),vec3(award));
+        vec3 ice=mix(vec3(.001,.101,.205),vec3(.165,1.15,1.45),shade);
+        vec3 ivory=mix(vec3(.124,.061,.048),vec3(1.61,1.31,1.01),shade);
+        vec3 rose=mix(vec3(.205,.001,.03),vec3(1.64,.061,.337),shade);
+        vec3 sun=mix(vec3(.267,.065,.001),vec3(2.01,1.26,.033),shade);
+        vec3 body=mix(mix(mix(ice,ivory,stepMix.x),rose,stepMix.y),sun,stepMix.z);
+        // Spectral spill stays close to the cut. Keep a little amber light
+        // in its shadow, with cool reflections along the narrow ridges.
+        vec3 accent=mix(vec3(.08,.69,1.),vec3(.89,.72,.57),stepMix.x);
+        accent=mix(mix(accent,vec3(1.,.012,.28),stepMix.y),gold,stepMix.z);
+        vec3 gloss=mix(accent,vec3(1.),.54);
+        body+=gloss*(.275*ridge+.16*fine(chord,.052)+.63*flash+.13*wash);
         body*=.77+.23*exp(-.72*max(enter,0.));
-        // Colour bled into the nearby amber, strongest below the point.
-        glass+=gold*fine(chord,.121)*(.035+gain*.07);
-        body+=glass*(.07+.16*sat(chord));
-        return mix(glass,body,coverage*(.60+.34*gain));
+        glass+=accent*fine(chord,.14)*(.087+.058*stepMix.z);
+        body+=glass*(.036+.07*sat(chord));
+        return mix(glass,body,coverage*.942);
       }
       void main() {
         vec3 n=normalize(outward);
@@ -189,7 +198,8 @@ window.makeCrystal = function makeCrystal(T, size) {
         // Refraction through a thin sleeve, then back into the lower-index
         // cavity. The tiny lateral displacement changes from face to face.
         float sleeve=.093/max(.35,-dot(glassRay,n));
-        c=inclusion(c,p+glassRay*sleeve,rd,smoothstep(2.,3.,award),wash);
+        float coverage;
+        c=inclusion(c,p+glassRay*sleeve,rd,wash,coverage);
         c=mix(c,reflected*(.24+sink*.82),fresnel*.40);
         c+=gold*(.13+energy*.22)*fine(rim,.062);
         c+=pearl*sq(sat(.56+.58*lightAngle))*(.089+.28*energy)*bevel;
@@ -222,7 +232,8 @@ window.makeCrystal = function makeCrystal(T, size) {
         vec3 lit=c;
         if(stamp>.5&&stamp<1.5) lit=vec3(c.b*.92+c.g*.032,c.r*.93,c.g*.66+c.r*.48);
         else if(stamp<-.5) lit=vec3(c.r*1.12,c.g*.25+c.b*.37,c.b*.98+c.r*.095);
-        gl_FragColor=vec4(lit,1.);
+        // A hit or miss briefly tints the shell, keeping the earned cut.
+        gl_FragColor=vec4(mix(lit,c,coverage),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`

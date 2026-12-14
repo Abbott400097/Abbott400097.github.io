@@ -22,6 +22,14 @@
 {"@context":"https://schema.org","@type":"Person","name":"Bingxi Li","alternateName":"李秉羲","url":"https://abbott400097.github.io/","email":["mailto:bingxi@unc.edu","mailto:abbott400097@gmail.com"],"affiliation":{"@type":"CollegeOrUniversity","name":"University of North Carolina at Chapel Hill"},"knowsAbout":["Robot learning","Embodied AI","Vision-language-action models","Dexterous manipulation"],"sameAs":["https://github.com/Abbott400097"]}
 </script>
 <script>
+// Resolve a direct link before enabling smooth in-page navigation.
+if(location.hash){
+  const page=document.documentElement;
+  page.style.scrollBehavior='auto';
+  addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    page.style.removeProperty('scroll-behavior');
+  })),{once:true});
+}
 try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dataset.theme='light';if(localStorage.getItem('bl2-lang')==='zh')document.documentElement.lang='zh-CN'}catch{}
 </script>
 <link rel="stylesheet" href="site.css?v=orbit-10">
@@ -32,49 +40,48 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="atlas.css?v=orbit-12">
 <link rel="stylesheet" href="signature.css?v=orbit-12">
 <link rel="stylesheet" href="contact.css?v=orbit-10">
-<link rel="stylesheet" href="assets/editions.css?v=orbit-10">
+<link rel="stylesheet" href="assets/editions.css?v=orbit-18">
 <link rel="stylesheet" href="editorial.css?v=orbit-10">
-<link rel="stylesheet" href="assets/mirror.css?v=orbit-17">
+<link rel="stylesheet" href="assets/mirror.css?v=orbit-18">
 <script defer src="campus.js?v=orbit-10"></script>
 <script defer src="site.js?v=orbit-14"></script>
 <script defer src="memory.js?v=orbit-10"></script>
 <script defer src="figures.js?v=orbit-10"></script>
 <script defer src="lab/three.min.js?v=orbit-10"></script>
 <script defer src="mechanism.js?v=orbit-10"></script>
-<script defer src="crystal.js?v=orbit-15"></script>
+<script defer src="crystal.js?v=orbit-18"></script>
 <script defer src="stage.js?v=orbit-12"></script>
 <script defer src="atmosphere.js?v=orbit-10"></script>
 <script defer src="assets/lettering.js?v=orbit-12"></script>
 <script defer src="assets/engrave.js?v=orbit-12"></script>
 <script defer src="assets/wash.js?v=orbit-12"></script>
 <script defer src="orbit.js?v=orbit-16"></script>
-<script defer src="assets/audio.js?v=orbit-16"></script>
+<script defer src="assets/audio.js?v=orbit-18"></script>
 <script defer src="assets/handplay.js?v=orbit-17"></script>
-<script defer src="assets/flatprint.js?v=orbit-15"></script>
+<script defer src="assets/flatprint.js?v=orbit-18"></script>
 <script defer src="motion.js?v=orbit-16"></script>
 <script defer src="projects.js?v=orbit-10"></script>
 <script defer src="atlas.js?v=orbit-15"></script>
-<script defer src="assets/cartography.js?v=orbit-12"></script>
-<script defer src="assets/chronophoto.js?v=orbit-12"></script>
-<script defer src="assets/editions.js?v=orbit-12"></script>
+<script defer src="assets/editions.js?v=orbit-18"></script>
 <script defer src="assets/retarget.js?v=orbit-12"></script>
 <script defer src="assets/preview-arm.js?v=orbit-17"></script>
-<script defer src="assets/practice.js?v=orbit-17"></script>
-<script defer src="assets/mirror.js?v=orbit-17"></script>
+<script defer src="assets/palm-guide.js?v=orbit-18"></script>
+<script defer src="assets/practice.js?v=orbit-18"></script>
+<script defer src="assets/mirror.js?v=orbit-18"></script>
 <link rel="stylesheet" href="assets/field.css?v=orbit-10">
 <link rel="stylesheet" href="assets/cuts.css?v=orbit-10">
 <script defer src="assets/kinetic.js?v=orbit-10"></script>
 <script defer src="assets/cuts.js?v=orbit-12"></script>
-<script defer src="assets/field.js?v=orbit-11"></script>
-<link rel="stylesheet" href="assets/spindle.css?v=orbit-10">
-<script defer src="assets/spindle.js?v=orbit-10"></script>
+<script defer src="assets/field.js?v=orbit-18"></script>
+<link rel="stylesheet" href="assets/spindle.css?v=orbit-18">
+<script defer src="assets/spindle.js?v=orbit-18"></script>
 <link rel="stylesheet" href="assets/tide.css?v=orbit-11">
 <script defer src="assets/tide.js?v=orbit-10"></script>
 <link rel="stylesheet" href="assets/proofs.css?v=orbit-10">
 <script defer src="assets/proofs.js?v=orbit-10"></script>
-<link rel="stylesheet" href="assets/relations.css?v=orbit-13">
-<script defer src="assets/research-map.js?v=orbit-14"></script>
-<script defer src="assets/relations.js?v=orbit-15"></script>
+<link rel="stylesheet" href="assets/relations.css?v=orbit-18">
+<script defer src="assets/research-map.js?v=orbit-18"></script>
+<script defer src="assets/relations.js?v=orbit-18"></script>
 <link rel="stylesheet" href="assets/post.css?v=orbit-14">
 <link rel="stylesheet" href="assets/about.css?v=orbit-13">
 <script defer src="assets/chapel.js?v=orbit-13"></script>
@@ -86,7 +93,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/postmarks.js?v=orbit-14"></script>
 <script defer src="assets/postbook.js?v=orbit-14"></script>
 <script defer src="assets/airmail.js?v=orbit-14"></script>
-<script defer src="assets/post.js?v=orbit-14"></script>
+<script defer src="assets/post.js?v=orbit-18"></script>
 </head>
 <body>
 <canvas id="flow-field" aria-hidden="true"></canvas>
@@ -247,21 +254,27 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
    </article>
   </div>
   <section id="more-work" aria-labelledby="builds-heading">
+   <div class="ed-field" aria-hidden="true"><div></div></div>
    <div class="ed-head">
     <h3 id="builds-heading" data-zh="独立作品">Independent <em>builds</em></h3>
-    <span class="mono ed-hint"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20m-15-5-5 5 5 5m10-10 5 5-5 5"/></svg><span data-zh="拖动画面">Drag to explore</span></span>
+    <div class="ed-actions">
+     <span class="ed-hint"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20m-15-5-5 5 5 5m10-10 5 5-5 5"/></svg><span data-zh="左右拖动画面">Drag the prints</span></span>
+     <button class="spindle-repeat" type="button" aria-controls="assembly" data-title="Replay the build sequence|重播拼版动效" hidden>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg><span data-zh="重播">Replay</span>
+     </button>
+    </div>
    </div>
-   <div class="ed-row">
+   <div class="ed-row" id="assembly">
     <article>
      <div class="ed-scene">
       <canvas width="600" height="375" aria-hidden="true"></canvas>
-      <input type="range" min="0" max="100" value="45" aria-label="Rotate the Human Atlas globe" data-title="Rotate the Human Atlas globe|旋转人类名人堂星球">
+      <input type="range" min="0" max="100" value="18" aria-label="Close the robot hand" data-title="Close the robot hand|控制机械手的抓握幅度">
      </div>
-     <h4 data-zh="人类名人堂">Human Atlas</h4>
-     <p data-zh="中英双语人物检索。Lichess 排名、诺贝尔奖等官方奖项和作品署名分开记录，不设综合榜。">Search for people in English or Chinese. I kept Lichess rankings, Nobel Prizes and work credits separate, with no overall ranking.</p>
+     <h4 data-zh="手势镜像">Hand Mirror</h4>
+     <p data-zh="我把手上的 21 个关键点映射到机械手。张开手掌试试，再握拳抓住下落的方块。">I mapped 21 points on your hand to a robot. Open your palm, then make a fist to catch a falling cube.</p>
      <div class="ed-links">
-      <a class="under" href="https://abbott400097.github.io/human-atlas/"><span data-zh="打开名人堂">Open Atlas</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
-      <a class="under" href="https://github.com/Abbott400097/human-atlas" data-title="Human Atlas on GitHub|在 GitHub 查看人类名人堂"><span>GitHub</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+      <a class="under" href="#mirror"><span data-zh="试试手势">Try it</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+      <a class="under" href="https://github.com/Abbott400097/Abbott400097.github.io/blob/main/assets/retarget.js" data-title="Hand mapping on GitHub|在 GitHub 查看手势映射"><span>GitHub</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
      </div>
     </article>
     <article>
@@ -269,8 +282,8 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
       <canvas width="600" height="375" aria-hidden="true"></canvas>
       <input type="range" min="0" max="100" value="54" aria-label="Send a signal between the two profiles" data-title="Send a signal between the two profiles|在两张侧脸之间传递信号">
      </div>
-     <h4 data-zh="Twin · 本地 AI 分身">Local AI Twin</h4>
-     <p data-zh="我用 Ollama 在本地运行 AI 分身。它通过 Mem0 和 Qdrant 回忆之前的对话，再用 LlamaIndex 检索本地文档。">I built a local AI twin with Ollama. It recalls past conversations with Mem0 and Qdrant and searches my files with LlamaIndex.</p>
+     <h4 data-zh="本地 AI 分身">Local AI Twin</h4>
+     <p data-zh="我用 Ollama 在本地运行 AI 分身。它能回忆之前的对话，也能从我的文件里找出相关段落。">My AI twin runs locally with Ollama. It recalls past conversations and finds passages in my files.</p>
      <div class="ed-links">
       <a class="under" href="https://github.com/Abbott400097/Twin" data-title="Twin on GitHub|在 GitHub 查看 Twin"><span>GitHub</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
      </div>
@@ -278,10 +291,10 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
     <article>
      <div class="ed-scene">
       <canvas width="600" height="375" aria-hidden="true"></canvas>
-      <input type="range" min="0" max="100" value="59" aria-label="Scrub through interpolated frames" data-title="Scrub through interpolated frames|逐帧查看插帧效果">
+      <input type="range" min="0" max="100" value="54" aria-label="Scrub through interpolated frames" data-title="Scrub through interpolated frames|逐帧查看插帧效果">
      </div>
-     <h4 data-zh="Video Frame Boost">Video Frame Boost</h4>
-     <p data-zh="我做的浏览器扩展可以在网页视频的相邻两帧之间生成中间帧，也可以调整画面的锐度。">My browser extension generates intermediate frames between consecutive frames of web video. It also lets you adjust sharpness.</p>
+     <h4 data-zh="视频补帧">Video Frame Boost</h4>
+     <p data-zh="我做的浏览器扩展可以在网页视频的相邻两帧之间生成中间帧，也可以调整画面的锐度。">My browser extension fills the gaps between video frames and lets you adjust sharpness.</p>
      <div class="ed-links">
       <a class="under" href="https://github.com/Abbott400097/Realtime-Video-Frame-Boost" data-title="Video Frame Boost on GitHub|在 GitHub 查看 Video Frame Boost"><span>GitHub</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
      </div>
@@ -423,15 +436,12 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
   <button class="close" data-title="Close and stop camera|关闭并停止摄像头"><span class="practice-only" data-zh="关闭摄像头">Stop camera</span><svg class="ic" aria-hidden="true"><use href="#cross"/></svg></button>
  </div>
  <div class="mirror-room">
-  <div class="mirror-copy">
-   <h2 id="mirror-title" data-zh="换你来动。">Your <em>move.</em></h2>
-   <p id="mirror-note" data-zh="开启摄像头后，举起一只手，掌心正对镜头。你会看到机械手跟着你动。先练习一次握拳，成功后再开始三轮挑战。">Raise one open hand with your palm toward the camera. Watch the robot follow your fingers. Try one practice grip before the three timed catches.</p>
-   <div class="mirror-response" role="status" aria-live="polite"></div>
-   <button id="mirror-start" aria-describedby="local-note"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg><span data-zh="开启摄像头">Enable camera</span></button>
-   <p id="local-note" data-zh="仅在本机识别，不录制、不上传。三轮结束、退出游戏或切换标签页会关闭摄像头。">On-device only. No recording or uploads. The camera stops after three rounds, on exit or when you switch tabs.</p>
-  </div>
-  <div class="practice-only practice-head">
-    <div role="status" aria-live="polite" aria-atomic="true">
+  <div class="practice-head">
+    <div class="before-feed">
+     <h2 id="mirror-title" data-zh="掌心<em>正对镜头。</em>">Palm to <em>camera.</em></h2>
+     <p id="mirror-note" data-zh="举起一只手，指尖朝上，手腕也要入镜。关节点变绿后，握拳试一次。">Raise one hand with your fingers up and wrist in view. When the dots turn green, make a fist.</p>
+    </div>
+    <div class="practice-only" role="status" aria-live="polite" aria-atomic="true">
       <h2 id="practice-title" tabindex="-1"></h2>
       <p id="practice-hint"></p>
     </div>
@@ -441,20 +451,33 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
       <li><b>3</b><span data-zh="开始">Play</span></li>
     </ol>
   </div>
-  <div class="practice-only practice-eye">
-    <div class="view-caption mono"><span data-zh="你的画面">Your camera</span><span id="palm-status"></span></div>
+  <div class="practice-eye">
+    <div class="practice-only view-caption mono"><span data-zh="你的画面">Your camera</span><span id="palm-status"></span></div>
+    <div class="before-feed view-caption mono">
+      <span data-zh="手势示范">Hand guide</span>
+      <button type="button" id="pose-switch"><span data-zh="演示握拳">Show grip</span><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><use href="#ne"/></svg></button>
+    </div>
     <div class="camera-view" aria-hidden="true">
+      <canvas class="before-feed" id="palm-example" width="960" height="720"></canvas>
       <video muted playsinline disablepictureinpicture></video>
       <canvas id="palm-skeleton"></canvas>
-      <svg class="palm-guide" viewBox="0 0 235 300" fill="none" aria-hidden="true">
+      <svg class="practice-only palm-guide" viewBox="0 0 235 300" fill="none" aria-hidden="true">
        <path d="M89 286C88 256 75 242 57 222L14 160Q6 148 17 140Q26 134 38 145L69 173L48 64C44 42 71 36 76 57L94 128L88 26C87 4 116 3 117 25L124 121L133 37C136 16 162 19 161 42L155 128L173 79C179 59 203 66 199 86L187 154C185 167 192 190 178 226C171 245 164 257 166 286"/>
       </svg>
     </div>
   </div>
   <div class="mirror-art" aria-hidden="true">
     <div class="practice-only view-caption mono"><span data-zh="机械手">Shadow Hand</span><span id="robot-status"></span></div>
+    <div class="before-feed view-caption mono"><span data-zh="机械手">Shadow Hand</span><span data-zh="同步示范">Preview</span></div>
     <canvas id="reflection"></canvas>
     <div class="mirror-scales mono"></div>
+  </div>
+  <div class="before-feed mirror-copy">
+    <div>
+     <div class="mirror-response" role="status" aria-live="polite"></div>
+     <p id="local-note" data-zh="只在本机识别，不录制、不上传。退出、切换标签页或三轮结束后关闭摄像头。">On this device only. No recording or uploads. The camera stops when you leave, switch tabs or finish three rounds.</p>
+    </div>
+    <button id="mirror-start" aria-describedby="local-note"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg><span data-zh="开启摄像头">Enable camera</span></button>
   </div>
   <div class="practice-only practice-foot">
     <div class="match-label"><i aria-hidden="true"></i><strong id="match-text"></strong></div>

@@ -187,6 +187,26 @@ window.portfolioSound=function(){
   function resume(){
     if(active&&ctx&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});
   }
+  // A circular, two-phrase melody in D. Four low strings answer the
+  // high line. Adjacent notes can arrive together after a fast pass.
+  const melody=[74,78,81,78,76,74,71,69,74,78,83,81,78,76,73,69];
+  function stringTone(index,pan,coda){
+    const now=ctx.currentTime;
+    const start=Math.max(now,(last.get('map-note')??-1)+.056);
+    const delay=start-now;
+    if(delay>1)return;
+    if(coda){
+      note(freq(50),.086,1.72,delay+.09);
+      chime([62,69,74,78,81,86],.073,1.32,.055,delay+.075);
+      return;
+    }
+    last.set('map-note',start);
+    const i=index%melody.length,f=freq(melody[i]),beat=i%4===0;
+    note(f,beat?.117:.097,1.05,delay,.999,pan,'sine',.009);
+    note(f*2.005,.031,.58,delay,.998,-pan*.42,'sine',.003);
+    note(f*3.012,.015,.26,delay,.99,pan,'sine',.003);
+    if(beat)note(freq([50,55,47,45][i/4]),.075,1.36,delay,1,-pan*.42,'sine',.024);
+  }
   // A shared D major scale. A node keeps its pitch while
   // crossing the sphere. Motion moves its sound across the stereo field.
   function mapTone(name,id,pan){
@@ -212,10 +232,19 @@ window.portfolioSound=function(){
   function cue(name,level=1,pan=0){
     if(!active)return;
     const t=ctx.currentTime;
+    if(name==='map-note'||name==='map-coda'){
+      stringTone(Math.abs(Math.round(level)),clamp(pan,-.7,.7),name==='map-coda');return;
+    }
     const interval=name==='map-turn'?.105:name==='map-tool'?.16:name==='tick'?.055:.085;
     if(t-(last.get(name)??-1)<interval)return;
     last.set(name,t);
     if(name.startsWith('map-')){mapTone(name,level,pan);return}
+    if(name==='print'){
+      const n=clamp(Math.round(level),0,2);
+      tap(0,.34,.88+n*.17,pan);
+      bell([69,74,78][n],.048,.34,.015,pan);
+      return;
+    }
     if(musical&&name!=='tick'){
       ramp(duck,.36,.026);duck.gain.linearRampToValueAtTime(1,t+((name==='gold'||name==='final')?1.45:.56));
     }

@@ -17,7 +17,7 @@ window.createGripPractice=function(panel){
    mode=code;panel.dataset.step=stage;panel.dataset.guide=code;
    const found=!['loading','seek','lost'].includes(code);
    panel.toggleAttribute('data-tracked',found);
-   const warn=['upright','face','spread','lost','switch'].includes(code);
+   const warn=['upright','face','spread','lost','switch','outside'].includes(code);
    panel.toggleAttribute('data-correct',warn);
    const words={
      loading:T('Starting hand tracking…','正在加载手势识别…'),
@@ -25,6 +25,7 @@ window.createGripPractice=function(panel){
      lost:T('Bring your hand back','请把手放回画面'),
      face:T('Turn your palm toward the camera','请把掌心正对摄像头'),
      upright:T('Point your fingers up','指尖朝上，手腕在下'),
+     outside:T('Move your hand a little farther back','请把手往后移一点'),
      spread:T('Open your hand first','请先张开手掌'),
      switch:T('Use one hand','请重新举起一只手'),
      steady:T('Hold still…','保持不动…'),
@@ -53,12 +54,12 @@ window.createGripPractice=function(panel){
    });
  }
  function meter(amount){panel.style.setProperty('--match',Math.max(0,Math.min(1,amount)).toFixed(3))}
- function skeleton(points){
+ function skeleton(points,illustration=false){
    const w=canvas.width,h=canvas.height;
    ctx.clearRect(0,0,w,h);
    if(!points)return;
    const size=Math.min(w,h)/480;
-   const color=armed?'#61ffcd':panel.hasAttribute('data-correct')?'#ff986d':'#ffd080';
+   const color=armed||illustration?'#61ffcd':panel.hasAttribute('data-correct')?'#ff986d':'#ffd080';
    const at=i=>[w*points[i].x,h*points[i].y];
    ctx.lineJoin=ctx.lineCap='round';
    ctx.beginPath();
@@ -78,7 +79,7 @@ window.createGripPractice=function(panel){
    });
  }
  function start(){
-   clear();mode='';meter(0);panel.dataset.camera='on';
+   clear();mode='';skeleton(null);meter(0);panel.dataset.camera='on';
    panel.setAttribute('aria-labelledby','practice-title');
    panel.setAttribute('aria-describedby','practice-hint');
    show('loading');panel.scrollTop=0;$('#practice-title').focus({preventScroll:true});
@@ -91,6 +92,8 @@ window.createGripPractice=function(panel){
    panel.setAttribute('aria-labelledby','mirror-title');
    panel.setAttribute('aria-describedby','mirror-note');
    panel.style.removeProperty('--match');
+   steps.forEach((el,i)=>{el.classList.remove('complete','current');el.querySelector('b').textContent=i+1});
+   resize(960,720);
  }
  function read(pose,points,time){
    if(finished){skeleton(pose?points:null);return false}
@@ -105,8 +108,9 @@ window.createGripPractice=function(panel){
    if(swap)clear();
    side=pose.side;lastPose=time;
    const {correction,open,closed}=readHandGesture(pose,armed);
-   if(swap||correction){
-     openAt=closedAt=null;armed=false;meter(0);show(swap?'switch':correction);
+   const outside=!armed&&points.some(p=>p.x<0||p.x>1||p.y<0||p.y>1);
+   if(swap||correction||outside){
+     openAt=closedAt=null;armed=false;meter(0);show(swap?'switch':correction||'outside');
    }else if(!armed){
      if(!open){openAt=null;meter(0);show('spread')}
      else{
@@ -126,5 +130,5 @@ window.createGripPractice=function(panel){
    }
    skeleton(points);return finished;
  }
- return {start,loaded,resize,read,end};
+ return {start,loaded,resize,read,end,example(points){skeleton(points,true)}};
 };

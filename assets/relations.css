@@ -25,6 +25,9 @@
 #connections .orrery:active{cursor:grabbing}
 #connections .orrery:focus-visible{outline:1px dashed var(--orbit-paint);outline-offset:-12px;border-radius:48%}
 .view-choice{display:none}
+@media(min-width:761px) and (min-aspect-ratio:3/2){
+ #connections .orrery{align-self:start;max-height:max(460px,calc(100svh - var(--bar) - 40px))}
+}
 @media(min-width:761px) and (max-width:1050px){
  #connections{grid-template-columns:43% minmax(0,1fr);column-gap:1.5%;row-gap:6px}
  #connections .orrery{width:111%;aspect-ratio:.97}

@@ -24,10 +24,19 @@
  }
  const unit=x=>Math.min(1,Math.max(0,x));
  function ease(x){x=unit(x);return x*x*(3-2*x)}
- const color=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')';
+ const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+ const color=(a,b,k)=>'rgb('+mix(a,b,k).map(Math.round).join(',')+')';
+ // Display-space shadow, light and ridge colours for the four cuts.
+ // The 2D exposures have already passed through the filmic curve.
+ const cuts=[
+   [[27,89,148],[147,239,255],[185,245,255]],
+   [[152,103,85],[255,245,231],[255,250,245]],
+   [[158,9,66],[255,96,177],[255,189,219]],
+   [[177,92,6],[255,241,87],[255,249,179]]
+ ];
  // Rebuild the three projected axes from the camera-facing corner. Each
  // axis has two antipodal tips. Only facets facing the viewer are painted.
- function jewel(ctx,data,scan,progress,wash){
+ function jewel(ctx,data,scan,gold,wash){
    const {radius:r,corners}=data;
    if(!r)return;
    const [a,b,c]=[1,3,5].map(i=>corners[0].map((u,j)=>(u-corners[i][j])/(1.94*r)));
@@ -55,18 +64,20 @@
      for(const [y,l,h] of data.shadow)ctx.rect((l-15.5)*d,(y-15.5)*d,(h-l)*d,d);
      ctx.clip('evenodd');
    }
+   const tier=Math.max(0,Math.min(2,Math.floor(gold))),t=ease(gold-tier);
+   const [shadow,light,ridge]=cuts[tier].map((rgb,i)=>mix(rgb,cuts[tier+1][i],t));
    ctx.lineJoin='round';ctx.lineWidth=.7;
    for(const {points,light:f} of faces.sort((l,h)=>l.depth-h.depth)){
      ctx.beginPath();
      for(const xy of points)ctx.lineTo(...xy);
      ctx.closePath();
      const gradient=ctx.createLinearGradient(0,-r*.53,0,r*.53);
-     gradient.addColorStop(0,color([151+104*f,49+146*f,22+93*f],[194+61*f,101+145*f,14+100*f],progress));
-     gradient.addColorStop(1,color([121+134*f,36+134*f,11+62*f],[151+104*f,65+166*f,9+73*f],progress));
-     ctx.globalAlpha=.58+.34*progress;
+     gradient.addColorStop(0,color(shadow,light,unit(f+.17)));
+     gradient.addColorStop(1,color(shadow,light,unit(f-.15)));
+     ctx.globalAlpha=.94;
      ctx.fillStyle=gradient;ctx.fill();
-     ctx.globalAlpha=.38+.28*progress;
-     ctx.strokeStyle='#ffe7a7';ctx.stroke();
+     ctx.globalAlpha=.51+.17*wash;
+     ctx.strokeStyle=color(ridge,[255,255,255],wash*.22);ctx.stroke();
    }
    ctx.restore();
  }
@@ -119,7 +130,7 @@
      if(!data||frame.cy<-.16||frame.cy>1.16)return;
      ctx.save();
      ctx.setTransform(1.5,0,0,1.5,1215*frame.cx,1140*frame.cy);
-     jewel(ctx,data,scan,ease(gold-2),wash);
+     jewel(ctx,data,scan,gold,wash);
      edging(ctx,data,scan,gold,wash);
      ctx.restore();
    }

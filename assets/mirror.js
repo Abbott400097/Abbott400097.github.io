@@ -9,6 +9,16 @@ const T=(en,cn)=>document.documentElement.lang.startsWith('zh')?cn:en;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let rig,frame,rest,raf=0,previous=0,began=0,run=null,marks=[];
 const play=window.mainHand;
+const example=$('#palm-example'),preview=$('#pose-switch');
+let manual=null,flex=0;
+function labelPreview(){
+ const label=manual===1?T('Open hand','演示张手'):T('Show grip','演示握拳');
+ preview.querySelector('span').textContent=label;
+}
+preview.onclick=()=>{
+  manual=manual===1?0:1;labelPreview();
+  document.dispatchEvent(new CustomEvent('studio-tone',{detail:{name:manual?'close':'release'}}));
+};
 const fragment=()=>{if(location.hash==='#mirror')history.replaceState(null,'',location.pathname+location.search)};
 const shot=document.createElement('canvas'),raw=shot.getContext('2d',{alpha:false});
 const tracksOff=s=>s?.getTracks().forEach(track=>track.stop());
@@ -52,9 +62,16 @@ function render(ms){
  previous=ms;
  const t=reduced.matches?0:(ms-began)/1000;
  if(!run?.stream){
-   const q=Math.pow((1-Math.cos(t*1.65))*.5,1.5)*.95;
-   const fingers=[q*.7,q*.88,q*.93,q,q*.97];
-   const guide=demonstrate(fingers,'Right',7*Math.sin(t*.83),17*Math.sin(t*1.25));
+   // Hold the two poses long enough to copy. The example can also be
+   // stepped manually, including when reduced motion is enabled.
+   const phase=t%6.8,clamp=x=>Math.max(0,Math.min(1,x));
+   const cycle=clamp((phase-3.2)/1.02)-clamp((phase-5.45)/.96);
+   const goal=manual??cycle*cycle*(3-2*cycle);
+   flex=reduced.matches?goal:flex+.29*(goal-flex);
+   const fingers=[.80,.93,.96,1,.98].map((amount,i)=>amount*clamp(flex+(i-2)*flex*(1-flex)*.15));
+   const guide=demonstrate(fingers,'Right',1.8*Math.sin(t*.85),4*Math.sin(t*1.25),0,-.06+.085*flex);
+   paintPalmGuide(example,guide,flex,document.documentElement.lang.startsWith('zh'));
+   practice.example(guide);
    frame=retargetHand(guide,'Right');
  }
  if(!frame)return;
@@ -76,10 +93,10 @@ function stop(reason=''){
  }
  video.pause();video.srcObject=null;
  raw.clearRect(0,0,shot.width,shot.height);
- frame=rest=null;retargetHand.reset();practice.end();
+ frame=rest=null;manual=null;flex=0;labelPreview();retargetHand.reset();practice.end();
  start.disabled=false;start.querySelector('span').textContent=T('Enable camera','开启摄像头');
  message(reason);
- if(panel.open){resize();start.focus({preventScroll:true})}
+ if(panel.open){began=performance.now();resize();start.focus({preventScroll:true})}
 }
 async function workerFiles(session){
  const files={};

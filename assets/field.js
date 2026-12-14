@@ -103,6 +103,73 @@
    c.restore();
  }
 
+ // The same strands move from measured traces to a projection grid,
+ // disappear into the printed spread and finally surface as air currents.
+ function chapterGround(view,scroll,unit,phase){
+   const change=(where,r=.75)=>smooth(clamp((view-where)/(height*r)+.5));
+   const grid=change(offsets[1]),print=change(offsets[2]),flight=change(offsets[3]),sun=change(offsets[4],1);
+   const chart=grid*(1-print),lab=change(offsets[0])*(1-grid);
+   c.save();
+   if(lab>.005){
+     const center=width*.82+(x-width*.8)*mix*.065;
+     const horizon=height*.55+unit*.08*cos(phase*.31);
+     const ice=dark?[56,166,205]:[70,152,194];
+     aura(center,horizon,Math.max(unit*.83,width*.5),ice,lab*.23);
+     c.strokeStyle=ink(ice,.7);c.lineWidth=.82;
+     c.beginPath();
+     const stride=Math.max(24,Math.round(width/48));
+     for(let i=0;i<width+stride;i+=stride){
+       const u=i/width*TAU;
+       let v=horizon+unit*(.155*sin(u*1.4+phase)+.038*cos(u*3.5+phase*.41));
+       const r=unit*(.07+.105*(1+cos(u*1.7+phase)));
+       c.moveTo(i,v-r);c.lineTo(i,v+r);
+       c.moveTo(i-3,v-r);c.lineTo(i+3,v-r);
+       c.moveTo(i-3,v+r);c.lineTo(i+3,v+r);
+       c.moveTo(i-1.2,v);c.lineTo(i+1.2,v);
+     }
+     c.globalAlpha=lab*.26;c.stroke();c.globalAlpha=1;
+   }
+   if(chart>.005){
+     const indigo=dark?[147,135,240]:[137,128,205],copper=[250,127,66];
+     const focus=width*.19+unit*.06*sin(phase*.41)+mix*.09*(x-width*.19);
+     const ty=height*.43+unit*.12*cos(phase*.17);
+     aura(focus,ty,Math.max(unit,width*.65),copper,chart*.205);
+     aura(width*.86,height*.64,unit,indigo,chart*.21);
+     c.lineWidth=.8;c.strokeStyle=ink(dark?[255,192,141]:[166,100,67],1);
+     c.globalAlpha=chart*(dark?.142:.188);
+     c.save();c.translate(focus,ty);c.rotate(-.27+.04*cos(phase*.57));
+     const gap=Math.max(37,unit*.061),scope=width+height;
+     const lift=(phase*33)%gap;
+     c.beginPath();
+     for(let k=0;k<scope;k+=gap){
+       for(const v of k?[k+lift,-k+lift]:[lift]){
+         c.moveTo(v,-scope);c.lineTo(v,scope);
+         c.moveTo(-scope,v);c.lineTo(scope,v);
+       }
+     }
+     c.stroke();
+     c.beginPath();c.moveTo(-scope,0);c.lineTo(scope,0);
+     for(let i=1;i<=4;i++){
+       c.moveTo(gap*i*2,0);c.arc(0,0,gap*i*2,0,TAU);
+     }
+     c.globalAlpha*=1.5;c.stroke();c.restore();c.globalAlpha=1;
+   }
+   if(sun>.005){
+     const rose=dark?[255,113,67]:[255,133,75];
+     const cx=width*.84+.035*mix*(x-width*.84),floor=height*.94;
+     const r=unit*(.48+.17*sun+.022*cos(phase*.52));
+     aura(cx,floor,r*1.35,rose,.45*sun);
+     c.strokeStyle=ink([255,184,106],.85);
+     for(let i=0;i<16;i++){
+       c.lineWidth=i<2?1.5:.76;c.globalAlpha=sun*(.45-.021*i);
+       const a=r+4*i+i*i*.95;
+       c.beginPath();c.ellipse(cx,floor+r*.36,a*1.75,a,.02,Math.PI,TAU);c.stroke();
+     }
+   }
+   c.restore();
+   return 1-.64*lab-.73*chart-.82*print*(1-flight)-.38*sun;
+ }
+
  function position(v){
   let a=0;while(a<offsets.length-1&&v>=offsets[a+1])a++;
   const p=a+smooth(clamp((v-offsets[a])/(offsets[a+1]-offsets[a]||height)));
@@ -158,7 +225,7 @@
   grad.addColorStop(0,ink(cool,.88));grad.addColorStop(.31,ink(cool,.37));grad.addColorStop(.57,ink(warm,.49));grad.addColorStop(.88,ink(warm,.92));grad.addColorStop(1,ink(cool,.72));
   const phase=t*.22+sh*.93+speed*.006,off=(ay-.5)*height*.44;
   const low=smooth(clamp((scroll+height-offsets[3])/(height*.86)));
-  const strength=(.92-.22*Math.sin(p*3.2))*tint*(1-.62*low);
+  const strength=chapterGround(view,scroll,unit,phase)*(.92-.22*Math.sin(p*3.2))*tint*(1-.62*low);
   const bright=dark?1:1.15;
   for(let j=0;j<n;j++){
     const s=j/(n-1),a=s-.5,theta=phase+2.9*a;

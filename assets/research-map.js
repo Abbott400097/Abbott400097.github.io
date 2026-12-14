@@ -56,7 +56,7 @@ window.networkWorks = [
     tools: ['JavaScript', 'Canvas', 'Interpolation']
   },
   {
-    name: 'Interactive portfolio', zh: '交互式个人网站',
+    name: 'Hand Mirror', zh: '手势镜像',
     en: 'The hand on this site can follow your fingers. Close your hand as the rings meet to catch the cube.',
     cn: '网站里的机械手能跟着你的手指动。等两个圆环重合时握拳，就能抓住方块。',
     link: '#mirror',
@@ -102,5 +102,5 @@ window.networkTools = {
   'Interpolation': ['I generate intermediate frames between consecutive frames of web video.', '我在网页视频的相邻两帧之间生成中间帧。'],
   'Three.js': ['I render the articulated hand and the cube in 3D on this site.', '我用 Three.js 在这个网站里渲染可活动的三维机械手和方块。'],
   'MediaPipe': ['I map 21 hand landmarks to the movements of the virtual fingers.', '我把 21 个手部关键点映射成虚拟手指的动作。'],
-  'Web Audio': ['I synthesize the notes on the three i dots and the chimes for each flight ring.', '我用 Web Audio 合成三个 i 点的音符和纸飞机穿环时的提示音。']
+  'Web Audio': ['I wrote a melody you can play by tracing the rim of this globe.', '沿着这颗星球的外缘滑动，就能奏出我写的一段旋律。']
 };
