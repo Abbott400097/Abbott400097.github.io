@@ -26,6 +26,8 @@
  let over=null,pin=null,reading=null,drag=null,move=null,awake=false,raf=0,last=0;
  let yaw=atan2(nodes[0].lx,nodes[0].lz)-.14,pitch=-.05,vx=0,vy=0,t=0,heat=0,enter=0,flare=null,hoverTimeout=0,candidate=null;
  const labels=[],painted=[];
+ // Share the outermost sighting ring with the paper craft in CSS pixels.
+ const orbit=cv.orbit={labels,painted,cx:0,cy:0,a:0,b:0,angle:0};
  const title=n=>T(n.name,n.zh||n.name);
  function read(n){
    if(reading===n)return;
@@ -63,6 +65,7 @@
    reading=null;read(over||pin||nodes[0]);wake();
  }
  function size(){
+   if(!cv.clientWidth||!cv.clientHeight)return;
    w=cv.clientWidth;h=cv.clientHeight;
    ratio=Math.min(2.1,Math.max(1.5,devicePixelRatio));
    cv.width=Math.round(w*ratio);cv.height=Math.round(h*ratio);
@@ -76,7 +79,7 @@
  function cancel(){clearTimeout(hoverTimeout);candidate=null}
  function lock(node){
    cancel();pin=node;over=null;enter=t;vx=vy=0;
-   if(node)flare={node,at:t};
+   flare=node?{node,at:t}:null;
    section.dataset.selected=node?node.name:'';
    read(node||nodes[0]);audio(node?'view':'tick');wake();
  }
@@ -117,6 +120,7 @@
    for(let i=0;i<3;i++){
      c.save();c.rotate([-.38,.63,-.94][i]+.14*sin(t*.32+i));
      const a=rad*(1.29-i*.108),b=rad*(.37+i*.33+.065*sin(t*.52+i));
+     if(i===2)Object.assign(orbit,{a,b,cx,cy,angle:-.94+.14*sin(t*.32+i)});
      c.strokeStyle=i?cold:amber;c.globalAlpha=i===0?.62:.38;c.lineWidth=i===0?1.1:.85;
      if(i)c.setLineDash(i===1?[2,6]:[18,7,2,6]);
      c.lineDashOffset=-t*(i+1)*4;c.beginPath();c.ellipse(0,0,a,b,0,0,tau);c.stroke();
@@ -128,6 +132,27 @@
    c.beginPath();c.moveTo(n.x,n.y);
    const ax=(n.x+m.x)*.5,ay=(n.y+m.y)*.5;
    c.quadraticCurveTo(ax+(ay-cy)*.24,ay-(ax-cx)*.24,m.x,m.y);c.stroke();
+ }
+ // The satellite answers a selection with two short, curved pulses.
+ // Paint below the pins and the label masks so the signal cannot hide a name.
+ function acknowledge(target,u,color){
+   const craft=orbit.craft;
+   if(!craft||u<.12||u>.9)return;
+   const x=craft.x,y=craft.y,dx=target.x-x,dy=target.y-y;
+   const at=k=>[x+dx*k+dy*.51*k*(1-k),y+dy*k-dx*.51*k*(1-k)];
+   c.save();c.lineCap='round';c.strokeStyle=c.fillStyle=color;
+   for(let i=0;i<2;i++){
+     const q=(u-.12-.14*i)/.64;
+     if(q<0||q>1)continue;
+     c.globalAlpha=sin(q*PI)*.84*craft.fold;
+     const a=q*q*(3-2*q);
+     for(let j=0;j<11;j++){
+       c.lineWidth=2*(1-j/11);
+       c.beginPath();c.moveTo(...at(Math.max(0,a-j*.014)));c.lineTo(...at(Math.max(0,a-(j+1)*.014)));c.stroke();
+     }
+     c.beginPath();c.arc(...at(a),2.7,0,tau);c.fill();
+   }
+   c.restore();
  }
  function draw(now){
    raf=0;
@@ -178,6 +203,7 @@
    c.restore();
    if(!quiet&&flare){
      const u=(t-flare.at)/1.3;
+     acknowledge(flare.node,u,accent);
      if(u>=1)flare=null;
      else window.pigmentBloom?.(c,flare.node.x,flare.node.y,r*.43,u,1+flare.node.id%3,!dark);
    }

@@ -267,8 +267,8 @@ function commands(){
 function shortcuts(){
  return [...anchors.map(([link],i)=>['rpac'[i], link.textContent,()=>link.click()]),
   ['m',t('Catch with my hand','手势抓取'),()=>window.openMirror()],
-  ['o',t('Project globe','项目星图'),()=>location.hash='connections'],
-  ['f',t('Air Mail','纸翼飞行'),()=>location.hash='flight'],
+  ['o',t('Project globe','项目星图'),()=>document.querySelector('[data-show=orbit]').click()],
+  ['f',t('Air Mail','纸翼飞行'),()=>document.querySelector('[data-show=flight]').click()],
   ['s',t('Hand simulator','机械手模拟器'),openLab],
   ['v',t('Open CV','查看简历'),()=>$('.cv').click()],
   ['t',t('Toggle theme','切换主题'),()=>$('#theme').click()],

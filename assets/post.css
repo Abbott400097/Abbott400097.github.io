@@ -1,25 +1,29 @@
 /* The folded glider is one transparent layer across About, the route and Contact. */
-#flight{position:relative;--flare:#b44010;--air:#40608b;scroll-margin-top:8px}
+#flight{grid-area:2 / 1;min-width:0;position:relative;--flare:#b44010;--air:#40608b;scroll-margin-top:clamp(310px,25vw,490px)}
 [data-theme=dark] #flight{--flare:#ffb273;--air:#a6d8ff}
 [data-gold="3"] #flight{--flare:var(--bullion)}
 #pilot{position:absolute;z-index:4;display:block;left:0;width:100%;pointer-events:none}
-.course{position:relative;padding-top:clamp(46px,5.3vw,112px);padding-bottom:clamp(74px,9vw,166px)}
+.course{position:relative}
+#about{position:relative;padding-bottom:clamp(120px,10vw,175px)}
 .air-heading,.air-actions,.air-readout,#flight-count,.air-actions button,#pilot-tip button{display:flex;align-items:center}
 .air-heading,.air-readout{justify-content:space-between;gap:15px}
-#flight-title{font:400 clamp(58px,6.6vw,144px)/1.05 Title,var(--serif);letter-spacing:-.058em}
+#flight-title{font:400 clamp(36px,3.4vw,72px)/1.05 Title,var(--serif);letter-spacing:-.058em}
 #flight-title em{font:italic 1.09em/.96 Instrument,serif;letter-spacing:-.026em}
-#flight-title:lang(zh){font:400 clamp(40px,5.4vw,96px)/1.21 Song,serif;letter-spacing:.015em}
-#flight-description{color:var(--muted);font-size:clamp(15px,1.22vw,23px);line-height:1.45;margin-top:13px;min-height:1.45em}
-.air-actions{gap:16px;align-self:center}
+#flight-title:lang(zh){font:400 clamp(28px,2.8vw,60px)/1.21 Song,serif;letter-spacing:.015em}
+#flight-description{color:var(--muted);font-size:clamp(14px,1.07vw,20px);line-height:1.45;min-height:1.45em;grid-column:1 / -1}
+.air-heading{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin-bottom:4px}
+.air-title{display:contents}
+#flight-description{grid-row:2}
+.air-actions{gap:8px;align-self:center;justify-self:end}
 .air-actions button{justify-content:center;min-height:46px;flex:none;transition:background .3s,border-color .3s,color .3s}
-#run-switch{gap:.95em;padding:.84em 1.4em;background:var(--ink);color:var(--paper);font:500 clamp(15px,1.12vw,24px)/1.4 var(--sans);border-radius:2em;white-space:nowrap}
+#run-switch{gap:.95em;padding:.65em 1.17em;background:var(--ink);color:var(--paper);font:500 clamp(14px,1vw,20px)/1.4 var(--sans);border-radius:2em;white-space:nowrap}
 #run-switch svg{transition:transform .42s var(--ease)}
 #run-switch:is(:hover,:focus-visible){background:var(--flare)}
 #run-switch:hover svg{transform:translate(2px,-3px)}
 #run-end{width:46px;border-radius:50%;border:1px solid var(--line)}
 #run-end:hover{border-color:var(--ink)}
 #flight [hidden]{display:none!important}
-#airway{position:relative;width:100%;height:clamp(225px,min(24vw,41svh),445px);user-select:none;touch-action:pan-y pinch-zoom;cursor:crosshair}
+#airway{position:relative;width:100%;height:clamp(221px,min(18vw,34svh),354px);user-select:none;touch-action:pan-y pinch-zoom;cursor:crosshair}
 #air-chart{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #gate{position:absolute;top:0;left:0;transform:translate(-50%,-50%);border-radius:100%;cursor:crosshair;touch-action:pan-y pinch-zoom}
 #pilot-tip button,#route-switch{min-height:44px;gap:10px;color:var(--muted);font:italic clamp(18px,1.55vw,28px)/1.25 var(--serif);transition:color .25s}
@@ -27,9 +31,9 @@
 #pilot-tip button:lang(zh){font:450 clamp(14px,1.08vw,19px)/1.5 var(--sans);letter-spacing:.04em}
 #pilot-tip button svg{width:clamp(39px,4.5vw,78px);color:var(--flare);transform:scaleY(-1) translateY(25%)}
 #pilot-tip button:is(:hover,:focus-visible),#route-switch:hover{color:var(--ink)}
-#flight-count{display:flex;gap:22px;letter-spacing:.085em;font-variant-numeric:tabular-nums}
-#flight-count span{display:flex;gap:9px}
-#flight-count span i{display:block;height:9px;width:9px;border:1px solid currentColor;border-radius:50%;color:var(--air);transition:background-color .19s}
+#flight-count{display:flex;gap:14px;letter-spacing:.085em;font-variant-numeric:tabular-nums}
+#flight-count span{display:flex;gap:6px}
+#flight-count span i{display:block;height:7px;width:7px;border:1px solid currentColor;border-radius:50%;color:var(--air);transition:background-color .19s}
 #flight-count i.lit{background:var(--flare);color:var(--flare);box-shadow:0 0 12px color-mix(in srgb,var(--flare) 46%,transparent)}
 #flight-count b,#flight-count time{font:400 clamp(12px,1vw,18px)/1.4 var(--mono);color:var(--ink);white-space:nowrap}
 #flight-count time{color:var(--flare);min-width:6.4ch;text-align:right}
@@ -39,13 +43,25 @@
 #contact .fine{padding-top:clamp(14px,1.5vw,27px)}
 #contact{padding-bottom:max(33px,env(safe-area-inset-bottom))}
 #contact .mail-row .mail-plane{transition:transform .55s var(--ease),color .4s,filter .48s}
+@media(min-width:761px) and (max-width:1180px){
+ #flight-count span,#pilot-tip button svg{display:none}
+ #flight-description{min-height:2.9em}
+ .air-readout{flex-wrap:wrap;gap:0 7px}
+ #route-switch{order:3;min-width:100%;text-align:left}
+ #run-switch{padding:.58em .91em;gap:.45em}
+ #run-end{width:42px;min-height:42px}
+}
+@media(min-width:761px) and (max-width:855px){
+ #flight-title{font-size:32px}
+ #run-switch svg{display:none}
+}
 @media(max-width:760px){
- .course{padding-block:52px 106px}
+ #flight{scroll-margin-top:68px}
  #airway{height:clamp(255px,39svh,355px)}
- .air-heading{align-items:center;position:relative;padding-bottom:52px;gap:8px}
+ .air-heading{align-items:center;position:relative;gap:8px}
  #flight-title{font-size:clamp(38px,11.5vw,66px)}
  #flight-title:lang(zh){font-size:clamp(29px,8vw,48px)}
- #flight-description{position:absolute;inset:auto 0 0;font-size:14px;min-height:2.85em}
+ #flight-description{font-size:14px;min-height:2.9em}
  .air-actions{gap:6px}
  .air-actions button{min-height:42px}
  #run-switch{font-size:14px;gap:7px;padding:.6em 1em}
@@ -62,7 +78,7 @@
 @media(max-width:445px){#flight-count span{display:none}.air-actions button .ic{display:none}#run-end .ic{display:block}}
 @media(max-width:358px){#run-switch{font-size:13px;padding:.55em .78em}.air-actions{gap:4px}#flight-title{font-size:35px}#flight-title:lang(zh){font-size:26px}}
 @media(max-height:520px) and (min-width:560px){
- .course{padding-block:12px 95px}
+ .course{padding:0}
  .air-heading{padding:0}
  #flight-title,#flight-title:lang(zh){font-size:36px}
  #flight-description{position:static;min-height:0;margin-top:3px;font-size:13px}
@@ -71,3 +87,8 @@
 @media(prefers-reduced-motion:reduce){#flight *{transition:none}}
 @media(forced-colors:active){#gate{outline:2px solid ButtonText}}
 #flight:is([data-race=live],[data-race=ready]) #pilot-tip{visibility:hidden}
+#flight:has(#route-switch:not([hidden])) #pilot-tip{display:none}
+@media(min-width:761px) and (max-width:1180px),(max-width:760px){
+ #flight:has(#route-switch:not([hidden])) #route-switch{order:0;min-width:0}
+}
+@media(max-width:550px) and (max-height:660px){#airway{height:clamp(212px,39svh,255px)}}

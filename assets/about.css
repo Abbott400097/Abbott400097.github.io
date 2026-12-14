@@ -1,0 +1,34 @@
+/* A small animated campus print in the margin of the biography. */
+#about .profile{gap:8%;grid-template-columns:43fr 49fr}
+#about .profile>div{min-width:0}
+#about .statement{font-size:clamp(32px,3.16vw,70px);line-height:1.14;letter-spacing:-.048em;text-wrap:pretty}
+#about .statement em{font:italic 1.13em/.92 Instrument,serif;letter-spacing:-.015em;color:var(--shift);position:relative;white-space:nowrap}
+#about .statement em:after{content:'';position:absolute;left:-.05em;right:-.03em;bottom:.04em;height:.105em;border-radius:50%;border-top:.032em solid currentColor;rotate:-3deg;transform:scaleX(.72);transform-origin:left;opacity:.7;transition:transform .6s var(--ease)}
+#about .statement:hover em:after{transform:scaleX(1.08)}
+#about .statement:lang(zh){font:400 clamp(30px,2.83vw,57px)/1.55 Song,serif;letter-spacing:.01em;text-wrap:balance}
+#old-well{display:block;position:relative;width:111%;margin:-4% -5.5% 3%;aspect-ratio:3.52;cursor:pointer;outline-offset:-6px;text-align:left}
+#old-well canvas{position:absolute;inset:0;display:block;width:100%;height:100%;transition:scale .95s var(--ease)}
+#old-well:hover canvas{scale:1.025}
+#old-well .air-live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#about #education{padding-bottom:clamp(13px,1.3vw,28px)}
+#about #education h3{margin-bottom:10px}
+#about #education p+p{margin-top:.54em}
+#about .facts strong{margin-top:14px}
+#about .facts summary{transition:color .32s;padding:17px 0}
+#about .facts summary:hover{color:var(--shift)}
+#about .facts summary svg{transition:transform .38s var(--ease)}
+#about .facts dl{padding-bottom:16px;gap:10px 5%}
+#about .facts dt{color:var(--ink);line-height:1.62}
+#about .tool-jump{color:var(--ink);cursor:pointer;transition:color .24s;display:inline;letter-spacing:inherit;font:inherit;text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:color-mix(in srgb,currentColor 44%,transparent);text-underline-offset:.18em}
+#about .tool-jump:is(:hover,:focus-visible,[aria-pressed=true]){color:var(--shift);text-decoration-style:solid}
+#about #tool-atlas{--at-button:var(--at-cold);--at-ember:var(--at-warm);margin-top:clamp(21px,2.5vw,49px)}
+#about #tool-atlas .at-pin{box-shadow:none}
+#about #tool-atlas .at-node[aria-pressed=true] .at-pin{box-shadow:0 0 0 3px color-mix(in srgb,var(--at-warm) 15%,transparent)}
+#about #tool-atlas .at-sky{height:clamp(226px,59cqw,397px)}
+@media(max-width:850px){
+ #about .profile{grid-template-columns:1fr;gap:clamp(44px,9vw,75px)}
+ #about .statement{font-size:clamp(31px,6.48vw,47px)}
+ #about .statement:lang(zh){font-size:clamp(26px,5vw,39px)}
+}
+@media(prefers-reduced-motion:reduce){#about *{transition:none!important}#old-well:hover canvas{scale:none}}
+.frozen #old-well:hover canvas{scale:none}

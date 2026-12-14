@@ -36,7 +36,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="editorial.css?v=orbit-10">
 <link rel="stylesheet" href="assets/mirror.css?v=orbit-12">
 <script defer src="campus.js?v=orbit-10"></script>
-<script defer src="site.js?v=orbit-12"></script>
+<script defer src="site.js?v=orbit-13"></script>
 <script defer src="memory.js?v=orbit-10"></script>
 <script defer src="figures.js?v=orbit-10"></script>
 <script defer src="lab/three.min.js?v=orbit-10"></script>
@@ -70,13 +70,16 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/tide.js?v=orbit-10"></script>
 <link rel="stylesheet" href="assets/proofs.css?v=orbit-10">
 <script defer src="assets/proofs.js?v=orbit-10"></script>
-<link rel="stylesheet" href="assets/relations.css?v=orbit-12">
+<link rel="stylesheet" href="assets/relations.css?v=orbit-13">
 <script defer src="assets/research-map.js?v=orbit-12"></script>
-<script defer src="assets/relations.js?v=orbit-12"></script>
-<link rel="stylesheet" href="assets/post.css?v=orbit-12">
-<script defer src="assets/wings.js?v=orbit-12"></script>
-<script defer src="assets/airmail.js?v=orbit-12"></script>
-<script defer src="assets/post.js?v=orbit-12"></script>
+<script defer src="assets/relations.js?v=orbit-13"></script>
+<link rel="stylesheet" href="assets/post.css?v=orbit-13">
+<link rel="stylesheet" href="assets/about.css?v=orbit-13">
+<script defer src="assets/chapel.js?v=orbit-13"></script>
+<script defer src="assets/about.js?v=orbit-13"></script>
+<script defer src="assets/wings.js?v=orbit-13"></script>
+<script defer src="assets/airmail.js?v=orbit-13"></script>
+<script defer src="assets/post.js?v=orbit-13"></script>
 </head>
 <body>
 <canvas id="flow-field" aria-hidden="true"></canvas>
@@ -288,6 +291,9 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
    </div>
    <div class="facts">
     <article id="education">
+     <button id="old-well" type="button"><canvas aria-hidden="true"></canvas>
+      <span class="air-live" data-zh="教堂山老井。点击惊起一群飞鸟。">The Old Well, Chapel Hill. Send the birds into flight.</span>
+     </button>
      <h3 class="mono" data-zh="教育背景  /  预计 2029 年 5 月毕业">Education / Expected May 2029</h3>
      <p data-zh="北卡罗来纳大学教堂山分校">University of North Carolina at Chapel Hill</p>
      <p data-zh="数据科学理学学士在读，正在修读计算机科学第二专业。">B.S. in Data Science, pursuing a second major in Computer Science.</p>
@@ -312,8 +318,18 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
     </details>
    </div>
   </div>
-  <section id="connections" aria-labelledby="orb-title">
-   <div class="catalog">
+  <section id="connections" aria-labelledby="orb-title flight-title">
+   <div class="view-choice" role="group" aria-labelledby="orb-title flight-title">
+    <button type="button" data-show="orbit" aria-controls="orb-catalog orb-map" aria-pressed="true">
+     <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9"/><ellipse cx="14" cy="14" rx="14" ry="4.5" transform="rotate(-32 14 14)"/></svg>
+     <span data-zh="项目星图">In orbit</span>
+    </button>
+    <button type="button" data-show="flight" aria-controls="flight" aria-pressed="false">
+     <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 12 25 3 16 25 12 16Z M12 16 25 3"/></svg>
+     <span data-zh="纸翼飞行">Air Mail</span>
+    </button>
+   </div>
+   <div id="orb-catalog" class="catalog">
     <div class="ret"><i aria-hidden="true"></i><span></span></div>
     <h3 id="orb-title" data-zh="项目星图">In <em>orbit</em></h3>
     <p class="or-guide" id="orb-help"></p>
@@ -321,11 +337,9 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
     <p class="or-story" role="status" aria-live="polite"></p>
     <div class="or-links"></div>
    </div>
-   <canvas class="orrery" tabindex="0" aria-describedby="orb-help"></canvas>
-  </section>
- </section>
- <section id="flight" aria-labelledby="flight-title">
-  <div class="page course">
+   <canvas id="orb-map" class="orrery" tabindex="0" aria-describedby="orb-help"></canvas>
+  <section id="flight" aria-labelledby="flight-title">
+  <div class="course">
    <div class="air-heading">
     <div class="air-title">
      <h2 id="flight-title" data-zh="纸翼飞行">Air <em>Mail</em></h2>
@@ -347,6 +361,8 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
    </div>
    <div id="flight-status" class="air-live" role="status" aria-atomic="true"></div>
   </div>
+  </section>
+  </section>
  </section>
 </main>
 <footer id="contact">

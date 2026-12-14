@@ -4,13 +4,13 @@
  'use strict';
  const host=document.querySelector('#flight'),footer=document.querySelector('#contact');
  const about=document.querySelector('#about');
- if(!host||!about||!footer||host.querySelector('#pilot'))return;
+ if(!host||!about||!footer||document.querySelector('#pilot'))return;
  const root=document.documentElement,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  if(!ctx)return;
  const note=document.createElement('button');
  canvas.setAttribute('aria-hidden','true');
  note.className='flight-note';note.type='button';
- canvas.id='pilot';host.prepend(canvas);host.querySelector('#pilot-tip').append(note);
+ canvas.id='pilot';about.append(canvas);host.querySelector('#pilot-tip').append(note);
  const media=matchMedia('(prefers-reduced-motion: reduce)'),touch=matchMedia('(hover:none)');
  const still=()=>media.matches||root.classList.contains('frozen');
  const {sin,cos,abs,atan2,exp,hypot,PI}=Math,TAU=2*PI,clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
@@ -23,8 +23,46 @@
  const obscured=()=>document.hidden||!!document.querySelector('dialog[open]');
  const cue=(name,level)=>document.dispatchEvent(new CustomEvent('studio-tone',{detail:{name,level}}));
  const game=window.airMail({still,cue,ready,steer:control});
+ const dock=document.querySelector('#connections'),globe=dock.querySelector('.orrery');
+ const narrow=matchMedia('(max-width:760px)');
+ let mapBox={x:0,y:0,width:0},survey=false,phase=0,probe=0,depth=0;
+ const inspecting=el=>el?.closest?.('.orrery,.catalog');
+ function setSurvey(on){
+   on=!!(on&&mapBox.width&&globe.orbit?.a&&!game.active());
+   if(survey===on)return;
+   survey=on;dock.dataset.pilot=on?'satellite':'plane';
+   if(on){
+     const o=globe.orbit;
+     phase=atan2(plane.y-mapBox.y-o.cy,plane.x-mapBox.x-o.cx)-o.angle;
+     drag=leg=cursor=pointer=burst=null;route=[];hold=0;mark=null;
+   }
+   if(still()){
+     probe=on?1:0;
+     if(!on&&plane&&inside(plane)){plane=drift(0);trail=[]}
+     paint();
+   }
+ }
+ function project(dt){
+   // The craft coasts on the tilted outer ellipse even while the user
+   // spins the underlying map. Its antenna, not the cursor, faces the planet.
+   const o=globe.orbit,c=cos(o.angle),s=sin(o.angle);
+   phase+=dt*(.41+.037*cos(phase*2));
+   const a=o.a*cos(phase),b=o.b*sin(phase);
+   depth=sin(phase+.5);
+   const goal=point(mapBox.x+o.cx+c*a-s*b,mapBox.y+o.cy+s*a+c*b);
+   const distLeft=dist(plane,goal);
+   plane=mix(plane,goal,Math.min(1-exp(-dt*(6+probe*13)),dt*2400/(distLeft||1)));
+ }
+ function occulted(){
+   if(!globe.orbit||!mapBox.width||plane.y<mapBox.y||plane.x<mapBox.x||plane.y>mapBox.y+mapBox.height)return false;
+   const x=plane.x-mapBox.x,y=plane.y-mapBox.y;
+   const {labels,painted}=globe.orbit;
+   return labels.some(k=>x>k.x-23&&x<k.right+23&&y>k.a-17&&y<k.b+17)
+     ||painted.some(n=>hypot(n.x-x,n.y-y)<n.radius+17);
+ }
  const gold=()=>Number(root.dataset.gold)||0;
  function ready(p){
+   setSurvey(false);probe=0;
    leg=drag=cursor=pointer=burst=null;hold=vx=vy=bank=0;energy=.6;
    route=[];trail=[];ink=1;
    if(p){plane=p;yaw=0}
@@ -36,7 +74,7 @@
    steer(p||point(clamp(a.x+step[0]*36,b.x,b.x+b.w),clamp(a.y+step[1]*36,b.y,b.y+b.h)),false);
  }
  function atlasPass(){
-   if(game.active()||plane.y>game.bounds.y)return;
+   if(game.active()||survey||plane.y>mapBox.section)return;
    const id=window.flightAtlas?.sample(plane.x,plane.y+top,size,gold());
    if(!Number.isInteger(id))return;
    game.record(id);energy=1;if(!still())burst={...plane,t:clock};
@@ -94,7 +132,14 @@
  }
 
  function glider(){
-   window.drawFlightWings(ctx,{plane,clock,size,energy,bank,yaw,tilt,ink,day:light&&plane.y<neck-64,gold:gold(),still:still()});
+   if(still()&&survey){if(globe.orbit)globe.orbit.craft=null;return}
+   const o=globe.orbit,angle=probe?atan2(mapBox.y+o.cy-plane.y,mapBox.x+o.cx-plane.x):yaw;
+   const fold=probe*probe*(3-2*probe);
+   if(o)o.craft=survey?{x:plane.x-mapBox.x,y:plane.y-mapBox.y,fold}:null;
+   const heading=yaw+atan2(sin(angle-yaw),cos(angle-yaw))*fold;
+   const span=game.active()?clamp(game.bounds.w*.044,15,23):size;
+   const scale=span+(clamp(mapBox.width*.033,13,19)*(1+.065*depth)-span)*fold;
+   window.drawFlightWings(ctx,{plane,clock,size:scale,energy,bank,yaw:heading,tilt,ink,day:light&&plane.y<neck-64,gold:gold(),still:still(),probe:fold,depth});
    game.over(ctx);
  }
  function halo(p,r,alpha){
@@ -117,7 +162,7 @@
    }
    // Sample by age and travelled distance so fast displays leave the same wake.
    for(let i=1;i<trail.length;i++){
-     const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66);
+     const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66)*(1-.9*probe);
      const day=light&&p.y<neck-65;
      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
      ctx.strokeStyle=phoenix?(day?'#c35909':'#ffba34'):day?'#4676c2':'#57aaff';
@@ -170,6 +215,7 @@
  // A click commits to a fixed destination. Its first tangent comes from
  // the current velocity, so steering mid-turn never resets the heading.
  function steer(p,target=true){
+   setSurvey(false);
    route=[];leg=null;burst=null;energy=1;hold=0;
    if(still()){
      orientTo(p);plane=p;trail=[];game.check(plane);atlasPass();paint();return;
@@ -190,7 +236,9 @@
  function advance(dt){
    const prev=plane;
    clock+=dt;energy*=exp(-dt*2.65);
-   if(leg){
+   probe=clamp(probe+dt*(survey?1.6:-2.4),0,1);
+   if(survey)project(dt);
+   else if(leg){
      const l=leg,s=unit((l.t+=dt)/l.duration);
      const a=mix(l.from,l.out,s),b=mix(l.out,l.near,s),c=mix(l.near,l.to,s);
      plane=mix(mix(a,b,s),mix(b,c,s),s);
@@ -217,7 +265,8 @@
    vx=(plane.x-prev.x)/dt;vy=(plane.y-prev.y)/dt;
    orient(dt);
    const overlap=labels.some(r=>plane.x>r.x-size&&plane.x<r.right+size&&plane.y>r.y-size*.65&&plane.y<r.bottom+size*.65);
-   ink+=((overlap ? .48 : 1)-ink)*(1-exp(-dt*14));
+   const alpha=occulted() ? .17 : overlap ? .31 : 1;
+   ink+=(alpha-ink)*(1-exp(-dt*22));
    blue+=((mark===0?1:0)-blue)*(1-exp(-dt*7));
    while(trail.length&&clock-trail[0].t>1.66)trail.shift();
    if(!trail.length||dist(plane,trail.at(-1))>.75&&clock-trail.at(-1).t>.012)
@@ -237,24 +286,28 @@
  function sync(){
    cancelAnimationFrame(frame);frame=last=0;
    if(!visible||obscured()){drag=leg=cursor=burst=null;route=[];return}
-   if(still()){drag=leg=cursor=burst=null;route=[];trail=[];vx=vy=0;ink=1}
+   if(still()){drag=leg=cursor=burst=null;route=[];trail=[];vx=vy=0;ink=1;probe=survey?1:0}
    paint();if(!still())frame=requestAnimationFrame(tick);
  }
  function inside(p){return p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h}
  function locate(){
    top=about.getBoundingClientRect().top;
    if(game.active())return;
+   if(survey&&(top+mapBox.y>innerHeight-35||top+mapBox.y+mapBox.height<bar+35))setSurvey(false);
    const p=pointer&&point(pointer.x,pointer.y-top);
    cursor=inside(p)&&pointer.y>=bar?p:null;
  }
  function resize(){
-   const r=about.getBoundingClientRect(),nw=host.clientWidth,nh=Math.round(footer.getBoundingClientRect().bottom-r.top);
+   const r=about.getBoundingClientRect(),nw=root.clientWidth,nh=Math.round(footer.getBoundingClientRect().bottom-r.top);
    if(!nw||!nh)return;
    bar=document.querySelector('.mast').offsetHeight;neck=footer.getBoundingClientRect().top-r.top;
-   canvas.style.top=r.top-host.getBoundingClientRect().top+'px';
+   canvas.style.top='0px';canvas.style.left=-r.left+'px';canvas.style.width=nw+'px';
+   const b=globe.getBoundingClientRect();
+   mapBox={x:b.left,y:b.top-r.top,width:b.width,height:b.height,section:dock.getBoundingClientRect().top-r.top};
    const changed=nw!==w||nh!==h;
    top=r.top;w=nw;h=nh;
    size=clamp(10+w*.015,17.5,37);
+   if(!mapBox.width)setSurvey(false);
    game.layout(top);
    labels=[...document.querySelectorAll('#contact h2,#contact .address,#contact .mail-copy,#contact .foot>*,#about h2,#about .statement,#education,#about .facts dl,#about .facts summary,#at-note,#connections .catalog>*,#flight .air-heading,#flight .air-readout')].filter(el=>el.getClientRects().length).map(el=>{
      const b=el.getBoundingClientRect();
@@ -267,7 +320,7 @@
      ctx.setTransform(dpr,0,0,dpr,0,0);
      drag=leg=burst=null;route=[];if(game.active()){
        const p=game.destination();ready({x:p.x,y:p.y+52});
-     }else start();
+     }else if(!plane||!survey)start();
    }
    sync();
  }
@@ -277,7 +330,7 @@
  }
  function flyable(e){
    return e.isPrimary&&!obscured()&&e.clientY>=bar&&
-     !e.target.closest('.mast,#connections select,#run-switch,#run-end,#route-switch,.flight-note')&&
+     !e.target.closest('.mast,.catalog,.orrery,.view-choice,#old-well,.tool-jump,#run-switch,#run-end,#route-switch,.flight-note')&&
      (about.contains(e.target)||host.contains(e.target)||footer.contains(e.target)||e.target.matches('main,body,html'));
  }
  function store(p){
@@ -289,6 +342,11 @@
    route.push(p);if(route.length>480)route=route.filter((_,i)=>i%2===0);
  }
  function move(e){
+   if(!e.isPrimary)return;
+   if(!game.active()){
+     if(inspecting(e.target)){setSurvey(true);return}
+     if(e.pointerType!=='touch')setSurvey(false);
+   }
    if(game.active()){
      if(game.sky.contains(e.target)&&!still()&&e.pointerType!=='touch'&&e.isPrimary){
        game.activate();cursor=local(e);pointer=null;
@@ -315,13 +373,18 @@
    store(p);
  }
  function down(e){
+   if(!e.isPrimary||e.button!==0||obscured())return;
+   if(inspecting(e.target)){
+     game.pause(true);setSurvey(true);return;
+   }
+   setSurvey(false);
    if(e.button!==0||!flyable(e))return;
    const p=local(e);if(!inside(p))return;
    if(game.active()){
      if(game.sky.contains(e.target)){
        game.activate();control(e.target===game.gate?game.destination():p);return;
      }
-     game.pause();
+     game.pause(true);
    }
    const pin=e.target.closest('.at-node')?.querySelector('.at-pin');
    if(pin){
@@ -343,6 +406,51 @@
    if(still()){atlasPass();paint()}
  }
  function leave(){pointer=cursor=drag=null;mark=null}
+ // A tap on a tool or the globe can take the controls from a run without
+ // changing the active ring or stealing keyboard focus.
+ dock.addEventListener('focusin',e=>{
+   if(inspecting(e.target)&&e.target.matches(':focus-visible')){
+     game.pause(true);setSurvey(true);
+   }
+ });
+ dock.addEventListener('focusout',e=>{
+   if(!inspecting(e.relatedTarget)&&e.relatedTarget)setSurvey(false);
+ });
+ const choices=dock.querySelectorAll('[data-show]');
+ function switchView(mode,reveal=false){
+   const changed=dock.dataset.view!==mode;
+   if(mode==='orbit'&&narrow.matches)game.pause(true);
+   if(mode==='flight')setSurvey(false);
+   dock.dataset.view=mode;
+   choices.forEach(b=>b.setAttribute('aria-pressed',b.dataset.show===mode));
+   resize();
+   if(!reveal)return;
+   if(mode==='orbit')requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(dock.dataset.view==='orbit'&&globe.getBoundingClientRect().top<innerHeight)setSurvey(true);
+   }));
+   if(changed&&narrow.matches&&!still()){
+     const panels=mode==='flight'?[host]:[globe,...dock.querySelector('.catalog').children];
+     for(const el of panels)el.animate([{opacity:.1},{opacity:1}],{duration:340,easing:'ease-out'});
+   }
+   const needsRoom=dock.offsetHeight>innerHeight-bar-20;
+   const target=mode==='flight'&&!narrow.matches&&needsRoom?host:dock;
+   const motion=still()?'instant':'smooth';
+   target.scrollIntoView({block:target===host?'center':'start',behavior:motion});
+ }
+ choices.forEach(btn=>btn.addEventListener('click',()=>{
+   const mode=btn.dataset.show;
+   history.replaceState(history.state,'',mode==='flight'?'#flight':'#connections');
+   switchView(mode,true);
+ }));
+ function deeplink(){
+   if(!['#flight','#connections'].includes(location.hash))return;
+   switchView(location.hash==='#flight'?'flight':'orbit',true);
+ }
+ window.addEventListener('hashchange',deeplink);
+ narrow.addEventListener('change',()=>switchView(game.active()?'flight':dock.dataset.view));
+ globe.addEventListener('pointerenter',e=>{
+   if(e.pointerType!=='touch'&&!game.active())setSurvey(true);
+ });
  // Observe the underlying elements. No capture, preventDefault or synthetic
  // clicks: email, copy, selection and mobile scrolling keep their native roles.
  window.addEventListener('pointermove',move,{passive:true});
@@ -376,7 +484,7 @@
    steer(point(clamp(p.x+key[0]*step,size,w-size),clamp(p.y+key[1]*step,size,h-size)));
  });
  window.addEventListener('scroll',()=>{if(visible){locate();if(still()&&game.active())game.sample(plane,performance.now())}},{passive:true});
- const observer=new ResizeObserver(resize);observer.observe(host);observer.observe(footer);observer.observe(about);
+ const observer=new ResizeObserver(resize);observer.observe(host);observer.observe(dock);observer.observe(globe);observer.observe(game.sky);observer.observe(footer);observer.observe(about);
  window.addEventListener('resize',resize);
  new IntersectionObserver(([e])=>{
    visible=e.isIntersecting;
@@ -387,5 +495,6 @@
  new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
  media.addEventListener('change',sync);touch.addEventListener('change',label);
  document.addEventListener('visibilitychange',sync);
- label();resize();
+ label();switchView(location.hash==='#flight'?'flight':'orbit');
+ if(location.hash==='#flight')window.addEventListener('load',()=>requestAnimationFrame(deeplink),{once:true});
 })();
