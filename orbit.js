@@ -17,6 +17,11 @@ window.orbitGame = function({hand,hero,pad,deck,locale,quiet,move,tone,cue,refre
   const root=document.documentElement,inscribe=engraveName(word),foil=goldPass($('#gilt'),inscribe);
   let level=0;
   const grade=key=>key==='perfect'?'perfect':key==='hit'?'hit':'miss';
+  function remember(){
+    // Only the three outcomes survive a game. No sensor data or timestamps.
+    window.motionMemory=results.map(grade);
+    window.dispatchEvent(new Event('catchmemory'));
+  }
   const metal=l=>l===3?1:l===2?.65:0;
   function upgrade(l){
     level=l;
@@ -134,7 +139,7 @@ window.orbitGame = function({hand,hero,pad,deck,locale,quiet,move,tone,cue,refre
     move('open');message();refresh();
   }
   function start(){
-    results=[];paused=false;upgrade(0);hero.classList.add('playing');deck.hidden=true;panel.hidden=false;
+    results=[];remember();paused=false;upgrade(0);hero.classList.add('playing');deck.hidden=true;panel.hidden=false;
     stroke.grip=currentGrip();arm();(hand.live?exit:strike).focus({preventScroll:true});cue('open');
     if(hand.live||panel.getBoundingClientRect().bottom>innerHeight || hero.getBoundingClientRect().bottom<innerHeight*.5)
       hero.scrollIntoView({block:'end',behavior:'instant'});
@@ -174,7 +179,7 @@ window.orbitGame = function({hand,hero,pad,deck,locale,quiet,move,tone,cue,refre
   function finishGrip(){
     // This runs after the final pose has rendered, never on the input event.
     const {hit,reason}=pending,n=results.length;
-    pending=null;notice=reason;phase='result';age=0;results.push(reason);
+    pending=null;notice=reason;phase='result';age=0;results.push(reason);remember();
     stroke.grade=reason==='perfect'?2:hit?1:-1;
     if(reason==='perfect'){
       upgrade(level+1);develop(still()?1:0);

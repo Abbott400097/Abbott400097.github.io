@@ -1,0 +1,28 @@
+/* The ink is a single continuous surface across the sections. */
+body{isolation:isolate}
+#flow-field{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.belt{position:relative;background:color-mix(in srgb,var(--paper) 80%,transparent)}
+main>.chapter{border-color:color-mix(in srgb,var(--line) 72%,transparent)}
+#contact{background:radial-gradient(ellipse at 80% 126%,#70331df0,#15243aea 41%,#0d192ac4 74%,#080c1460)}
+[data-theme=light] #contact{background:radial-gradient(ellipse at 75% 100%,#412218,#0d1e34 53%,#09111e 92%)}
+main .chapter-title,.paper,.ed-row article,.profile{perspective:1350px}
+.chapter-title h2{font-kerning:normal;isolation:isolate}
+.chapter-title .ink-word{white-space:nowrap;display:inline-block}
+.chapter-title .ink-glyph{display:inline-block;transform-origin:.45em 77%;transition:color .32s;will-change:auto}
+.chapter-title.ink-on{animation:none}
+.chapter-title .reg{scale:var(--turn,1)}
+#field-progress{position:fixed;top:calc(var(--bar) - 1px);left:0;right:0;height:1px;pointer-events:none;z-index:36;background:linear-gradient(90deg,transparent,#6895cb 50%,var(--shift));transform-origin:left;transform:scaleX(var(--depth,0))}
+#field-progress:after{position:absolute;right:0;top:-1px;content:"";width:15px;height:3px;background:#ffcc8c;box-shadow:0 0 11px #ff873d;border-radius:6px}
+@media(prefers-reduced-motion:no-preference){
+ .paper.entered,.profile.entered{animation:none}
+ .rig-scene,.comparison #memory-demo,.ed-scene{transform-origin:50% 54%}
+ .ink-fold{isolation:isolate}
+ .ink-fold:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 29%,#ffffff24 44%,#fff4 48%,transparent 59%);transform:translateX(-110%);opacity:0}
+ .ink-fold.flash:after{animation:flash-lens 1s var(--ease)}
+ @keyframes flash-lens{0%{transform:translateX(-95%);opacity:0}33%{opacity:.8}100%{transform:translateX(110%);opacity:0}}
+ .mail-row .address span{transition:translate .48s var(--ease)}
+ .mail-row:hover .address span{translate:clamp(4px,.65vw,12px) 0}
+ .ed-scene.ink-fold{overflow:hidden}
+}
+@media(max-width:760px){#flow-field{height:100lvh}.chapter-title .ink-word{max-width:100%}}
+@media(forced-colors:active){#field-progress,#flow-field{display:none}}

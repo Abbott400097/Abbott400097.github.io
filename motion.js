@@ -37,6 +37,9 @@ function syncAudio(){
 }
 const tone=(...args)=>{if(fx)sound.tone(...args)};
 const cue=(name,n)=>{if(fx)sound.cue(name,n)};
+document.addEventListener('studio-tone',e=>{
+ if(fx&&typeof e.detail?.name==='string')cue(e.detail.name,e.detail.level);
+});
 audio.onclick=()=>{
  preference=fx=!fx;
  try{localStorage.setItem('bl2-fx',fx?'on':'off')}catch{}
@@ -56,6 +59,9 @@ const game=window.orbitGame({hand,
   move(action){
     guided=false;drag=null;x=0;y=0;roll=0;
     manual=null;grip=Number(action==='caught');
+    // A frozen game must land directly on the matching idle pose. Otherwise
+    // the rim can move out from under a key-selected lane after game exit.
+    if(action==='exit'&&(freeze||reduce.matches))state.grip=0;
     if(action==='open'&&frames&&!reduce.matches)loadSpill();
     if(action==='open')spin+=Math.PI*.18;
     if(action==='caught'||action==='miss')pulse();
@@ -69,12 +75,18 @@ window.mainHand={
 };
 let orbitPress=null,orbitPointer=null,cubeX=0,cubeY=0;
 state.hoverOrbit=state.pinnedOrbit=-1;
-function orbitIndex(e){
+function orbitIndex(e,moving=false,keep=false){
  if(game.active()||e.target!==pad&&e.target.closest('a,button,.bio,.base,#name'))return -1;
  const r=hero.getBoundingClientRect(),u=e.clientX-r.left,v=e.clientY-r.top;
  const p=pad.getBoundingClientRect();
  if(Math.hypot(u-cubeX,v-cubeY)<w*.072||Math.hypot(e.clientX-p.left-p.width/2,e.clientY-p.top-p.height/2)<w*.028)return -1;
- return sky.pick(u,v);
+ const i=sky.pick(u,v,keep?state.hoverOrbit:-1);
+ if(moving){
+   sky.steer(i,u,v,e.timeStamp,freeze||reduce.matches);
+   if(i>=0&&(freeze||reduce.matches))refresh();
+   if(i>=0&&i!==state.hoverOrbit)cue('tick');
+ }
+ return i;
 }
 function orbitLabel(){
  const i=state.hoverOrbit<0?state.pinnedOrbit:state.hoverOrbit;
@@ -83,10 +95,11 @@ function orbitLabel(){
    $('#hint span').textContent=grip?T('Tap to release','轻点松开'):T('Drag to orbit · Tap to grasp','拖动旋转 · 轻点抓取');
  }else{
    $('#hint span').textContent=T('Orbit ','轨道 ')+String(i+1).padStart(2,'0')+' · '+
-    (state.pinnedOrbit===i?T('Selected','已选中'):T('Select','点选'));
+    (state.pinnedOrbit===i?T('Selected','已选中'):freeze||reduce.matches?T('Select','点选'):T('Move to spin','移动旋转'));
  }
 }
 function hoverLane(i){
+ if(i<0)sky.leave();
  if(i===state.hoverOrbit)return;
  state.hoverOrbit=i;orbitLabel();refresh();
 }
@@ -99,7 +112,7 @@ function selectLane(index){
 hero.addEventListener('pointerdown',e=>{
  if(e.button!==0||!e.isPrimary)return;
  orbitPointer=null;
- const lane=orbitIndex(e);
+ const lane=orbitIndex(e,false,e.pointerType!=='touch');
  orbitPress=lane<0?null:{lane,id:e.pointerId,x:e.clientX,y:e.clientY};
  if(orbitPress&&e.target!==pad)hero.setPointerCapture(e.pointerId);
 },true);
@@ -107,10 +120,10 @@ hero.addEventListener('pointermove',e=>{
  if(orbitPress&&e.pointerId===orbitPress.id&&Math.hypot(orbitPress.x-e.clientX,orbitPress.y-e.clientY)>6)orbitPress=null;
  orbitPointer=e.pointerType!=='touch'&&!drag&&!game.active()&&e.target!==null&&(e.target===pad||!e.target.closest('a,button,.bio,.base,#name'))?
    {target:e.target,clientX:e.clientX,clientY:e.clientY}:null;
- hoverLane(orbitPointer?orbitIndex(orbitPointer):-1);
+ hoverLane(orbitPointer?orbitIndex(e,true,true):-1);
 });
 hero.addEventListener('pointerleave',()=>{orbitPointer=null;hoverLane(-1)});
-hero.addEventListener('pointercancel',()=>{orbitPress=null;hoverLane(-1)},true);
+hero.addEventListener('pointercancel',()=>{orbitPress=null;orbitPointer=null;hoverLane(-1)},true);
 hero.addEventListener('pointerup',e=>{
  if(!orbitPress||orbitPress.id!==e.pointerId)return;
  const {lane,x,y}=orbitPress;orbitPress=null;
@@ -280,7 +293,7 @@ function loadSpill(){
  if(window.spillFrames){Object.assign(frames,window.spillFrames);refresh();return}
  if(spillLoading||frames.spill)return;
  spillLoading=true;
- const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-8';
+ const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-9';
  tag.onload=()=>{if(window.spillFrames)loadSpill()};
  tag.onerror=()=>{spillLoading=false};
  document.head.append(tag);
@@ -366,7 +379,7 @@ function paint(time,force=false){
  if(W>760)hint.style.opacity=Math.max(0,Math.min(1,(cy-bar-.14*w-34)/20)).toFixed(2);
  if(pose)keys.forEach((bar,i)=>bar.style.transform='scaleY('+(.16+.81*Math.abs(Math.sin(pose.joints[i]*(i%3===0?2.4:1.5)+i*.19)))+')');
  if(time-lastSky>23||need||force||freeze||game.active()){
-   sky.draw(t,cx,cy,w,state,ax+w*.493,ay+h*.329);if(orbitPointer)hoverLane(orbitIndex(orbitPointer));if(game.active())game.trail($('#cosmos').getContext('2d'));lastSky=time;
+   sky.draw(t,cx,cy,w,state,ax+w*.493,ay+h*.329);if(orbitPointer)hoverLane(orbitIndex(orbitPointer,false,true));if(game.active())game.trail($('#cosmos').getContext('2d'));lastSky=time;
  }
  if(!force&&engine&&!freeze){
    elapsed+=dt;frameCost+=Number(dt>.049);

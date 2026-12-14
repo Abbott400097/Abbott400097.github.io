@@ -8,6 +8,14 @@ For camera support, serve the source over HTTPS or run `python3 -m http.server 8
 
 The personal site lives at the root. `UNC/`, `final-study/` and `project/` are separate course pages with their own assets and URLs. Retain those directories when copying a portfolio-only release into this repository. The root files `extras.js`, `fx.js`, `hero3d.js`, `more.js` and `sim.js` belong to the previous layout and are no longer loaded by the homepage.
 
+## Motion and navigation
+
+The opening runs once per session. Any scroll, key or click dismisses it. Direct links skip it. Use Replay intro beneath the hero to see it again. The motion study uses 33 rendered poses from the same 3D hand. Scroll, drag, or focus the timeline and use the arrow keys. It illustrates a grasp or a slip. After a game, the controls switch to the actual outcomes, stored only in page memory. The illustrations are reconstructed from those outcomes. The site never records video for a replay.
+
+Follow an orbit with the pointer to rotate it. Each orbit holds its own momentum. The moving field below the hero responds to scroll, nearby pointers and taps. When space permits, scrolling rotates the selected project into view on a continuous reel. Its thumbnails, swipe gestures and keyboard controls still work. On smaller screens and with reduced motion the manual controls remain available. The build illustrations assemble once as they enter view. Drag the globe in Contact, use arrow keys to rotate it or press Enter to illuminate the crystal. Its orbit colors reflect the latest game.
+
+These components use assets/cuts.js, assets/field.js, projects.js, assets/spindle.js and assets/globe.js with corresponding CSS. The pre-rendered WebP stills are in assets/shot-* and assets/cell-*. The #study and #terminus anchors lead directly to the two interactive sequences.
+
 ## Interactions
 
 Drag the palm to rotate it, or tap to grasp and release. Hover and select the projected orbits individually. With the hand focused, [ and ] cycle through the tracks and Escape clears the selection. Focus it to use arrow keys or Home. Use X-ray to inspect each joint chain. The page loads silently. Play or Enable camera starts game effects unless muted. The waveform toggles effects and the musical note independently toggles an original eight-bar 69 BPM stereo score. The score ducks beneath cues. Audio pauses in hidden tabs. The motion control pauses the scene. The interface respects reduced motion and suspends the hero when a dialog takes focus or the scene leaves the viewport. Swipe the project carousel and drag the skills diagram in About.

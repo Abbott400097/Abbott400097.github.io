@@ -11,29 +11,79 @@ window.starfield=function(canvas,front){
    [.321,.58,.86,.089,.87,.66,3.03,.39,.77]
  ];
  const ctx=canvas.getContext('2d'),tau=Math.PI*2;
- const lanes=planes.map(()=>({hover:0,pin:0,phase:0,major:0,locked:false,pulse:1}));
- let visible=4,blocked=false,lastTime;
- // Measure the distance in CSS pixels, even on the compressed side of a
- // tilted orbit. Mirroring the pointer into one quadrant leaves one minimum.
- function pick(x,y){
-   if(blocked||x<0||y<0||x>w||y>h)return -1;
-   let best=w<761?13:9,index=-1;
-   for(let i=0;i<visible;i++){
-     const {dx,dy,c,sn,major:a,minor:b}=lanes[i];
-     if(!a)continue;
-     const u=Math.abs((x-dx)*c+(y-dy)*sn),v=Math.abs((y-dy)*c-(x-dx)*sn);
-     // Scaling a circle by at least b gives a conservative distance bound.
-     if(Math.abs(Math.hypot(u/a,v/b)-1)*b>best)continue;
-     let lo=0,hi=Math.PI/2;
-     for(let j=0;j<20;j++){
-       const angle=(lo+hi)/2,ca=Math.cos(angle),sa=Math.sin(angle);
-       if((b*b-a*a)*sa*ca+a*u*sa-b*v*ca<0)lo=angle;
-       else hi=angle;
-     }
-     const p=(lo+hi)/2,d=Math.hypot(a*Math.cos(p)-u,b*Math.sin(p)-v);
-     if(d<best){best=d;index=i}
+ const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
+ const lanes=planes.map(()=>({
+   hover:0,pin:0,phase:0,major:0,locked:false,pulse:1,
+   yaw:0,pitch:0,turn:0,lift:0,surge:0,mark:0,drift:0,
+   glow:0,pullX:0,pullY:0,sign:1
+ }));
+ let visible=4,blocked=false,lastTime,cursor=null;
+ // Minimum Euclidean distance in CSS pixels. The signed parameter on
+ // the curve is also the coordinate for the brush of light under the hand.
+ function nearest(lane,x,y,max=Infinity){
+   const {dx,dy,c,sn,major:a,minor:b}=lane;
+   if(!a)return null;
+   const U=(x-dx)*c+(y-dy)*sn,V=(y-dy)*c-(x-dx)*sn;
+   const u=Math.abs(U),v=Math.abs(V);
+   if(Math.abs(Math.hypot(u/a,v/b)-1)*b>max)return null;
+   let lo=0,hi=Math.PI/2;
+   for(let j=0;j<18;j++){
+     const angle=(lo+hi)/2,ca=Math.cos(angle),sa=Math.sin(angle);
+     if((b*b-a*a)*sa*ca+a*u*sa-b*v*ca<0)lo=angle;
+     else hi=angle;
    }
+   const angle=(lo+hi)/2;
+   const theta=(V<0?-1:1)*(U<0?Math.PI-angle:angle);
+   const px=U-a*Math.cos(theta),py=V-b*Math.sin(theta);
+   return {theta,d:Math.hypot(px,py),x:c*px-sn*py,y:sn*px+c*py};
+ }
+ function pick(x,y,current=-1){
+   if(blocked||x<0||y<0||x>w||y>h)return -1;
+   let best=w<761?13:10,index=-1,held=Infinity;
+   for(let i=0;i<visible;i++){
+     const hit=nearest(lanes[i],x,y,i===current?28:best);
+     if(!hit)continue;
+     if(i===current)held=hit.d;
+     if(hit.d<best){best=hit.d;index=i}
+   }
+   // Hold the same plane at a crossing until a neighbouring plane wins
+   // by several pixels. A plain pick for tapping stays exact.
+   if(held<27&&(index<0||held<best+8.5))return current;
    return index;
+ }
+ function leave(){cursor=null}
+ function steer(index,x,y,time,still){
+   if(index<0||blocked){leave();return}
+   const lane=lanes[index],hit=nearest(lane,x,y);
+   if(!hit)return;
+   const last=cursor;
+   cursor={index,x,y,time};
+   if(!last||last.index!==index){
+     lane.mark=hit.theta;lane.sign=Math.sign(planes[index][7]);
+     if(!still){
+       // Even a stationary arrival gives the bearing a little momentum.
+       lane.turn=clamp(lane.turn+.13*lane.sign,-.86,.86);
+       lane.lift=clamp(lane.lift+(lane.minor/lane.major>.58?.155:-.155),-.48,.48);
+       lane.surge+=.39*lane.sign;
+     }
+     return;
+   }
+   if(still)return;
+   // Project only *physical* movement onto the instantaneous tangent.
+   // Reprojection of a moving ellipse can never drive itself faster.
+   const dx=x-last.x,dy=y-last.y,dt=clamp((time-last.time)/1000,.008,.09);
+   const u=-lane.major*Math.sin(hit.theta),v=lane.minor*Math.cos(hit.theta);
+   const norm=Math.hypot(u,v);
+   const tangent=(dx*(u*lane.c-v*lane.sn)+dy*(u*lane.sn+v*lane.c))/norm;
+   const da=clamp(tangent/Math.max(norm,.52*lane.major),-.24,.24);
+   const gain=1/lane.major;
+   lane.turn=clamp(lane.turn+clamp(.58*dx*gain+.42*da,-.21,.21),-.86,.86);
+   lane.lift=clamp(lane.lift+clamp(.96*dy*gain-.2*da,-.18,.18),-.48,.48);
+   lane.surge=clamp(lane.surge+da*1.55,-1.8,1.8);
+   if(Math.abs(tangent)>.45){
+     lane.sign=Math.sign(tangent);
+     lane.drift=clamp(.61*lane.drift+.39*da/dt,-3.8,3.8);
+   }
  }
  let seed=972;
  const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647};
@@ -50,7 +100,7 @@ window.starfield=function(canvas,front){
  let w,h,R,grad,bronze;
  function resize(W,H){
    w=W;h=H;R=Math.min(1.75,devicePixelRatio,Math.sqrt(3200000/(W*H)));
-   lanes.forEach(lane=>lane.major=0);
+   lanes.forEach(lane=>lane.major=0);leave();
    canvas.width=Math.floor(W*R);canvas.height=Math.floor(H*R);ctx.setTransform(R,0,0,R,0,0);
    bronze=ctx.createLinearGradient(0,0,w,0);
    bronze.addColorStop(0,'rgba(248,173,74,.18)');bronze.addColorStop(.47,'#bb8235');bronze.addColorStop(.8,'#ffd97f');bronze.addColorStop(1,'#9f6a21');
@@ -74,6 +124,7 @@ window.starfield=function(canvas,front){
    near.clearRect(0,0,w,h);
    const {x,y,grip,scan,light,impulse,swirl,gold:level=0,grade=0}=scene;
    blocked=!!scene.inGame;
+   if(blocked)leave();
    visible=level>1?5:4;
    const dt=lastTime===undefined?0:Math.min(.1,Math.max(0,t-lastTime));
    lastTime=t;
@@ -142,17 +193,50 @@ window.starfield=function(canvas,front){
      lane.locked=locked;
      const pin=lane.pin,lit=Math.max(lane.hover,pin);
      if(!scene.still)lane.phase+=Math.sign(speed)*dt*(lit*.19+pin*.26);
+     const contact=cursor?.index===i&&scene.hoverOrbit===i;
+     if(blocked){
+       lane.surge=lane.turn=lane.lift=lane.pitch=lane.yaw=lane.glow=lane.pullX=lane.pullY=0;
+     }else if(!scene.still){
+       // Integrate the impulse, then let each bearing and its satellite
+       // coast independently. Relaxing the target leaves a visible afterturn.
+       const drag=Math.exp(-dt*(contact?.74:2.05));
+       const lag=1-Math.exp(-dt*10.5),travel=1-Math.exp(-dt*5.6);
+       lane.phase+=lane.surge*travel;lane.surge*=1-travel;
+       lane.yaw+=(lane.turn-lane.yaw)*lag;
+       lane.pitch+=(lane.lift-lane.pitch)*lag;
+       lane.turn*=drag;lane.lift*=drag;
+     }
+     lane.glow=fade(lane.glow,contact,contact?28:4.2);
      const beat=t*rate+theta;
      const glow=i===4?lev(2):1;
      const bright=glow*weight*focus*weight0;
      const color=[accent,tint,level>=.5?pearl:blue,level>1.5?rose:blue,level>2.5?pearl:rose][i];
-     const A=az+t*precession+Math.sin(beat*.61)*.27+x*(.08+.03*i)+swirl*precession*.45;
-     const tilt=elev+Math.sin(beat)*(.15+.023*i)+y*.12;
+     const A=lane.yaw+az+t*precession+Math.sin(beat*.61)*.27+x*(.08+.03*i)+swirl*precession*.45;
+     const tilt=clamp(elev+Math.sin(beat)*(.15+.023*i)+y*.12+lane.pitch,.18,1.45);
      const s=Math.cos(tilt),c=Math.cos(A),sn=Math.sin(A);
      const scale=unit*R0*(1-.075*follow*grip+.036*Math.sin(beat+.9*i)+.07*impulse)+weight*(lit+pin);
-     const dx=ox+(cx-ox)*follow+unit*(.012+.006*i)*Math.sin(beat*.86+.7)+x*unit*.009*i;
-     const dy=oy+(cy-oy)*follow+unit*(.015+.007*i)*Math.cos(beat*.72+theta)+unit*.01*i;
+     let dx=ox+(cx-ox)*follow+unit*(.012+.006*i)*Math.sin(beat*.86+.7)+x*unit*.009*i;
+     let dy=oy+(cy-oy)*follow+unit*(.015+.007*i)*Math.cos(beat*.72+theta)+unit*.01*i;
      Object.assign(lane,{dx,dy,c,sn,major:scale,minor:scale*s});
+     // A small compliant translation keeps the rim under the cursor as
+     // its normal rotates. The plane always remains a rigid projection.
+     const touch=contact?nearest(lane,cursor.x,cursor.y):null;
+     if(!scene.still){
+       const k=1-Math.exp(-dt*(touch?17:6));
+       const reach=touch?Math.min(.86,Math.min(22,scale*.14)/Math.max(1,touch.d)):0;
+       lane.pullX+=((touch?touch.x*reach:0)-lane.pullX)*k;
+       lane.pullY+=((touch?touch.y*reach:0)-lane.pullY)*k;
+     }
+     dx+=lane.pullX;dy+=lane.pullY;
+     lane.dx=dx;lane.dy=dy;
+     if(touch){
+       const target=nearest(lane,cursor.x,cursor.y).theta;
+       const angle=target-lane.mark;
+       lane.mark+=Math.atan2(Math.sin(angle),Math.cos(angle))*(scene.still?1:1-Math.exp(-dt*34));
+       if(!scene.still)lane.drift*=Math.exp(-dt*3.4);
+     }else if(!scene.still){
+       lane.mark+=(lane.drift+speed)*dt;lane.drift*=Math.exp(-dt*4);
+     }
      const phi=t*speed+theta+swirl*speed*.29+lane.phase;
      const pen=(front)=>front?near:ctx;
      const half=(g,before)=>{
@@ -177,7 +261,7 @@ window.starfield=function(canvas,front){
      // A graduated ecliptic is anchored above the wrist. It lags the block.
      if(i===0){
        ctx.save();ctx.translate(dx,dy);ctx.rotate(A);ctx.scale(1,s);
-       ctx.rotate(t*.061+swirl*.14);ctx.strokeStyle=color;ctx.lineWidth=.84;
+       ctx.rotate(t*.061+swirl*.14+lane.phase*.24);ctx.strokeStyle=color;ctx.lineWidth=.84;
        ctx.globalAlpha=bright*(.49+.34*lit);ctx.beginPath();
        for(let k=0;k<120;k++){
           if(k%30>23)continue;
@@ -190,6 +274,34 @@ window.starfield=function(canvas,front){
        const z=Math.sin(a),u=scale*Math.cos(a),v=scale*s*z;
        return [dx+u*c-v*sn,dy+u*sn+v*c,z];
      };
+     if(lane.glow>.012){
+       const strength=lane.glow*glow,angle=lane.mark;
+       const length=.54+.26*Math.abs(lane.surge)+.07*Math.abs(lane.drift);
+       // A short bow of light leads the touch. Its tail is drawn in
+       // the same three-dimensional orbit as the moving satellite.
+       for(let n=-6;n<22;n++){
+         const a=angle-lane.sign*n*length/22;
+         const [u,v,z]=point(a),[u2,v2]=point(a-lane.sign*length/22);
+         const p=pen(z>0),k=strength*(n<0?1+n/7:(1-n/22)**1.68);
+         p.lineCap='round';
+         p.beginPath();p.moveTo(u,v);p.lineTo(u2,v2);
+         p.strokeStyle=color;p.globalAlpha=k*.14;p.lineWidth=10*weight;p.stroke();
+         p.globalAlpha=k*.88;p.lineWidth=(1.3+2.15*k)*weight;p.stroke();
+         p.strokeStyle=white;p.globalAlpha=k*.92;p.lineWidth=.92*weight;p.stroke();
+         p.lineCap='butt';
+       }
+       const [u,v,z]=point(angle),p=pen(z>0),r=weight*(8.4+1.3*z);
+       p.save();p.translate(u,v);p.globalAlpha=strength;
+       const aura=p.createRadialGradient(0,0,0,0,0,r*3.72);
+       aura.addColorStop(0,color+'df');aura.addColorStop(.32,color+'43');aura.addColorStop(1,color+'00');
+       p.fillStyle=aura;p.fillRect(-r*4,-r*4,r*8,r*8);
+       p.strokeStyle=white;p.lineWidth=1;
+       p.beginPath();p.arc(0,0,r,0,tau);p.stroke();
+       p.rotate(A+Math.atan2(s*Math.cos(angle),-Math.sin(angle)));
+       p.fillStyle=white;
+       p.beginPath();p.moveTo(-6,0);p.lineTo(0,-3.8);p.lineTo(6,0);p.lineTo(0,3.8);p.closePath();p.fill();
+       p.restore();near.globalAlpha=ctx.globalAlpha=1;
+     }
      // A bright head and tapered tail for each moving satellite.
      const trail=(i===4?1.31:.41+.14*i)+.24*lit;
      for(let j=0;j<12;j++){
@@ -278,5 +390,5 @@ window.starfield=function(canvas,front){
 
    ctx.globalAlpha=light?.32:.52;ctx.fillStyle=texture;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
  }
- return {resize,draw,pick,count:()=>visible};
+ return {resize,draw,pick,steer,leave,count:()=>visible};
 };
