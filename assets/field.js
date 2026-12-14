@@ -33,20 +33,15 @@
   f.addColorStop(0,ink(col,strength));f.addColorStop(.53,ink(col,strength*.35));f.addColorStop(1,ink(col,0));
   c.fillStyle=f;c.fillRect(cx-r,cy-r,r*2,r*2);
  }
- // The selected research tool excites one colour channel. Both mail links
- // launch their own arc toward the same globe, without intercepting the link.
+ // The selected tool or address also tints the air around the glider.
  let pigment=[97,194,255],nextColor=pigment,hotspot=null;
- const pulses=[];
  function signal(source,col,kind){
    if(paused()||document.hidden||!source)return;
    nextColor=col;
    const rect=source.getBoundingClientRect(),cx=rect.left+.5*rect.width,cy=rect.top+.5*rect.height;
    const now=performance.now();
    hotspot={x:cx,y:cy+scrollY,t:now};
-   if(kind){
-     pulses.push({x:cx,y:cy+scrollY,col,kind,at:now});
-     if(pulses.length>4)pulses.shift();
-   }else{
+   if(kind!==1){
      waves.push({x:cx,y:cy,at:now});
      if(waves.length>3)waves.shift();
    }
@@ -106,33 +101,6 @@
      }
    }
    c.restore();
-   if(!pulses.length)return;
-   const dest=$('#terminus canvas')?.getBoundingClientRect();
-   if(!dest)return;
-   for(let i=pulses.length-1;i>=0;i--){
-     const r=pulses[i],u=Math.max(0,(now-r.at)/1430);
-     if(u>=1||paused()){pulses.splice(i,1);continue}
-     const y1=r.y-scroll,ex=dest.left+dest.width*.5,ey=dest.top+dest.height*.44;
-     const point=t=>{
-       const f=1-t;
-       return [r.x*f**3+3*f*f*t*(width*1.07)+3*f*t*t*(width*.86)+ex*t**3,
-               y1*f**3+3*f*f*t*(y1-height*.23)+3*f*t*t*(ey-height*.05)+ey*t**3];
-     };
-     const z=1-(1-u)**1.7,[a,b]=point(z);
-     c.save();c.globalAlpha=1-u**3;
-     const g=c.createLinearGradient(r.x,y1,ex,ey);
-     g.addColorStop(0,ink(r.col,.25));g.addColorStop(.6,ink(r.col,.87));g.addColorStop(1,ink(r.col,.5));
-     c.strokeStyle=g;c.lineWidth=1;
-     c.beginPath();
-     for(let j=0;j<=65;j++)c.lineTo(...point(Math.max(0,z-.5+.5*j/65)));
-     c.stroke();aura(a,b,r.kind*18,r.col,.7);c.fillStyle=ink(r.col,1);
-     for(let j=1;j<25*r.kind;j++){
-       const life=j/(25*r.kind),off=life*(18+13*r.kind),hue=j*2.42-u*3;
-       const [dx,dy]=point(Math.max(0,z-life*.2));
-       c.globalAlpha=(1-life)*(1-u**3);c.fillRect(dx+off*cos(hue),dy+off*sin(hue),2,2);
-     }
-     c.restore();
-   }
  }
 
  function position(v){

@@ -1,46 +1,80 @@
+/* Free flight and direct steering use the same paper glider. All coordinates
+   are local to the continuous area from the About tail to the bottom of Contact. */
 (()=>{
  'use strict';
- const host=document.querySelector('#flight');
- if(!host||host.querySelector('canvas'))return;
- const root=document.documentElement,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),note=document.createElement('span');
+ const host=document.querySelector('#flight'),footer=document.querySelector('#contact');
+ if(!host||!footer||host.querySelector('canvas'))return;
+ const root=document.documentElement,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  if(!ctx)return;
+ const note=document.createElement('button');
+ canvas.setAttribute('aria-hidden','true');
+ note.className='flight-note';note.type='button';
  host.append(canvas,note);
- canvas.tabIndex=0;
- canvas.setAttribute('role','button');
- note.className='flight-note';
- note.setAttribute('aria-hidden','true');
- const media=matchMedia('(prefers-reduced-motion: reduce)');
+ const media=matchMedia('(prefers-reduced-motion: reduce)'),touch=matchMedia('(hover:none)');
  const still=()=>media.matches||root.classList.contains('frozen');
- const {sin,cos,abs,atan2,exp,hypot,PI}=Math,clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+ const {sin,cos,abs,atan2,exp,hypot,PI}=Math,TAU=2*PI,clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
  const dist=(p,q)=>hypot(p.x-q.x,p.y-q.y),mix=(p,q,t)=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
- let w=0,h=0,size=0,light,visible=false,frame=0,last=0,clock=.624,bank=0,yaw=0,tilt=0;
- let plane,trail=[],drag=null,hover=null,route=[],saved=[],hold=0,energy=0;
+ const point=(x,y)=>({x,y}),unit=v=>clamp(v,0,1);
+ const rand=()=>Math.random()*TAU,phases=[rand(),rand(),rand(),rand()];
+ let w=0,h=0,neck=0,size=0,light,visible=false,frame=0,last=0,clock=0,bank=0,yaw=0,tilt=0;
+ let plane,trail=[],drag=null,cursor=null,route=[],saved=[],hold=0,energy=0,leg=null,burst=null;
+ let vx=0,vy=0,blue=0,ink=1,top=0,bar=0,labels=[],pointer=null,mark=null;
+ const obscured=()=>document.hidden||!!document.querySelector('dialog[open]');
  function label(){
-  const zh=root.lang.startsWith('zh');
-  light=root.dataset.theme==='light';
-  note.innerHTML=(zh?'画条航线':'Draw a flight path')+'<svg viewBox="0 0 75 32" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5C19 4 27 22 39 14C51 5 32 -1 37 11C42 24 58 27 72 17M62 17Q69 16 73 16L69 26"/></svg>';
-  canvas.setAttribute('aria-label',zh?'纸飞机，拖动画航线，按回车重飞':'Paper plane. Drag to draw a flight path. Press Enter to fly again.');
+   const zh=root.lang.startsWith('zh'),replay=saved.length>1;
+   light=root.dataset.theme==='light';
+   const text=replay?(zh?'再飞一次':'Fly it again'):touch.matches?(zh?'轻点领航':'Tap to steer'):(zh?'点击领航':'Click to steer');
+   note.innerHTML=text+'<svg aria-hidden="true" viewBox="0 0 75 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5C19 4 27 22 39 14C51 5 32 -1 37 11C42 24 58 27 72 17M62 17Q69 16 73 16L69 26"/></svg>';
+   note.setAttribute('aria-label',text+(zh?'。拖动画航线，方向键控制纸飞机，回车重飞。':'. Drag to draw a route. Use arrow keys to steer the plane, Enter to fly again.'));
  }
- function air(t){
-  const s=sin(t);
-  return {x:w*(.5+.426*s-.136*sin(5*t)*exp(-1.85*s*s)),y:h*(.50+.264*cos(4*t)+.04*sin(t*2)-.086*s**8)};
+ function bounds(){
+   const pad=size*1.34;
+   const low=clamp(bar-top+pad,pad,h-pad),high=clamp(innerHeight-top-pad,low,h-pad);
+   return {pad,low,high};
+ }
+ // Independent, slowly varying currents. A stationary pointer attracts
+ // the centre of a moving oval, not the exact position of the glider.
+ function drift(t){
+   const {pad,low,high}=bounds(),span=high-low;
+   const [a,b,c,d]=phases;
+   if(cursor){
+     const radius=clamp(Math.min(w*.084,h*.15),44,128);
+     const angle=t*1.68+.56*sin(t*.82+a)+.19*cos(1.33*t+b)+a;
+     // Shift the oval inwards at the edges, rather than flattening a whole
+     // turn against a screen boundary.
+     const rx=Math.min(radius,(w-2*pad)*.44),ry=Math.min(radius,span*.56);
+     const cx=clamp(cursor.x,pad+.88*rx,w-pad-.88*rx);
+     const cy=clamp(cursor.y,low+.72*ry,high-.72*ry);
+     const x=cx+rx*(cos(angle)*(.82+.21*sin(t*.93+c))+.26*sin(t*.66+d));
+     const y=cy+ry*(.61*sin(angle)+.24*sin(2.12*t+b)+.18*cos(t*.94+a));
+     return point(clamp(x,pad,w-pad),clamp(y,low,high));
+   }
+   const x=.51+.36*sin(.71*t+.41)+.071*sin(t*1.53+.3);
+   const y=.5-.35*cos(.81*t)+.09*sin(1.56*t+c)+.045*sin(2.3*t+d);
+   return point(pad+(w-2*pad)*x,low+span*y);
  }
  function start(){
-  plane=air(clock);trail=[];
-  for(let i=124;i>=0;i--)trail.push(air(clock-i*.016));
-  orient(air(clock-.008),plane,1);bank=0;
+   clock=0;vx=vy=bank=0;tilt=-.13;
+   plane=drift(0);
+   trail=[];
+   for(let i=64;i>=0;i--){
+     const t=-i/50;trail.push({...drift(t),t});
+   }
+   const prev=trail.at(-2);
+   yaw=atan2(plane.y-prev.y,plane.x-prev.x);
  }
- function orient(p,q,dt){
-  let x=q.x-p.x,y=q.y-p.y;
-  if(hypot(x,y)<.04)return;
-  const a=atan2(y,x),turn=atan2(sin(a-yaw),cos(a-yaw));
-  bank+=(clamp(turn*1.85,-.83,.83)-bank)*(1-exp(-dt*6));
-  yaw+=turn*(1-exp(-dt*13));
-  tilt+=(-.12+.13*cos(clock*3)-tilt)*(1-exp(-dt*6));
+ function orient(dt){
+   const speed=hypot(vx,vy);
+   const a=speed>1.5?atan2(vy,vx):yaw,turn=atan2(sin(a-yaw),cos(a-yaw));
+   bank+=(clamp(turn*1.77,-.94,.94)-bank)*(1-exp(-dt*7.5));
+   yaw+=turn*(1-exp(-dt*16));
+   tilt+=(-.12+.11*cos(clock*3)-.12*unit(speed/1200)-tilt)*(1-exp(-dt*7));
  }
+
  function glider(){
-  const scale=size*(1+.07*cos(clock*2)+.095*energy);
-  const roll=.68+bank*.4+sin(clock*5)*.09;
+  const day=light&&plane.y<neck-64;
+  const scale=size*(1+.036*cos(clock*2)+.076*energy);
+  const roll=.81+bank*.45+sin(clock*3.4)*.095;
   function project([x,y,z]){
    const b=z*sin(roll)+y*cos(roll),d=z*cos(roll)-y*sin(roll);
    const a=x*cos(tilt)-d*sin(tilt),c=x*sin(tilt)+d*cos(tilt),k=scale/(1-c*.19);
@@ -56,16 +90,16 @@
    face([tip,fold,spine],...(far?['#6a9bdb','#224c9d','#123068']:['#ffa13b','#ffdb86','#ee7939']));
    if(far)face([tip,spine,keel],'#94c9ff','#3561a4','#122e59');
   }
-  ctx.save();ctx.translate(plane.x,plane.y);
+  ctx.save();ctx.globalAlpha=ink;ctx.translate(plane.x,plane.y);
   const aura=ctx.createRadialGradient(0,0,0,0,0,scale*1.58);
-  aura.addColorStop(0,light?'#2863be28':'#589bff4a');aura.addColorStop(1,'#5da5ff00');
+  aura.addColorStop(0,day?'#2863be28':'#589bff4a');aura.addColorStop(1,'#5da5ff00');
   ctx.fillStyle=aura;ctx.fillRect(-2*scale,-2*scale,4*scale,4*scale);
   for(const {f,colors} of faces.sort((a,b)=>a.z-b.z)){
    const [a,b,c]=f,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
    colors.forEach((v,i)=>g.addColorStop(i/2,v));
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();
    ctx.fillStyle=g;ctx.fill();
-   ctx.lineWidth=.7;ctx.strokeStyle=light?'#3456968f':'#f2faffaf';ctx.stroke();
+   ctx.lineWidth=.6;ctx.strokeStyle=day?'#3456968f':'#f2faffaf';ctx.stroke();
   }
   const [a,b,c]=[tip,[-1.03,-.14,1.13],[-.66,-.075,.122]].map(project);
   const at=(u,v)=>mix(mix(b,c,v),a,u);
@@ -73,130 +107,249 @@
   ctx.fillStyle='#ff9b43';ctx.fill();
   ctx.restore();
  }
- function path(points){
-  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
-  for(let i=1;i<points.length-1;i++){
-   const p=points[i],q=points[i+1];ctx.quadraticCurveTo(p.x,p.y,(p.x+q.x)/2,(p.y+q.y)/2);
-  }
-  const p=points[points.length-1];ctx.lineTo(p.x,p.y);
+ function halo(p,r,alpha){
+   ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=alpha;
+   ctx.strokeStyle=light&&p.y<neck-65?'#90500b':'#ffbf73';ctx.lineWidth=1;
+   ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();
+   for(let i=0;i<4;i++){
+     ctx.beginPath();ctx.moveTo(r+3,0);ctx.lineTo(r+7,0);ctx.stroke();ctx.rotate(PI/2);
+   }
+   ctx.restore();
  }
  function paint(){
-  ctx.clearRect(0,0,w,h);
-  ctx.save();ctx.lineJoin=ctx.lineCap='round';
-  if(route.length){
-   path([plane,...route]);ctx.setLineDash([2,6]);ctx.lineWidth=1.4;ctx.strokeStyle=light?'#a35b16':'#ffbd77';ctx.stroke();ctx.setLineDash([]);
-  }
-  // Stroke the wake by age so crossing paths can have different luminance.
-  for(let i=1;i<trail.length;i++){
-   const p=trail[i-1],q=trail[i],t=i/trail.length;
-   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
-   ctx.strokeStyle=light?'#2860ab':'#57aaff';
-   ctx.globalAlpha=.083*t;ctx.lineWidth=8*t;ctx.stroke();
-   ctx.globalAlpha=.78*t;ctx.strokeStyle=t>.85?(light?'#db681c':'#ffc275'):(light?'#2b64ae':'#91caff');
-   ctx.lineWidth=.45+t;ctx.stroke();
-   if(i%4===0){
-    const y=q.y+sin(i*.26+clock*4)*(1-t)*15;
-    ctx.fillStyle=ctx.strokeStyle;ctx.globalAlpha=.8*t;
-    ctx.beginPath();ctx.arc(q.x,y,.6+t,0,PI*2);ctx.fill();
+   ctx.clearRect(0,0,w,h);
+   ctx.save();ctx.lineJoin=ctx.lineCap='round';
+   if(route.length){
+     ctx.beginPath();ctx.moveTo(plane.x,plane.y);
+     for(const p of route)ctx.lineTo(p.x,p.y);
+     ctx.setLineDash([1,6]);ctx.lineWidth=1.3;ctx.strokeStyle='#f49b57';ctx.stroke();ctx.setLineDash([]);
    }
-  }
-  ctx.restore();glider();
-  note.toggleAttribute('data-hide',!!(drag!==null||route.length||hover||plane.x<w*.45&&plane.y<h*.45));
- }
- function advance(dt){
-  const old=plane;
-  if(route.length){
-   let step=dt*clamp(w*.79,440,1350);
-   while(route.length){
-    const d=dist(plane,route[0]);
-    if(d>step){plane=mix(plane,route[0],step/d);break}
-    step-=d;plane=route.shift();
+   // Sample by age and travelled distance so fast displays leave the same wake.
+   for(let i=1;i<trail.length;i++){
+     const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66);
+     const day=light&&p.y<neck-65;
+     ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+     ctx.strokeStyle=day?'#4676c2':'#57aaff';
+     ctx.globalAlpha=.069*t;ctx.lineWidth=5*t;ctx.stroke();
+     ctx.globalAlpha=.72*t*t;
+     ctx.strokeStyle=day?'#295fa1':t>.87&&blue<.5?'#ffc275':'#95ccff';
+     ctx.lineWidth=.36+.86*t;ctx.stroke();
+     if(i%5===0){
+       const y=q.y+sin(q.t*9.4+clock*1.7)*(1-t)*18;
+       ctx.fillStyle=ctx.strokeStyle;ctx.globalAlpha=.62*t;
+       ctx.beginPath();ctx.arc(q.x,y,.45+t*.8,0,TAU);ctx.fill();
+     }
    }
-  }else if(drag===null){
-   if(hover)plane=mix(plane,hover,1-exp(-dt*6));
-   else if(hold>0)hold-=dt;
-   else{
-    clock+=dt*.50;
-    plane=mix(plane,air(clock),1-exp(-dt*(energy>.08?3:15)));
+   ctx.restore();
+   if(leg&&leg.target)halo(leg.to,6+12*(1-unit(leg.t/leg.duration)),.76);
+   if(burst){
+     const u=unit((clock-burst.t)/.61);
+     if(u>=1)burst=null;
+     else{
+       const r=size*(.44+1.63*(1-(1-u)**2));
+       halo(burst,r,.62*(1-u)**2);
+       ctx.save();ctx.translate(burst.x,burst.y);
+       for(let i=0;i<9;i++){
+         ctx.rotate(TAU/9);ctx.fillStyle=i%2?'#81c8ff':'#ffc888';
+         ctx.globalAlpha=.86*(1-u);ctx.fillRect(r*(.71+.15*(i%4)),0,3.8*(1-u),1.36);
+       }
+       ctx.restore();
+     }
    }
-  }
-  energy*=exp(-dt*1.9);orient(old,plane,dt);
-  if(dist(plane,trail.at(-1))>.28){
-   trail.push(plane);if(trail.length>125)trail.splice(0,trail.length-125);
-  }
- }
- function tick(now){
-  frame=0;if(!visible||document.hidden||still())return;
-  const dt=Math.min(.04,(now-last)*.001);
-  if(dt>.013){advance(dt);paint();last=now}
-  frame=requestAnimationFrame(tick);
- }
- function sync(){
-  cancelAnimationFrame(frame);frame=last=0;
-  if(!visible||document.hidden){hover=null;return}
-  if(still()){route=[];hover=null}
-  paint();if(!still())frame=requestAnimationFrame(tick);
- }
- function resize(){
-  const nw=host.clientWidth,nh=host.clientHeight;if(!nw||!nh||nw===w&&nh===h)return;
-  w=nw;h=nh;size=clamp(w*.048,31,87);
-  const dpr=Math.min(2,devicePixelRatio);
-  canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-  hover=null;route=[];start();sync();
- }
- function point(e){
-  const r=canvas.getBoundingClientRect(),pad=size*1.055;
-  return {x:clamp(e.clientX-r.left,pad,w-pad),y:clamp(e.clientY-r.top,pad,h-pad)};
- }
- function add(p){
-  const q=saved.at(-1);
-  if(q&&hypot(q.x*w-p.x,q.y*h-p.y)<2)return;
-  if(saved.length>=600)saved=saved.filter((_,i)=>i%2===0);
-  saved.push({x:p.x/w,y:p.y/h});
-  if(still()){orient(plane,p,1);bank=0;plane=p;trail.push(p);if(trail.length>600)trail.shift();paint()}
-  else{
-   route.push(p);
-   if(route.length>600)route=route.filter((_,i)=>i%2===0);
-  }
-  hold=.34;energy=1;
+   glider();
+   const hide=!!(drag||route.length);
+   if(hide!==note.hasAttribute('data-hide'))note.toggleAttribute('data-hide',hide);
  }
  function chime(){document.dispatchEvent(new CustomEvent('studio-tone',{detail:{name:'release'}}))}
- canvas.addEventListener('pointerdown',e=>{
-  if(drag!==null||!e.isPrimary||e.button!==0)return;
-  drag=e.pointerId;canvas.setPointerCapture(drag);saved=[];hover=null;route=[];if(still())trail=[];add(point(e));
+ function reach(p,announce=true){
+   plane=point(p.x,p.y);hold=.24;energy=1;
+   if(announce){burst={...plane,t:clock};chime()}
+ }
+ // A click commits to a fixed destination. Its first tangent comes from
+ // the current velocity, so steering mid-turn never resets the heading.
+ function steer(p,target=true){
+   route=[];leg=null;burst=null;energy=1;hold=0;
+   if(still()){
+     orientTo(p);plane=p;trail=[];paint();return;
+   }
+   const dx=p.x-plane.x,dy=p.y-plane.y,n=Math.max(1,hypot(dx,dy));
+   const duration=clamp(.17+Math.sqrt(n)*.022,.22,1.03);
+   const speed=hypot(vx,vy),carry=Math.min(duration*.29,n*.28/(speed||1));
+   const bend=clamp(.116*n,0,98)*(dy*vx-dx*vy>0?1:-1);
+   const out=point(plane.x+vx*carry,plane.y+vy*carry);
+   const near=point(p.x-dx*.28+dy/n*bend,p.y-dy*.28-dx/n*bend);
+   for(const v of [out,near]){v.x=clamp(v.x,0,w);v.y=clamp(v.y,0,h)}
+   leg={from:plane,out,near,to:p,t:0,duration,target};
+ }
+ function orientTo(p){
+   if(dist(plane,p)>1)yaw=atan2(p.y-plane.y,p.x-plane.x);
+   vx=vy=bank=0;
+ }
+ function advance(dt){
+   const prev=plane;
+   clock+=dt;energy*=exp(-dt*2.65);
+   if(leg){
+     const l=leg,s=unit((l.t+=dt)/l.duration);
+     const a=mix(l.from,l.out,s),b=mix(l.out,l.near,s),c=mix(l.near,l.to,s);
+     plane=mix(mix(a,b,s),mix(b,c,s),s);
+     if(s===1){leg=null;reach(l.to,l.target)}
+   }else if(route.length){
+     let step=dt*clamp(w*.88,530,1480);
+     while(route.length){
+       const d=dist(plane,route[0]);
+       if(d>step){plane=mix(plane,route[0],step/d);break}
+       step-=d;plane=route.shift();
+     }
+     if(!route.length&&!drag)reach(plane);
+   }else if(hold>0||drag)hold-=dt;
+   else{
+     // A damped steering force follows a wandering attractor. Limit travel
+     // speed without tying the simulated turn radius to the display rate.
+     const goal=drift(clock),rate=cursor?7.9:3.95;
+     const dx=plane.x-goal.x,dy=plane.y-goal.y,f=exp(-dt*rate);
+     const x=goal.x+(dx+(vx+rate*dx)*dt)*f;
+     const y=goal.y+(dy+(vy+rate*dy)*dt)*f;
+     const cap=dt*clamp(w*.86,510,1390);
+     plane=mix(plane,point(x,y),Math.min(1,cap/(hypot(x-plane.x,y-plane.y)||1)));
+   }
+   vx=(plane.x-prev.x)/dt;vy=(plane.y-prev.y)/dt;
+   orient(dt);
+   const overlap=labels.some(r=>plane.x>r.x-size&&plane.x<r.right+size&&plane.y>r.y-size*.65&&plane.y<r.bottom+size*.65);
+   ink+=((overlap ? .48 : 1)-ink)*(1-exp(-dt*14));
+   blue+=((mark===0?1:0)-blue)*(1-exp(-dt*7));
+   while(trail.length&&clock-trail[0].t>1.66)trail.shift();
+   if(!trail.length||dist(plane,trail.at(-1))>.75&&clock-trail.at(-1).t>.012)
+     trail.push({...plane,t:clock});
+ }
+ function tick(now){
+   frame=0;
+   if(!visible||obscured()||still())return;
+   const dt=last?clamp((now-last)*.001,.001,.065):1/60;last=now;
+   // Fixed upper bound keeps a background-tab delay from making a long chord.
+   const steps=Math.ceil(dt*90);
+   for(let i=0;i<steps;i++)advance(dt/steps);
+   paint();frame=requestAnimationFrame(tick);
+ }
+ function sync(){
+   cancelAnimationFrame(frame);frame=last=0;
+   if(!visible||obscured()){drag=leg=cursor=burst=null;route=[];return}
+   if(still()){drag=leg=cursor=burst=null;route=[];trail=[];vx=vy=0;ink=1}
+   paint();if(!still())frame=requestAnimationFrame(tick);
+ }
+ function inside(p){return p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h}
+ function locate(){
+   const r=host.getBoundingClientRect();top=r.top;
+   const p=pointer&&point(pointer.x-r.left,pointer.y-top);
+   cursor=inside(p)&&pointer.y>=bar?p:null;
+ }
+ function resize(){
+   const r=host.getBoundingClientRect(),nw=host.clientWidth,nh=Math.round(footer.getBoundingClientRect().bottom-r.top);
+   if(!nw||!nh)return;
+   bar=document.querySelector('.mast').offsetHeight;neck=host.clientHeight;
+   const changed=nw!==w||nh!==h;
+   top=r.top;w=nw;h=nh;
+   size=clamp(10+w*.015,17.5,37);
+   labels=[...footer.querySelectorAll('h2,.address,.mail-copy,.foot>*')].map(el=>{
+     const b=el.getBoundingClientRect();
+     return {x:b.x,right:b.right,y:b.y-top,bottom:b.bottom-top};
+   });
+   locate();
+   if(changed){
+     const dpr=Math.min(2,devicePixelRatio,Math.sqrt(3600000/(w*h)));
+     canvas.style.height=h+'px';canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+     ctx.setTransform(dpr,0,0,dpr,0,0);
+     drag=leg=burst=null;route=[];start();
+   }
+   sync();
+ }
+ function local(e){
+   const r=host.getBoundingClientRect();
+   return point(e.clientX-r.left,e.clientY-r.top);
+ }
+ function flyable(e){
+   return (host.contains(e.target)||footer.contains(e.target))&&!obscured()&&e.isPrimary;
+ }
+ function store(p){
+   const last=saved.at(-1);
+   if(last&&hypot(last.x*w-p.x,last.y*h-p.y)<2)return;
+   saved.push(point(p.x/w,p.y/h));
+   if(saved.length>480)saved=saved.filter((_,i)=>i%2===0);
+   if(still()){orientTo(p);plane=p;paint();return}
+   route.push(p);if(route.length>480)route=route.filter((_,i)=>i%2===0);
+ }
+ function move(e){
+   if(e.pointerType==='mouse'||e.pointerType==='pen'){
+     pointer=point(e.clientX,e.clientY);
+     if(visible){
+       locate();
+       const row=e.target.closest?.('.mail-row');
+       mark=row?Number(!!row.previousElementSibling?.matches('.mail-row')):null;
+     }
+   }
+   if(!drag||e.pointerId!==drag.id)return;
+   const p=local(e);
+   if(!inside(p)||!drag.draw)return;
+   if(!drag.drawing){
+     if(dist(p,drag.origin)<7)return;
+     drag.drawing=true;
+     saved=[point(drag.origin.x/w,drag.origin.y/h)];
+     if(leg)leg.target=false;
+   }
+   store(p);
+ }
+ function down(e){
+   if(e.button!==0||!flyable(e))return;
+   const p=local(e);if(!inside(p))return;
+   if(e.pointerType==='mouse'){pointer=point(e.clientX,e.clientY);cursor=p}
+   drag={id:e.pointerId,draw:!e.target.closest('a,button'),origin:p,drawing:false};
+   steer(p);
+ }
+ function up(e){
+   if(drag?.id!==e.pointerId)return;
+   if(drag.drawing){
+     const p=local(e);if(inside(p))store(p);
+     if(!leg&&!route.length&&!still())reach(plane);
+     label();
+   }
+   drag=null;
+ }
+ function leave(){pointer=cursor=drag=null;mark=null}
+ // Observe the underlying elements. No capture, preventDefault or synthetic
+ // clicks: email, copy, selection and mobile scrolling keep their native roles.
+ window.addEventListener('pointermove',move,{passive:true});
+ window.addEventListener('pointerdown',down,{passive:true});
+ window.addEventListener('pointerup',up,{passive:true});
+ window.addEventListener('pointercancel',e=>{
+   if(drag?.id===e.pointerId){drag=leg=burst=null;route=[];hold=0}
+   if(e.pointerType!=='mouse')pointer=cursor=null;
+ },{passive:true});
+ root.addEventListener('pointerleave',leave);window.addEventListener('blur',leave);
+ function replay(){
+   const points=saved.map(p=>point(p.x*w,p.y*h));
+   if(still()){steer(points.at(-1)||point(w*.68,neck*.61));return}
+   pointer=cursor=null;
+   if(points.length){steer(points.shift(),false);route=points}
+   else steer(point(w*(.24+.52*Math.random()),neck+.18*(h-neck)));
+ }
+ note.addEventListener('click',e=>{if(!e.detail||saved.length)replay()});
+ note.addEventListener('keydown',e=>{
+   const key={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+   if(!key)return;
+   e.preventDefault();pointer=cursor=null;
+   const p=leg?.to||plane,step=clamp(w*.092,48,136);
+   steer(point(clamp(p.x+key[0]*step,size,w-size),clamp(p.y+key[1]*step,size,h-size)));
  });
- canvas.addEventListener('pointermove',e=>{
-  if(drag===e.pointerId)add(point(e));
-  else if(drag===null&&e.pointerType!=='touch'&&!still())hover=point(e);
- });
- canvas.addEventListener('pointerleave',()=>{hover=null;energy=1});
- canvas.addEventListener('pointerup',e=>{
-  if(e.pointerId!==drag)return;
-  add(point(e));drag=null;chime();if(still())paint();
- });
- canvas.addEventListener('lostpointercapture',e=>{
-  if(drag===e.pointerId){drag=null;route=[];hover=null;energy=1;paint()}
- });
- canvas.addEventListener('keydown',e=>{
-  if(!['Enter',' '].includes(e.key))return;
-  e.preventDefault();if(e.repeat||drag!==null)return;
-  chime();hover=null;energy=1;
-  if(still()){
-   if(saved.length>1){
-    trail=saved.map(p=>({x:p.x*w,y:p.y*h}));
-    plane=trail.at(-1);orient(trail.at(-2),plane,1);bank=0;
-   }else{clock=.624;start()}
-   paint();
-  }
-  else if(!saved.length){
-   clock=-1.25;
-   route=[air(clock)];
-  }
-  else{route=saved.map(p=>({x:p.x*w,y:p.y*h}));hold=.34}
- });
- new ResizeObserver(resize).observe(host);
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(host);
- new MutationObserver(()=>{label();sync()}).observe(root,{attributes:true,attributeFilter:['class','lang','data-theme']});
- media.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
+ window.addEventListener('scroll',()=>{if(visible)locate()},{passive:true});
+ const observer=new ResizeObserver(resize);observer.observe(host);observer.observe(footer);
+ window.addEventListener('resize',resize);
+ new IntersectionObserver(([e])=>{
+   visible=e.isIntersecting;
+   if(visible){locate();start()}
+   sync();
+ }).observe(canvas);
+ new MutationObserver(()=>{label();resize()}).observe(root,{attributes:true,attributeFilter:['class','lang','data-theme']});
+ new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+ media.addEventListener('change',sync);touch.addEventListener('change',label);
+ document.addEventListener('visibilitychange',sync);
  label();resize();
 })();

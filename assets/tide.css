@@ -1,5 +1,5 @@
 /* The moving field remains visible through the space between stories. */
-.hero,main>.chapter,.belt,#contact .mail-row,#contact #terminus,#contact .foot,
+.hero,main>.chapter,.belt,#contact .mail-row,#contact .foot,
 #about details,#tool-atlas .at-key,#tool-atlas .at-note{border:0}
 .hero{mask-image:linear-gradient(#000 89%,#000f 93%,#000e 96%,transparent)}
 .mast.pinned{box-shadow:none;background:linear-gradient(var(--paper),color-mix(in srgb,var(--paper) 78%,transparent) 58%,color-mix(in srgb,var(--paper) 55%,transparent));backdrop-filter:blur(20px)}
@@ -23,9 +23,7 @@ main>.chapter{padding-block:clamp(58px,6.4vw,130px) clamp(30px,4.6vw,94px)}
 #contact .mail-label{transition:color .35s,translate .42s var(--ease)}
 #contact .mail-row:is(:hover,:focus-within) .mail-label{color:var(--mail);translate:0 -.22em}
 #contact .mail-row.mail-copied:before{display:none}
-#contact #terminus{margin-top:clamp(26px,3vw,63px)}
-#terminus .t-sky:before{background:radial-gradient(ellipse 39% 57% at 50% 48%,#060913d6,transparent)}
-[data-theme=light] body{background-image:linear-gradient(transparent calc(100% - var(--mail-height,0px) - 147px),#091322 calc(100% - var(--mail-height,0px) + 8px),#080f1d)}
+[data-theme=light] body{background-image:linear-gradient(transparent calc(100% - var(--mail-height,0px) - clamp(108px,11vw,156px)),#091322 calc(100% - var(--mail-height,0px) + 8px),#080f1d)}
 [data-theme=light] #contact{background:transparent}
 [data-theme=light] body:not([style*="--mail-height"]) #contact:before{position:absolute;content:"";inset:-110px 0 0;pointer-events:none;z-index:-1;background:linear-gradient(transparent,#091322ed 117px,#0b1425f7)}
 @media(max-width:760px){
