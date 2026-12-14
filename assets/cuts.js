@@ -10,7 +10,7 @@ const quiet=()=>still.matches||root.classList.contains('frozen');
 const T=(en,cn)=>root.lang.startsWith('zh')?cn:en;
 const clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>x*x*(3-2*x);
 const sheets=['assets/strip-0.webp','assets/strip-1.webp','assets/strip-2.webp','assets/strip-3.webp','assets/strip-4.webp','assets/strip-5.webp'];
-const colors={perfect:'#ffce49',hit:'#6de3c9',miss:'#ff7882'};
+const colors={perfect:'#ffda00',hit:'#00dc57',miss:'#ff3037'};
 const images=[];
 let rig=null,live=false,started=false,visible=false,w=0,h=0,dpr=1,ready=0;
 let goal=0,progress=0,turn=0,tilt=0,targetTurn=0,targetTilt=0,playing=false,grab=false;

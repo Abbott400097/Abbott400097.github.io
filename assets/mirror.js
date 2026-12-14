@@ -2,7 +2,8 @@
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s),panel=$('#mirror'),start=$('#mirror-start'),canvas=$('#reflection');
-const note=$('.mirror-response'),feed=$('.mirror-feed'),video=feed.querySelector('video'),ink=feed.querySelector('canvas');
+const note=$('.mirror-response'),video=document.createElement('video');
+video.muted=true;video.playsInline=true;
 const T=(en,cn)=>document.documentElement.lang.startsWith('zh')?cn:en;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let rig,guide,frame,raf=0,previous=0,began=0,run=null,marks=[];
@@ -11,7 +12,7 @@ const fragment=()=>{if(location.hash==='#mirror')history.replaceState(null,'',lo
 const shot=document.createElement('canvas'),raw=shot.getContext('2d',{alpha:false});
 const tracksOff=s=>s?.getTracks().forEach(track=>track.stop());
 const message=s=>{if(note.textContent!==s)note.textContent=s};
-function stick(c,pts,lineOnly){
+function stick(c,pts){
  const g=c.getContext('2d'),w=c.width,h=c.height;
  g.clearRect(0,0,w,h);if(!pts)return;
  const at=i=>[w*pts[i].x,h*pts[i].y];
@@ -20,13 +21,13 @@ function stick(c,pts,lineOnly){
    indices.forEach((i,j)=>j?g.lineTo(...at(i)):g.moveTo(...at(i)));g.stroke();
  };
  const bones=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]];
- if(!lineOnly){
+ {
   g.save();g.translate(w,0);g.scale(-1,1);
   for(const part of bones){draw(part,'#485876',w*.037);draw(part,'#adbed6',w*.019)}
  }
- for(const part of bones)draw(part,'#a6ffe8',lineOnly?2:1.8);
- pts.forEach((_,i)=>{g.beginPath();g.arc(...at(i),lineOnly?(i%4?3:6):w*.014,0,7);g.fillStyle=i%4?'#fff6e3':'#ffb264';g.fill()});
- if(!lineOnly)g.restore();
+ for(const part of bones)draw(part,'#a6ffe8',1.8);
+ pts.forEach((_,i)=>{g.beginPath();g.arc(...at(i),w*.014,0,7);g.fillStyle=i%4?'#fff6e3':'#ffb264';g.fill()});
+ g.restore();
 }
 function resize(){
  if(!panel.open)return;
@@ -35,7 +36,7 @@ function resize(){
 }
 new ResizeObserver(resize).observe(canvas);
 // Articulated preview, used only before the camera starts.
-function demonstrate(flexes=[0,0,0,0,0],side='Left',roll=0,yaw=0,dx=0,dy=0) {
+function demonstrate(flexes=[0,0,0,0,0],side='Right',roll=0,yaw=0,dx=0,dy=0) {
  const T=THREE,V=T.Vector3;
  const w=new V(.5,.73,0);
  const points = [new V(0,0,0)];
@@ -53,7 +54,7 @@ function demonstrate(flexes=[0,0,0,0,0],side='Left',roll=0,yaw=0,dx=0,dy=0) {
    });
  }
  return points.map(v=>{
-    if(side==='Right')v.x*=-1;
+    if(side==='Left')v.x*=-1;
     v.applyEuler(r);return {x:w.x-v.x-dx,y:w.y-v.y*4/3-dy,z:-v.z}
  });
 }
@@ -66,12 +67,12 @@ function render(ms){
  if(!run){
    const q=Math.pow((1-Math.cos(t*1.65))*.5,1.5)*.95;
    const fingers=[q*.7,q*.88,q*.93,q,q*.97];
-   guide=demonstrate(fingers,'Left',7*Math.sin(t*.83),17*Math.sin(t*1.25));
-   frame=retargetHand(guide,'Left');
+   guide=demonstrate(fingers,'Right',7*Math.sin(t*.83),17*Math.sin(t*1.25));
+   frame=retargetHand(guide,'Right');
  }
  if(!frame)return;
  if(rig)rig.render(t,{mirror:frame,gold:Number(document.documentElement.dataset.gold||0)});
- else stick(canvas,guide,false);
+ else stick(canvas,guide);
  marks.forEach((bar,i)=>{
    const digit=frame.digits[(i+4)%5];
    const amount=Math.min(100,Math.max(0,digit.fold.reduce((a,b)=>a+b,0)* (i===0?54:26)));
@@ -85,9 +86,9 @@ function stop(reason=''){
    tracksOff(session.stream);session.worker?.terminate();
    for(const url of session.blobs)URL.revokeObjectURL(url);
  }
- video.pause();video.srcObject=null;feed.hidden=true;stick(ink,null,true);
+ video.pause();video.srcObject=null;
  raw.clearRect(0,0,shot.width,shot.height);
- note.before(feed);guide=frame=null;retargetHand.reset();delete panel.dataset.camera;delete panel.dataset.tracked;
+ guide=frame=null;retargetHand.reset();delete panel.dataset.camera;delete panel.dataset.tracked;
  start.disabled=false;start.querySelector('span').textContent=T('Enable camera','开启摄像头');
  message(reason);
 }
@@ -143,13 +144,12 @@ async function begin(){
  stream.getVideoTracks()[0].onended=()=>{if(current())interrupt(T('Camera disconnected.','摄像头已断开。'))};
  try{
    session.playing=true;fragment();cancelAnimationFrame(raf);
-   panel.close();$('.cam-state').prepend(feed);feed.hidden=false;
+   panel.close();
    retargetHand.reset();play.begin(()=>stop());
    session.timer=setTimeout(fail,60000);
    video.srcObject=stream;await video.play();
    if(!current())return;
    const aspect=video.videoWidth/video.videoHeight||4/3;
-   feed.style.aspectRatio=aspect;ink.height=Math.round(ink.width/aspect);
    const files=await workerFiles(session);if(!current())return;
    const worker=session.worker=new Worker(files['tracker.js']);
    let busy=false,lastVideoTime=-1,lastSent=-100;
@@ -165,6 +165,7 @@ async function begin(){
      try{
        raw.drawImage(video,0,0,shot.width,shot.height);
        const image=await createImageBitmap(shot);
+       raw.clearRect(0,0,shot.width,shot.height);
        if(!current()){image.close();return}
        worker.postMessage({image,stamp:Math.round(stamp)},[image]);
      }catch{fail()}
@@ -178,8 +179,7 @@ async function begin(){
      }
      clearTimeout(session.timer);busy=false;
      const result=retargetHand(data.points,data.label,aspect);
-     stick(ink,result?data.points:null,true);
-     play.receive(result,data.points,shot,aim);
+     play.receive(result,null,null,aim);
    };
    worker.postMessage({files});
  }catch{fail()}

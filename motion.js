@@ -16,7 +16,8 @@ const state={x:0,y:0,roll:0,spin:0,swirl:0,grip:0,scan:0,impulse:0,light:false,s
 let x=0,y=0,roll=0,spin=0,grip=0,scan=0,swirl=0,drag=null,raf=0,freeze=reduce.matches;
 let t=.1,last=0,visible=true,need=2,engine=null,frames=null,frameIndex='',lastSky=0;
 let W,H,w,h,ax,ay,bar,dpr=1,baseline=0,frameCost=0,elapsed=0;
-let manual=null;
+let manual=null,poseStart=0,homeAge=null;
+const resetHand=$('#reset-hand');
 let guided=!freeze;
 if(guided)state.grip=.48;
 function greeting(){
@@ -46,7 +47,7 @@ audio.onclick=()=>{
  syncAudio();cue('on');
 };
 music.onclick=()=>{score=!score;syncAudio()};
-for(const button of [$('#play-orbit'),$('#mirror-start')]){
+for(const button of [$('#play-orbit'),$('#mirror-start'),$('#run-switch')]){
  button.addEventListener('click',()=>{
    if(preference!==false&&!fx){fx=true;syncAudio()}
    if(button.id==='mirror-start')cue('view');
@@ -55,13 +56,21 @@ for(const button of [$('#play-orbit'),$('#mirror-start')]){
 document.querySelectorAll('nav a,.ctas a,.under,.folio-arrow').forEach(a=>a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')cue('tick')}));
 const hand=window.createHandPilot({hero,refresh,game:()=>game,webgl:()=>!!engine,cue});
 const game=window.orbitGame({hand,
+  instrument(){
+    if(!fx&&preference!==false&&navigator.userActivation?.hasBeenActive){
+      fx=true;syncAudio();
+    }
+  },
   hero,pad,currentGrip:()=>state.grip,labelsChanged:labels,deck:$('.control-deck'),locale:lang,quiet:()=>reduce.matches||freeze,tone,cue,refresh,
   move(action){
-    guided=false;drag=null;orbitPointer=orbitPress=null;sky.leave();x=0;y=0;roll=0;
+    guided=false;drag=null;orbitPointer=orbitPress=null;homeAge=null;sky.leave();x=0;y=0;roll=0;
     manual=null;grip=Number(action==='caught');
     // A frozen game must land directly on the matching idle pose. Otherwise
     // the rim can move out from under a key-selected lane after game exit.
-    if(action==='exit'&&(freeze||reduce.matches))state.grip=0;
+    if(action==='inspect'||action==='exit'){
+      if(freeze||reduce.matches)state.grip=0;
+      else manual={from:state.grip,to:0,age:0,duration:.72};
+    }
     if(action==='open'&&frames&&!reduce.matches)loadSpill();
     if(action==='open')spin+=Math.PI*.18;
     if(action==='caught'||action==='miss')pulse();
@@ -76,7 +85,7 @@ window.mainHand={
 let orbitPress=null,orbitPointer=null,cubeX=0,cubeY=0;
 state.hoverOrbit=state.pinnedOrbit=-1;
 function orbitIndex(e,moving=false,keep=false){
- if(game.active()||e.target!==pad&&e.target.closest('a,button,.bio,.base,#name'))return -1;
+ if(game.locked()||e.target!==pad&&e.target.closest('a,button,.bio,.base,#name'))return -1;
  const r=hero.getBoundingClientRect(),u=e.clientX-r.left,v=e.clientY-r.top;
  const p=pad.getBoundingClientRect();
  if(Math.hypot(u-cubeX,v-cubeY)<w*.072||Math.hypot(e.clientX-p.left-p.width/2,e.clientY-p.top-p.height/2)<w*.028)return -1;
@@ -90,8 +99,8 @@ function orbitIndex(e,moving=false,keep=false){
 }
 function orbitLabel(){
  const i=state.hoverOrbit<0?state.pinnedOrbit:state.hoverOrbit;
- hero.classList.toggle('orbit-over',state.hoverOrbit>=0&&!game.active());
- if(i<0||game.active()){
+ hero.classList.toggle('orbit-over',state.hoverOrbit>=0&&!game.locked());
+ if(i<0||game.locked()){
    $('#hint span').textContent=grip?T('Tap to release','轻点松开'):T('Drag to orbit · Tap to grasp','拖动旋转 · 轻点抓取');
  }else{
    $('#hint span').textContent=T('Orbit ','轨道 ')+String(i+1).padStart(2,'0')+' · '+
@@ -124,7 +133,7 @@ hero.addEventListener('pointermove',e=>{
    if(hold.spinning||Math.hypot(u,v)>6){
      // A horizontal stroke on a ring spins that bearing, even if the
      // fingertip crosses another ring. Vertical gestures stay native.
-     if(hold.touch&&!game.active()&&(hold.spinning||Math.abs(u)>Math.abs(v)*1.12)){
+     if(hold.touch&&!game.locked()&&(hold.spinning||Math.abs(u)>Math.abs(v)*1.12)){
        const rect=hero.getBoundingClientRect(),still=freeze||reduce.matches;
        if(!hold.spinning){
          hold.spinning=true;drag=null;guided=false;
@@ -138,7 +147,7 @@ hero.addEventListener('pointermove',e=>{
      orbitPress=null;
    }else if(hold.touch)return;
  }
- orbitPointer=e.pointerType!=='touch'&&!drag&&!game.active()&&e.target!==null&&(e.target===pad||!e.target.closest('a,button,.bio,.base,#name'))?
+ orbitPointer=e.pointerType!=='touch'&&!drag&&!game.locked()&&e.target!==null&&(e.target===pad||!e.target.closest('a,button,.bio,.base,#name'))?
    {target:e.target,clientX:e.clientX,clientY:e.clientY}:null;
  hoverLane(orbitPointer?orbitIndex(e,true,true):-1);
 });
@@ -148,14 +157,14 @@ hero.addEventListener('pointerup',e=>{
  if(!orbitPress||orbitPress.id!==e.pointerId)return;
  const {lane,x,y,spinning}=orbitPress;orbitPress=null;
  if(spinning){hoverLane(-1);refresh();return}
- if(game.active()||Math.hypot(x-e.clientX,y-e.clientY)>=6)return;
+ if(game.locked()||Math.hypot(x-e.clientX,y-e.clientY)>=6)return;
  drag=null;guided=false;
  hoverLane(e.pointerType==='touch'?-1:lane);
  selectLane(state.pinnedOrbit===lane?-1:lane);
 },true);
-pad.setAttribute('aria-keyshortcuts','[ ] Escape');
+pad.setAttribute('aria-keyshortcuts','[ ] Escape Home');
 pad.addEventListener('keydown',e=>{
- if(game.active()||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(game.locked()||e.metaKey||e.ctrlKey||e.altKey)return;
  if(!['[',']','Escape'].includes(e.key))return;
  orbitPointer=null;e.preventDefault();hoverLane(-1);
  const i=state.pinnedOrbit,n=sky.count();
@@ -163,12 +172,13 @@ pad.addEventListener('keydown',e=>{
 });
 
 function labels(){
+ resetHand.hidden=game.locked();
  const txt=grip?T('Release','松开'):T('Grasp','抓取');
  gripButton.querySelector('span').textContent=txt;
  gripButton.setAttribute('aria-pressed',String(!!grip));
  scanButton.setAttribute('aria-pressed',String(!!scan));
- const stopped=game.active()&&!game.finished()?game.paused():freeze;
- const next=game.active()&&!game.finished()?(stopped?T('Resume game','继续游戏'):T('Pause game','暂停游戏')):freeze?T('Play animation','播放动画'):T('Pause animation','暂停动画');
+ const stopped=game.locked()?game.paused():freeze;
+ const next=game.locked()?(stopped?T('Resume game','继续游戏'):T('Pause game','暂停游戏')):freeze?T('Play animation','播放动画'):T('Pause animation','暂停动画');
  pause.setAttribute('aria-label',next);pause.title=next;
  pause.setAttribute('aria-pressed',String(stopped));
  pause.querySelector('svg').innerHTML=stopped?'<path d="M7 5v14l11-7Z" fill="currentColor" stroke="none"/>':'<path d="M9 6v12M15 6v12"/>';
@@ -209,20 +219,35 @@ function pulse(){
  refresh();
 }
 function capture(){
- if(game.active()){game.judge();return}
+ if(game.locked()){game.judge();return}
  guided=false;
  grip=1-grip;spin+=grip?0:Math.PI*.51;
  manual={from:state.grip,to:grip,age:0,duration:grip?.86:.69};
  labels();refresh();
  cue(grip?'grasp':'release');
 }
+// Start an independent pose clock. Neither awards nor audio are reset.
+function home(){
+ if(game.locked())return;
+ guided=false;drag=orbitPress=orbitPointer=null;sky.leave();
+ x=y=roll=spin=scan=grip=0;
+ poseStart=t-.1;state.spin=0;state.arrival=false;
+ homeAge=freeze||reduce.matches?null:0;
+ if(homeAge===null){
+   Object.assign(state,{x:0,y:0,roll:0,grip:0,scan:0,compression:0,flash:0});
+   manual=null;
+ }else manual={from:state.grip,to:0,age:0,duration:.64};
+ state.hoverOrbit=-1;selectLane(-1);labels();refresh();cue('view');
+ if(homeAge!==null)resetHand.querySelector('svg').animate?.([{rotate:'-290deg'},{rotate:'0deg'}],{duration:620,easing:'cubic-bezier(.2,.75,.24,1)'});
+}
+resetHand.onclick=home;
 function spectre(){
  guided=false;
  scan=1-scan;labels();pulse();
  cue('scan');
 }
 gripButton.onclick=capture;scanButton.onclick=spectre;
-pause.onclick=()=>{if(game.active()&&!game.finished()){game.togglePause();last=0;return}guided=false;freeze=!freeze;labels();last=0;refresh()};
+pause.onclick=()=>{if(game.locked()){game.togglePause();last=0;return}guided=false;freeze=!freeze;labels();last=0;refresh()};
 reduce.addEventListener('change',()=>{guided=false;freeze=reduce.matches;state.arrival=false;labels();refresh()});
 new MutationObserver(translate).observe(root,{attributes:true,attributeFilter:['lang','data-theme']});
 function size(){
@@ -235,7 +260,7 @@ function size(){
  baseline=base.y+scrollY;refresh();
 }
 function react(e){
- if(game.active()||drag||freeze||reduce.matches||e.pointerType==='touch')return;
+ if(game.locked()||drag||freeze||homeAge!==null||reduce.matches||e.pointerType==='touch'||e.target.closest('.base'))return;
  x=Math.max(-1,Math.min(1,(e.clientX/W-.5)*2));
  y=Math.max(-1,Math.min(1,(.5-(e.clientY+scrollY-baseline)/H)*2));
 }
@@ -244,7 +269,7 @@ hero.addEventListener('pointerleave',()=>{x=0;y=0});
 pad.addEventListener('pointerdown',e=>{
  if(e.button!==0||!e.isPrimary)return;
  guided=false;
- if(game.active()&&e.pointerType==='mouse'){game.judge();return}
+ if(game.locked()&&e.pointerType==='mouse'){game.judge();return}
  pad.setPointerCapture(e.pointerId);
  if(orbitPress?.touch)return;
  drag={x:e.clientX,y:e.clientY,angle:roll,spin:spin,dist:0,sample:game.aimSample()};refresh();
@@ -253,7 +278,7 @@ pad.addEventListener('pointermove',e=>{
  if(!drag)return;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  drag.dist=Math.max(drag.dist,Math.hypot(dx,dy));
- if(game.active())return;
+ if(game.locked())return;
  roll=Math.min(63,Math.max(-80,drag.angle+dx*200/w));
  spin=drag.spin+dx*5.6/w;
  x=Math.min(1,Math.max(-1,dx*4/w));y=Math.min(1,Math.max(-1,-dy*5/h));
@@ -261,19 +286,19 @@ pad.addEventListener('pointermove',e=>{
 });
 pad.addEventListener('pointerup',e=>{
  if(!drag)return;
- const tap=drag.dist<(game.active()?12:6),sample=drag.sample;drag=null;
- if(game.active()){if(tap)game.judge(sample)}
+ const tap=drag.dist<(game.locked()?12:6),sample=drag.sample;drag=null;
+ if(game.locked()){if(tap)game.judge(sample)}
  else if(tap)capture();else tone(330,.025,.24,.85);
  refresh();
 });
 pad.addEventListener('pointercancel',()=>{drag=null;refresh()});
 pad.addEventListener('click',e=>{if(!e.detail)capture()});
 pad.onkeydown=e=>{
- if(game.active())return;
+ if(game.locked())return;
  if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home'].includes(e.key)){
    e.preventDefault();
    guided=false;
-   if(e.key==='Home'){roll=0;x=0;y=0;spin=0}
+   if(e.key==='Home'){home();return}
    else if(e.key==='ArrowUp'||e.key==='ArrowDown')y=Math.min(1,Math.max(-1,y+(e.key==='ArrowUp'?.4:-.4)));
    else roll=Math.min(63,Math.max(-80,roll+(e.key==='ArrowRight'?15:-15)));
    refresh();
@@ -328,8 +353,8 @@ function lookup(){
  if(state.scan>.01&&!frames.xray)scanFallback();
  const closed=state.grip>.018;
  let m=state.scan>.5&&frames.xray?(closed?'holdScan':'xray'):(closed?'capture':'orbit');
- let s=closed?state.grip:game.active()?.5:Math.max(0,Math.min(1,.5+state.roll*.013+Math.sin(t*.61)*.31+state.x*.14));
- if(frames.spill&&game.active()){
+ let s=closed?state.grip:game.locked()?.5:Math.max(0,Math.min(1,.5+state.roll*.013+Math.sin(state.poseTime*.61)*.31+state.x*.14));
+ if(frames.spill&&game.locked()){
    if(state.spill>0){
      m=state.scan>.5?'spillScan':'spill';s=state.spill;
    }else if(state.grade>0&&state.grip===1){
@@ -347,6 +372,7 @@ function lookup(){
      }
    }
  }
+ window.flatPrint?.(back,f,m,k,state);
  return f;
 }
 let rendering=false;
@@ -355,17 +381,25 @@ function paint(time,force=false){
  last=time;
  if(!freeze&&!game.paused())t+=dt;
  let changed=game.advance(dt,w);
+ state.poseTime=t-poseStart;
+ state.homeEase=1;
+ if(homeAge!==null){
+   const u=Math.min(1,homeAge/.64);
+   state.homeEase=u*u*(3-2*u);
+   homeAge=u<1?homeAge+dt:null;
+   changed=true;
+ }
  const smooth=(key,v,rate)=>{
    const d=v-state[key];
    if(Math.abs(d)<.0004){state[key]=v;return}
    changed=true;state[key]+=d*(reduce.matches?1:1-Math.exp(-dt*rate));
  };
  smooth('x',x,6);smooth('y',y,6);smooth('roll',roll,drag?17:7);
- if(!game.active()){
+ if(!game.locked()){
    state.grade=state.spill=0;state.metal=game.stroke.metal;state.gold=game.stroke.gold;
    state.wave=-1;
  }
- if(game.active()){
+ if(game.locked()){
    Object.assign(state,game.stroke);
  }else if(manual){
    const m=manual;
@@ -375,7 +409,7 @@ function paint(time,force=false){
    state.compression=m.to&&!freeze?Math.max(0,Math.sin((u-.61)*Math.PI/.39))*.56:0;
    if(u===1){
       manual=null;state.compression=0;
-      if(m.to){game.ripple();state.flash=freeze?0:1}
+      if(m.to){state.flash=freeze?0:1}
       pulse();tone(m.to?880:659,.042,.6,.99);
    }
    changed=true;
@@ -386,7 +420,7 @@ function paint(time,force=false){
  smooth('scan',scan,16);smooth('spin',spin,6);smooth('swirl',swirl,3.5);
  smooth('scroll',hand.live||reduce.matches||freeze?0:Math.max(0,Math.min(.93,(scrollY-baseline)/H)),7);
  state.impulse*=Math.exp(-dt*2.37);
- state.inGame=game.active();state.still=freeze||reduce.matches;
+ state.inGame=game.locked();state.still=freeze||reduce.matches;
  if(state.inGame){orbitPress=orbitPointer=null;if(state.pinnedOrbit>=0)selectLane(-1);hoverLane(-1)}
  const flatPalm=hand.apply(state);
  const pose=flatPalm||(engine?engine.render(t,state):frames?lookup():null);
@@ -404,8 +438,8 @@ function paint(time,force=false){
  // Fade the prompt as the cube approaches the navigation on shallow screens.
  if(W>760)hint.style.opacity=Math.max(0,Math.min(1,(cy-bar-.14*w-34)/20)).toFixed(2);
  if(pose)keys.forEach((bar,i)=>bar.style.transform='scaleY('+(.16+.81*Math.abs(Math.sin(pose.joints[i]*(i%3===0?2.4:1.5)+i*.19)))+')');
- if(time-lastSky>23||need||force||freeze||game.active()){
-   sky.draw(t,cx,cy,w,state,ax+w*.493,ay+h*.329);if(orbitPointer)hoverLane(orbitIndex(orbitPointer,false,true));if(game.active())game.trail($('#cosmos').getContext('2d'));lastSky=time;
+ if(time-lastSky>23||need||force||freeze||game.locked()){
+   sky.draw(t,cx,cy,w,state,ax+w*.493,ay+h*.329);if(orbitPointer)hoverLane(orbitIndex(orbitPointer,false,true));if(game.locked())game.trail($('#cosmos').getContext('2d'));lastSky=time;
  }
  if(!force&&engine&&!freeze){
    elapsed+=dt;frameCost+=Number(dt>.049);
@@ -421,8 +455,8 @@ function draw(time){
  raf=0;
  if(document.hidden||!visible||document.querySelector('dialog[open]'))return;
  // Hold the rendered wrist when the only portion still visible is the cuff.
- if(!manual&&!hand.live&&!game.active()&&scrollY>0&&hero.getBoundingClientRect().bottom<innerHeight*.36){last=0;return}
- if(!need&&last&&time-last<(engine?15:26)&&(!freeze||game.active())){raf=requestAnimationFrame(draw);return}
+ if(!manual&&!hand.live&&!game.locked()&&scrollY>0&&hero.getBoundingClientRect().bottom<innerHeight*.36){last=0;return}
+ if(!need&&last&&time-last<(engine?15:26)&&(!freeze||game.locked())){raf=requestAnimationFrame(draw);return}
  rendering=true;
  const changed=paint(time);
  rendering=false;

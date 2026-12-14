@@ -182,3 +182,55 @@
   #tool-atlas * {transition:none!important}
   #tool-atlas .at-pin {scale:1!important}
 }
+
+/* Each visited tool keeps a small, tilted orbit. The orange focus marker and
+   research note remain reserved for a visitor's own selection. */
+#tool-atlas .at-log {
+  display:inline-flex;align-items:center;gap:.48em;
+  color:var(--at-cold);font-variant-numeric:tabular-nums;
+  white-space:nowrap
+}
+#tool-atlas .at-log svg {width:1.5em;height:1.5em}
+#tool-atlas .at-log.complete {
+  color:var(--bullion);
+  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--bullion) 47%,transparent));
+}
+#tool-atlas .at-ring,#tool-atlas .at-wave {
+  pointer-events:none;position:absolute;border-radius:50%;opacity:0;
+  color:var(--at-flight,var(--at-cold))
+}
+#tool-atlas .at-ring {
+  inset:-7px;
+  border:1px solid currentColor;
+  background:radial-gradient(circle,#fff 2%,currentColor 12%,transparent 65%);
+  box-shadow:0 0 20px currentColor,inset 0 0 10px currentColor;
+}
+#tool-atlas .at-wave {
+  inset:-10px;border:1.25px solid currentColor;
+  box-shadow:0 0 6px currentColor,inset 0 0 5px currentColor
+}
+#tool-atlas .visited .at-ring {color:var(--bullion)}
+#tool-atlas .visited::before,#tool-atlas .visited::after {
+  content:"";pointer-events:none;position:absolute;
+  left:50%;top:13px;z-index:1;translate:-50% -50%;
+}
+#tool-atlas .visited::before {
+  width:calc(var(--at-size) + 16px);height:calc(var(--at-size) * .73);
+  rotate:-29deg;border:1px solid var(--bullion);border-top-color:transparent;
+  border-radius:50%;opacity:.93;
+}
+#tool-atlas .visited::after {
+  margin-left:calc(var(--at-size) * .5 + 6px);
+  margin-top:calc(var(--at-size) * -.3 - 3px);
+  width:9px;height:9px;background:var(--bullion);
+  clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)
+}
+@container (max-width:365px) {
+  #tool-atlas .at-heading{gap:5px}
+  #tool-atlas .at-key{letter-spacing:.02em;gap:4px}
+  #tool-atlas #at-help{font-size:9px}
+}
+@container (max-width:298px) {
+  #tool-atlas #at-help{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+.frozen #tool-atlas *{transition:none!important}

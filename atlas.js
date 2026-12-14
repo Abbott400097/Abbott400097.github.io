@@ -40,11 +40,17 @@
         <circle cx="4" cy="14" r="2.5"/><circle cx="9" cy="4" r="2"/><circle cx="16" cy="12" r="2"/></g>
       </svg><span id="at-title"></span>
     </span><span id="at-help"></span>
+    <span class="at-log" role="status" aria-atomic="true">
+      <svg viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
+        <path d="M1.5 8.5 20.5 2l-5 16-5.4-5.6L20.5 2 7.8 10.8ZM7.8 10.8l.6 6.6 3.4-3.3"/>
+      </svg>
+      <span class="at-verbal"></span><span class="at-count"></span>
+    </span>
   </div>
   <div class="at-sky" role="toolbar" aria-labelledby="at-title" aria-describedby="at-help">
     <canvas aria-hidden="true"></canvas>
     <svg aria-hidden="true">${edges.map(()=>'<path class="at-link"/><path class="at-pulse" pathLength="1"/>').join('')}</svg>
-    ${tools.map(([name,,,size])=>`<button class="at-node" type="button" style="--at-size:${size}px" aria-controls="at-note"><i class="at-pin" aria-hidden="true"></i><span class="at-tool">${name}</span></button>`).join('')}
+    ${tools.map(([name,,,size])=>`<button class="at-node" type="button" style="--at-size:${size}px" aria-controls="at-note"><i class="at-pin" aria-hidden="true"><i class="at-ring"></i><i class="at-wave"></i></i><span class="at-tool">${name}</span></button>`).join('')}
   </div>
   <div id="at-note" class="at-note" role="status" aria-atomic="true">
     <div class="at-index" aria-hidden="true"><b></b><span> / 08</span></div><div class="at-copy"></div>
@@ -55,13 +61,27 @@
   const links = [...atlas.querySelectorAll('.at-link')];
   const pulses = [...atlas.querySelectorAll('.at-pulse')];
   const nodes = [...atlas.querySelectorAll('.at-node')].map((button,i)=>({
-    button, x:0, y:0, vx:0, vy:0, tx:0, ty:0, radius:0,
+    button, ring:button.querySelector('.at-ring'), wave:button.querySelector('.at-wave'),
+    x:0, y:0, vx:0, vy:0, tx:0, ty:0, radius:0, heat:0, inside:false, visited:false,
     neighbors:edges.filter(e=>e.includes(i)).map(([a,b])=>a===i?b:a)
   }));
   const motion = matchMedia('(prefers-reduced-motion:reduce)');
   const clamp = (n,a,b) => Math.max(a,Math.min(n,b));
   const zh = () => doc.lang.startsWith('zh');
+  const quiet = () => motion.matches || doc.classList.contains('frozen');
   let w = 0, h = 0, current = 0, drag = null, raf = 0, previous = 0;
+  const log=get('.at-log'), count=get('.at-count');
+  let visits=0, plane=null, activeMetal=-1;
+  function progress(){
+    const label=zh()?'纸飞机飞过的节点':'Nodes visited by the paper plane';
+    if(log.title!==label){
+      log.title=label;
+      log.querySelector('.at-verbal').textContent=label+' ';
+    }
+    const total=visits+'/'+nodes.length;
+    if(count.textContent!==total)count.textContent=total;
+    log.classList.toggle('complete',visits===nodes.length);
+  }
 
   // Deterministic starmap, painted only at resize or palette change.
   function chart() {
@@ -101,10 +121,15 @@
   }
   function paint() {
     for(const p of nodes) {
-      p.button.style.transform = `translate3d(${p.x}px,${p.y-13}px,0) translateX(-50%)`;
+      const x=p.x.toFixed(2),y=p.y.toFixed(2);
+      p.changed=x!==p.drawnX||y!==p.drawnY;
+      if(!p.changed)continue;
+      p.drawnX=x;p.drawnY=y;
+      p.button.style.transform = `translate3d(${x}px,${(p.y-13).toFixed(2)}px,0) translateX(-50%)`;
     }
     edges.forEach(([a,b],i)=>{
       const n = nodes[a], m = nodes[b], dx=m.x-n.x, dy=m.y-n.y;
+      if(!n.changed&&!m.changed)return;
       const bend = a===0 || b===0 ? .055 : -.105;
       const d = `M${n.x} ${n.y} Q${n.x+dx*.5-dy*bend} ${n.y+dy*.5+dx*bend} ${m.x} ${m.y}`;
       links[i].setAttribute('d',d);
@@ -125,12 +150,13 @@
     const keyboard=sky.querySelector('button:focus-visible');
     get('#at-help').textContent = keyboard
       ? (zh()?'按方向键选择':'Use arrow keys')
-      : (zh()?'点选或拖动节点':'Select or drag a node');
+      : (zh()?'点选或拖动':'Select or drag');
   }
   sky.addEventListener('focusin',hints);
   sky.addEventListener('focusout',()=>queueMicrotask(hints));
   function note() {
     get('#at-title').textContent = zh()?'研究工具':'Research tools';
+    progress();
     hints();
     get('.at-index b').textContent = String(current+1).padStart(2,'0');
     const [before,after]=tools[current][zh()?5:4].split('@');
@@ -156,7 +182,7 @@
       links[i].classList.toggle('connected',linked);
       const beam = pulses[i];
       beam.getAnimations?.().forEach(anim=>anim.cancel());
-      if (linked && animate && !motion.matches) {
+      if (linked && animate && !quiet()) {
         const dir = a===current ? 1 : -1;
         beam.animate?.([{strokeDashoffset:0,opacity:0},{opacity:1,offset:.26},{strokeDashoffset:-dir,opacity:0}],{
           duration:640,easing:'cubic-bezier(.2,.64,.46,1)'
@@ -167,17 +193,96 @@
     if(animate)atlas.dispatchEvent(new CustomEvent('tool-light',{bubbles:true,detail:{id,origin:active.button}}));
   }
 
+  // A pass changes the chart, never the selected tool or its description.
+  // Separate entry/exit radii keep a hovering glider from retriggering a node.
+  function visit(id) {
+    const n=nodes[id];
+    if(!n.visited){
+      n.visited=true;visits++;
+      n.button.classList.add('visited');
+      progress();
+    }
+    if(quiet())return;
+    function ripple(node,delay,strength){
+      node.wave.getAnimations?.().forEach(a=>a.cancel());
+      node.wave.animate?.([
+        {transform:'scale(.38)',opacity:0},
+        {opacity:strength,offset:.15},
+        {transform:'scale(1.75)',opacity:0}
+      ],{duration:680,delay,easing:'cubic-bezier(.19,.73,.42,1)'});
+    }
+    ripple(n,0,1);
+    edges.forEach(([a,b],i)=>{
+      if(a!==id&&b!==id)return;
+      const beam=pulses[i],to=nodes[a===id?b:a];
+      const duration=280+Math.min(280,Math.hypot(to.x-n.x,to.y-n.y)*1.32);
+      beam.getAnimations?.().forEach(anim=>anim.cancel());
+      beam.animate?.([
+        {strokeDashoffset:a===id?0:-1,stroke:'var(--at-flight)',opacity:0},
+        {opacity:1,offset:.16,strokeWidth:2.2},
+        {opacity:.88,offset:.79},
+        {strokeDashoffset:a===id?-1:0,stroke:'var(--at-flight)',opacity:0}
+      ],{duration,easing:'cubic-bezier(.26,.39,.53,.93)'});
+      ripple(to,duration*.78,.6);
+    });
+  }
+  function sample(x,y,r=24,gold=0){
+    if(!w||!h||document.hidden)return null;
+    const rect=sky.getBoundingClientRect(),px=x-rect.left,py=y-rect.top;
+    const reach=clamp(r*2.65+33,74,134);
+    let hit=null,near=false,best=Infinity;
+    for(let i=0;i<nodes.length;i++){
+      const n=nodes[i],d=Math.hypot(n.x-px,n.y-py);
+      const radius=tools[i][3]*.5+clamp(.8*r+6,17,32);
+      if(d>radius+11)n.inside=false;
+      if(d>reach||i===drag?.id)continue;
+      near=true;
+      if(!n.inside&&d<=radius&&d<best){hit=i;best=d}
+    }
+    if(!near){plane=null;return null}
+    if(activeMetal!==gold){
+      activeMetal=gold;
+      atlas.style.setProperty('--at-flight',['var(--at-cold)','var(--bullion)','var(--at-warm)','var(--bullion)'][gold]||'var(--at-cold)');
+    }
+    if(!quiet()){
+      plane={x:px,y:py,reach,time:performance.now()};
+      wake();
+    }
+    if(hit!==null){
+      nodes[hit].inside=true;
+      visit(hit);
+    }
+    return hit;
+  }
+  window.flightAtlas={sample};
+
   // Damped springs preserve the resting offsets, so neighboring tools move
   // with the dragged node without drifting away from the original chart.
   function tick(now) {
     const dt = clamp((now-previous)/1000, .003, .027);
     previous=now;
     raf=0;
+    if(quiet())return;
+    if(plane&&now-plane.time>105)plane=null;
     let moving=false;
     nodes.forEach((n,i)=>{
       if (drag?.id===i) return;
       const dx=n.x-n.tx, dy=n.y-n.ty;
       let ax=-104*dx-19*n.vx, ay=-104*dy-19*n.vy;
+      let heat=0;
+      if(plane){
+        const u=plane.x-n.x,v=plane.y-n.y,d=Math.hypot(u,v);
+        heat=clamp(1-d/plane.reach,0,1);
+        heat=heat*heat*(3-2*heat);
+        const force=heat*clamp(w*3.8,1120,1850)/Math.max(19,d);
+        ax+=u*force;ay+=v*force;
+      }
+      if(heat||n.heat){
+        n.heat+=(heat-n.heat)*(1-Math.exp(-dt*16));
+        if(Math.abs(n.heat-heat)<.005)n.heat=heat;
+        n.ring.style.opacity=n.heat.toFixed(3);
+        moving=true;
+      }
       n.neighbors.forEach(j=>{
         const m=nodes[j];
         ax+=21*(m.x-m.tx-dx);
@@ -199,29 +304,31 @@
       n.x=n.tx;n.y=n.ty;n.vx=0;n.vy=0;
     });
     paint();
-    if (moving && !motion.matches) raf=requestAnimationFrame(tick);
+    if (moving) raf=requestAnimationFrame(tick);
   }
   function wake() {
-    if (motion.matches) {paint();return}
+    if (quiet()) {paint();return}
     if (!raf) {previous=performance.now();raf=requestAnimationFrame(tick)}
   }
   function endDrag(e) {
     if (!drag || drag.pointer!==e.pointerId) return;
     nodes[drag.id].button.classList.remove('moving');
     drag=null;
-    if (motion.matches) layout(); else wake();
+    if (quiet()) layout(); else wake();
   }
   nodes.forEach((n,id)=>{
     const b=n.button;
     let dwell;
-    b.addEventListener('pointerenter',e=>{
-      if(e.pointerType!=='mouse'||drag||motion.matches||doc.classList.contains('frozen'))return;
-      clearTimeout(dwell);
+    // A flying node can drift under a parked cursor. Only a real pointer
+    // movement starts hover selection, never a layout-generated enter.
+    b.addEventListener('pointermove',e=>{
+      if(e.pointerType!=='mouse'||drag||dwell||quiet()||current===id)return;
       dwell=setTimeout(()=>{
-        if(current!==id&&!drag&&b.matches(':hover')&&!sky.matches(':has(:focus-visible)')) select(id);
+        dwell=0;
+        if(current!==id&&!drag&&!quiet()&&b.matches(':hover')&&!sky.matches(':has(:focus-visible)')) select(id);
       },115);
     });
-    b.addEventListener('pointerleave',()=>clearTimeout(dwell));
+    b.addEventListener('pointerleave',()=>{clearTimeout(dwell);dwell=0});
     b.addEventListener('focus',()=>{if(current!==id)select(id)});
     b.addEventListener('click',()=>{if(current!==id)select(id)});
     b.addEventListener('keydown',e=>{
@@ -253,7 +360,15 @@
   if(window.ResizeObserver)new ResizeObserver(layout).observe(sky);
   else window.addEventListener('resize',layout,{passive:true});
   document.fonts?.ready.then(layout);
-  motion.addEventListener('change',layout);
+  function pause(){
+    if(!quiet())return;
+    plane=null;cancelAnimationFrame(raf);raf=0;
+    atlas.getAnimations?.({subtree:true}).forEach(a=>a.cancel());
+    for(const n of nodes){n.heat=0;n.ring.style.opacity='0'}
+    layout();
+  }
+  motion.addEventListener('change',pause);
+  new MutationObserver(pause).observe(doc,{attributes:true,attributeFilter:['class']});
   select(0,false);
   layout();
 })();

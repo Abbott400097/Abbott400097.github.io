@@ -1,15 +1,16 @@
 /* Free flight and direct steering use the same paper glider. All coordinates
-   are local to the continuous area from the About tail to the bottom of Contact. */
+   are local to the continuous area from the top of About to the bottom of Contact. */
 (()=>{
  'use strict';
  const host=document.querySelector('#flight'),footer=document.querySelector('#contact');
- if(!host||!footer||host.querySelector('canvas'))return;
+ const about=document.querySelector('#about');
+ if(!host||!about||!footer||host.querySelector('#pilot'))return;
  const root=document.documentElement,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  if(!ctx)return;
  const note=document.createElement('button');
  canvas.setAttribute('aria-hidden','true');
  note.className='flight-note';note.type='button';
- host.append(canvas,note);
+ canvas.id='pilot';host.prepend(canvas);host.querySelector('#pilot-tip').append(note);
  const media=matchMedia('(prefers-reduced-motion: reduce)'),touch=matchMedia('(hover:none)');
  const still=()=>media.matches||root.classList.contains('frozen');
  const {sin,cos,abs,atan2,exp,hypot,PI}=Math,TAU=2*PI,clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
@@ -20,7 +21,28 @@
  let plane,trail=[],drag=null,cursor=null,route=[],saved=[],hold=0,energy=0,leg=null,burst=null;
  let vx=0,vy=0,blue=0,ink=1,top=0,bar=0,labels=[],pointer=null,mark=null;
  const obscured=()=>document.hidden||!!document.querySelector('dialog[open]');
+ const cue=(name,level)=>document.dispatchEvent(new CustomEvent('studio-tone',{detail:{name,level}}));
+ const game=window.airMail({still,cue,ready,steer:control});
+ const gold=()=>Number(root.dataset.gold)||0;
+ function ready(p){
+   leg=drag=cursor=pointer=burst=null;hold=vx=vy=bank=0;energy=.6;
+   route=[];trail=[];ink=1;
+   if(p){plane=p;yaw=0}
+   if(plane)paint();
+ }
+ function control(p,step){
+   const b=game.bounds,a=leg?.to||plane;
+   cursor=pointer=null;
+   steer(p||point(clamp(a.x+step[0]*36,b.x,b.x+b.w),clamp(a.y+step[1]*36,b.y,b.y+b.h)),false);
+ }
+ function atlasPass(){
+   if(game.active()||plane.y>game.bounds.y)return;
+   const id=window.flightAtlas?.sample(plane.x,plane.y+top,size,gold());
+   if(!Number.isInteger(id))return;
+   game.record(id);energy=1;if(!still())burst={...plane,t:clock};
+ }
  function label(){
+   game.ui();
    const zh=root.lang.startsWith('zh'),replay=saved.length>1;
    light=root.dataset.theme==='light';
    const text=replay?(zh?'再飞一次':'Fly it again'):touch.matches?(zh?'轻点领航':'Tap to steer'):(zh?'点击领航':'Click to steer');
@@ -28,7 +50,7 @@
    note.setAttribute('aria-label',text+(zh?'。拖动画航线，方向键控制纸飞机，回车重飞。':'. Drag to draw a route. Use arrow keys to steer the plane, Enter to fly again.'));
  }
  function bounds(){
-   const pad=size*1.34;
+   const pad=size*(gold()===3?1.65:1.34);
    const low=clamp(bar-top+pad,pad,h-pad),high=clamp(innerHeight-top-pad,low,h-pad);
    return {pad,low,high};
  }
@@ -72,40 +94,8 @@
  }
 
  function glider(){
-  const day=light&&plane.y<neck-64;
-  const scale=size*(1+.036*cos(clock*2)+.076*energy);
-  const roll=.81+bank*.45+sin(clock*3.4)*.095;
-  function project([x,y,z]){
-   const b=z*sin(roll)+y*cos(roll),d=z*cos(roll)-y*sin(roll);
-   const a=x*cos(tilt)-d*sin(tilt),c=x*sin(tilt)+d*cos(tilt),k=scale/(1-c*.19);
-   return {x:(a*cos(yaw)-b*sin(yaw))*k,y:(a*sin(yaw)+b*cos(yaw))*k,z:c};
-  }
-  // A single folded sheet. Both wings, the two centre folds and keel share a nose.
-  const tip=[1.2,0,0],keel=[-.79,.37,0],spine=[-.6,.09,0];
-  const faces=[];
-  const face=(points,...colors)=>{const f=points.map(project);faces.push({f,colors,z:f.reduce((n,v)=>n+v.z,0)/f.length})};
-  for(const side of [-1,1]){
-   const far=side<0,wing=[-1.03,-.14,1.13*side],fold=[-.66,-.075,.122*side];
-   face([tip,wing,fold],...(far?['#edf8ff','#bcd8ff','#407ece']:['#d2ecff','#faffff','#8dbafe']));
-   face([tip,fold,spine],...(far?['#6a9bdb','#224c9d','#123068']:['#ffa13b','#ffdb86','#ee7939']));
-   if(far)face([tip,spine,keel],'#94c9ff','#3561a4','#122e59');
-  }
-  ctx.save();ctx.globalAlpha=ink;ctx.translate(plane.x,plane.y);
-  const aura=ctx.createRadialGradient(0,0,0,0,0,scale*1.58);
-  aura.addColorStop(0,day?'#2863be28':'#589bff4a');aura.addColorStop(1,'#5da5ff00');
-  ctx.fillStyle=aura;ctx.fillRect(-2*scale,-2*scale,4*scale,4*scale);
-  for(const {f,colors} of faces.sort((a,b)=>a.z-b.z)){
-   const [a,b,c]=f,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
-   colors.forEach((v,i)=>g.addColorStop(i/2,v));
-   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();
-   ctx.fillStyle=g;ctx.fill();
-   ctx.lineWidth=.6;ctx.strokeStyle=day?'#3456968f':'#f2faffaf';ctx.stroke();
-  }
-  const [a,b,c]=[tip,[-1.03,-.14,1.13],[-.66,-.075,.122]].map(project);
-  const at=(u,v)=>mix(mix(b,c,v),a,u);
-  ctx.beginPath();for(const p of [at(.13,0),at(.186,0),at(.48,.73)])ctx.lineTo(p.x,p.y);
-  ctx.fillStyle='#ff9b43';ctx.fill();
-  ctx.restore();
+   window.drawFlightWings(ctx,{plane,clock,size,energy,bank,yaw,tilt,ink,day:light&&plane.y<neck-64,gold:gold(),still:still()});
+   game.over(ctx);
  }
  function halo(p,r,alpha){
    ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=alpha;
@@ -117,7 +107,8 @@
    ctx.restore();
  }
  function paint(){
-   ctx.clearRect(0,0,w,h);
+   game.draw();ctx.clearRect(0,0,w,h);
+   const phoenix=gold()===3;
    ctx.save();ctx.lineJoin=ctx.lineCap='round';
    if(route.length){
      ctx.beginPath();ctx.moveTo(plane.x,plane.y);
@@ -129,15 +120,26 @@
      const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66);
      const day=light&&p.y<neck-65;
      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
-     ctx.strokeStyle=day?'#4676c2':'#57aaff';
+     ctx.strokeStyle=phoenix?(day?'#c35909':'#ffba34'):day?'#4676c2':'#57aaff';
      ctx.globalAlpha=.069*t;ctx.lineWidth=5*t;ctx.stroke();
      ctx.globalAlpha=.72*t*t;
-     ctx.strokeStyle=day?'#295fa1':t>.87&&blue<.5?'#ffc275':'#95ccff';
+     ctx.strokeStyle=phoenix?(day?'#a04800':'#ffe58a'):day?'#295fa1':t>.87&&blue<.5?'#ffc275':'#95ccff';
      ctx.lineWidth=.36+.86*t;ctx.stroke();
+     if(phoenix){
+       const j=(1-t)*size*.72,angle=q.t*6+clock*2.3;
+       for(const side of [-1,1]){
+         ctx.globalAlpha=t*t*.54;ctx.lineWidth=.95;ctx.strokeStyle=side>0?'#fe8435':'#ffbf22';
+         ctx.beginPath();ctx.moveTo(p.x+cos(angle-.14)*j*side,p.y+sin(angle-.14)*j*side);
+         ctx.lineTo(q.x+cos(angle)*j*side,q.y+sin(angle)*j*side);ctx.stroke();
+       }
+     }
      if(i%5===0){
        const y=q.y+sin(q.t*9.4+clock*1.7)*(1-t)*18;
        ctx.fillStyle=ctx.strokeStyle;ctx.globalAlpha=.62*t;
-       ctx.beginPath();ctx.arc(q.x,y,.45+t*.8,0,TAU);ctx.fill();
+       if(phoenix){
+         ctx.save();ctx.translate(q.x,y);ctx.rotate(clock+q.t*4);
+         ctx.beginPath();for(let j=0;j<8;j++){ctx.lineTo((j%2?.8:3.9)*t,0);ctx.rotate(PI/4)}ctx.fill();ctx.restore();
+       }else{ctx.beginPath();ctx.arc(q.x,y,.45+t*.8,0,TAU);ctx.fill()}
      }
    }
    ctx.restore();
@@ -160,7 +162,7 @@
    const hide=!!(drag||route.length);
    if(hide!==note.hasAttribute('data-hide'))note.toggleAttribute('data-hide',hide);
  }
- function chime(){document.dispatchEvent(new CustomEvent('studio-tone',{detail:{name:'release'}}))}
+ function chime(){cue('release')}
  function reach(p,announce=true){
    plane=point(p.x,p.y);hold=.24;energy=1;
    if(announce){burst={...plane,t:clock};chime()}
@@ -170,7 +172,7 @@
  function steer(p,target=true){
    route=[];leg=null;burst=null;energy=1;hold=0;
    if(still()){
-     orientTo(p);plane=p;trail=[];paint();return;
+     orientTo(p);plane=p;trail=[];game.check(plane);atlasPass();paint();return;
    }
    const dx=p.x-plane.x,dy=p.y-plane.y,n=Math.max(1,hypot(dx,dy));
    const duration=clamp(.17+Math.sqrt(n)*.022,.22,1.03);
@@ -205,7 +207,7 @@
    else{
      // A damped steering force follows a wandering attractor. Limit travel
      // speed without tying the simulated turn radius to the display rate.
-     const goal=drift(clock),rate=cursor?7.9:3.95;
+     const goal=game.active()?(cursor||plane):drift(clock),rate=game.active()?13:cursor?7.9:3.95;
      const dx=plane.x-goal.x,dy=plane.y-goal.y,f=exp(-dt*rate);
      const x=goal.x+(dx+(vx+rate*dx)*dt)*f;
      const y=goal.y+(dy+(vy+rate*dy)*dt)*f;
@@ -228,6 +230,8 @@
    // Fixed upper bound keeps a background-tab delay from making a long chord.
    const steps=Math.ceil(dt*90);
    for(let i=0;i<steps;i++)advance(dt/steps);
+   if(game.sample(plane,now)){energy=1;burst={...plane,t:clock}}
+   atlasPass();
    paint();frame=requestAnimationFrame(tick);
  }
  function sync(){
@@ -238,46 +242,59 @@
  }
  function inside(p){return p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h}
  function locate(){
-   const r=host.getBoundingClientRect();top=r.top;
-   const p=pointer&&point(pointer.x-r.left,pointer.y-top);
+   top=about.getBoundingClientRect().top;
+   if(game.active())return;
+   const p=pointer&&point(pointer.x,pointer.y-top);
    cursor=inside(p)&&pointer.y>=bar?p:null;
  }
  function resize(){
-   const r=host.getBoundingClientRect(),nw=host.clientWidth,nh=Math.round(footer.getBoundingClientRect().bottom-r.top);
+   const r=about.getBoundingClientRect(),nw=host.clientWidth,nh=Math.round(footer.getBoundingClientRect().bottom-r.top);
    if(!nw||!nh)return;
-   bar=document.querySelector('.mast').offsetHeight;neck=host.clientHeight;
+   bar=document.querySelector('.mast').offsetHeight;neck=footer.getBoundingClientRect().top-r.top;
+   canvas.style.top=r.top-host.getBoundingClientRect().top+'px';
    const changed=nw!==w||nh!==h;
    top=r.top;w=nw;h=nh;
    size=clamp(10+w*.015,17.5,37);
-   labels=[...footer.querySelectorAll('h2,.address,.mail-copy,.foot>*')].map(el=>{
+   game.layout(top);
+   labels=[...document.querySelectorAll('#contact h2,#contact .address,#contact .mail-copy,#contact .foot>*,#about h2,#about .statement,#education,#about .facts dl,#about .facts summary,#at-note,#connections .catalog>*,#flight .air-heading,#flight .air-readout')].filter(el=>el.getClientRects().length).map(el=>{
      const b=el.getBoundingClientRect();
      return {x:b.x,right:b.right,y:b.y-top,bottom:b.bottom-top};
    });
    locate();
    if(changed){
-     const dpr=Math.min(2,devicePixelRatio,Math.sqrt(3600000/(w*h)));
+     const dpr=Math.min(2,devicePixelRatio,Math.sqrt(4600000/(w*h)));
      canvas.style.height=h+'px';canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
      ctx.setTransform(dpr,0,0,dpr,0,0);
-     drag=leg=burst=null;route=[];start();
+     drag=leg=burst=null;route=[];if(game.active()){
+       const p=game.destination();ready({x:p.x,y:p.y+52});
+     }else start();
    }
    sync();
  }
  function local(e){
-   const r=host.getBoundingClientRect();
-   return point(e.clientX-r.left,e.clientY-r.top);
+   top=about.getBoundingClientRect().top;
+   return point(e.clientX,e.clientY-top);
  }
  function flyable(e){
-   return (host.contains(e.target)||footer.contains(e.target))&&!obscured()&&e.isPrimary;
+   return e.isPrimary&&!obscured()&&e.clientY>=bar&&
+     !e.target.closest('.mast,#connections select,#run-switch,#run-end,#route-switch,.flight-note')&&
+     (about.contains(e.target)||host.contains(e.target)||footer.contains(e.target)||e.target.matches('main,body,html'));
  }
  function store(p){
    const last=saved.at(-1);
    if(last&&hypot(last.x*w-p.x,last.y*h-p.y)<2)return;
    saved.push(point(p.x/w,p.y/h));
    if(saved.length>480)saved=saved.filter((_,i)=>i%2===0);
-   if(still()){orientTo(p);plane=p;paint();return}
+   if(still()){orientTo(p);plane=p;atlasPass();paint();return}
    route.push(p);if(route.length>480)route=route.filter((_,i)=>i%2===0);
  }
  function move(e){
+   if(game.active()){
+     if(game.sky.contains(e.target)&&!still()&&e.pointerType!=='touch'&&e.isPrimary){
+       game.activate();cursor=local(e);pointer=null;
+     }
+     return;
+   }
    if(e.pointerType==='mouse'||e.pointerType==='pen'){
      pointer=point(e.clientX,e.clientY);
      if(visible){
@@ -300,9 +317,20 @@
  function down(e){
    if(e.button!==0||!flyable(e))return;
    const p=local(e);if(!inside(p))return;
+   if(game.active()){
+     if(game.sky.contains(e.target)){
+       game.activate();control(e.target===game.gate?game.destination():p);return;
+     }
+     game.pause();
+   }
+   const pin=e.target.closest('.at-node')?.querySelector('.at-pin');
+   if(pin){
+     const b=pin.getBoundingClientRect();
+     p.x=b.x+.5*b.width;p.y=b.y+.5*b.height-top;
+   }
    if(e.pointerType==='mouse'){pointer=point(e.clientX,e.clientY);cursor=p}
-   drag={id:e.pointerId,draw:!e.target.closest('a,button'),origin:p,drawing:false};
-   steer(p);
+   drag={id:e.pointerId,draw:!e.target.closest('a,button,summary,select,.at-node,.orrery'),origin:p,drawing:false};
+   steer(p,!pin);
  }
  function up(e){
    if(drag?.id!==e.pointerId)return;
@@ -312,6 +340,7 @@
      label();
    }
    drag=null;
+   if(still()){atlasPass();paint()}
  }
  function leave(){pointer=cursor=drag=null;mark=null}
  // Observe the underlying elements. No capture, preventDefault or synthetic
@@ -323,6 +352,13 @@
    if(drag?.id===e.pointerId){drag=leg=burst=null;route=[];hold=0}
    if(e.pointerType!=='mouse')pointer=cursor=null;
  },{passive:true});
+ document.addEventListener('click',e=>{
+   if(e.detail||game.active()||obscured())return;
+   const pin=e.target.closest?.('.at-node')?.querySelector('.at-pin');
+   if(!pin)return;
+   const r=pin.getBoundingClientRect();top=about.getBoundingClientRect().top;
+   steer(point(r.left+r.width/2,r.top+r.height/2-top),false);
+ });
  root.addEventListener('pointerleave',leave);window.addEventListener('blur',leave);
  function replay(){
    const points=saved.map(p=>point(p.x*w,p.y*h));
@@ -331,7 +367,7 @@
    if(points.length){steer(points.shift(),false);route=points}
    else steer(point(w*(.24+.52*Math.random()),neck+.18*(h-neck)));
  }
- note.addEventListener('click',e=>{if(!e.detail||saved.length)replay()});
+ note.addEventListener('click',replay);
  note.addEventListener('keydown',e=>{
    const key={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
    if(!key)return;
@@ -339,15 +375,15 @@
    const p=leg?.to||plane,step=clamp(w*.092,48,136);
    steer(point(clamp(p.x+key[0]*step,size,w-size),clamp(p.y+key[1]*step,size,h-size)));
  });
- window.addEventListener('scroll',()=>{if(visible)locate()},{passive:true});
- const observer=new ResizeObserver(resize);observer.observe(host);observer.observe(footer);
+ window.addEventListener('scroll',()=>{if(visible){locate();if(still()&&game.active())game.sample(plane,performance.now())}},{passive:true});
+ const observer=new ResizeObserver(resize);observer.observe(host);observer.observe(footer);observer.observe(about);
  window.addEventListener('resize',resize);
  new IntersectionObserver(([e])=>{
    visible=e.isIntersecting;
-   if(visible){locate();start()}
+   if(visible){locate();if(!game.active())start()}
    sync();
  }).observe(canvas);
- new MutationObserver(()=>{label();resize()}).observe(root,{attributes:true,attributeFilter:['class','lang','data-theme']});
+ new MutationObserver(()=>{label();resize()}).observe(root,{attributes:true,attributeFilter:['class','lang','data-theme','data-gold']});
  new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
  media.addEventListener('change',sync);touch.addEventListener('change',label);
  document.addEventListener('visibilitychange',sync);

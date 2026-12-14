@@ -21,9 +21,9 @@
     const across=delta(5,17), up=delta(0,5).add(delta(0,9)).add(delta(0,13)).add(delta(0,17)).multiplyScalar(.25);
     const length=up.length(), width=across.length();
     if(!Number.isFinite(length+width)||Math.min(length,width)<.008)return null;
-    // The landmarker's Left label on a raw frame has its index on our
+    // The landmarker's Right label on a raw frame has its index on our
     // mirrored left. Resist brief misclassifications on edge-on poses.
-    let side=handedness==='Left'?1:handedness==='Right'?-1:
+    let side=handedness==='Right'?1:handedness==='Left'?-1:
       prev?.side??(across.clone().cross(up).z>=0?1:-1);
     if(prev && side!==prev.side && across.dot(prev.across)>0 && p[0].distanceTo(prev.origin)<length*.8){
       if(!switchedAt)switchedAt=now;
@@ -106,7 +106,10 @@
       });
     }
     const grip=clamp(digits.slice(0,4).reduce((sum,d)=>sum+d.fold[0]+d.fold[1]+d.fold[2],0)/(4*218*D),0,1);
-    const result={side,x,y,scale,rotation,digits,grip,handedness:side===1?'Left':'Right'};
+    // Use the instantaneous palm plane for arming. A filtered quaternion
+    // can still face forward briefly while the hand is turning away.
+    const palm={facing:Z.z,up:Y.y,roll:Math.atan2(-Y.x,Y.y),known:handedness==='Left'||handedness==='Right'};
+    const result={side,x,y,scale,rotation,digits,grip,palm,handedness:side===1?'Right':'Left'};
     last={...result,time:now,origin:p[0],across};
     return result;
   }

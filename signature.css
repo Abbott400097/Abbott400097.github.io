@@ -7,9 +7,7 @@
 #name .letter{display:inline-block;position:relative;line-height:inherit}
 #name .letter:last-child{margin-left:.013em}
 #name .stem{display:inline-block;clip-path:inset(.325em -.1em -.1em -.1em)}
-#name .dot:before{content:'i';position:absolute;inset:0;user-select:none;pointer-events:none;clip-path:inset(-.1em -.1em calc(100% - .325em) -.1em)}
-
-#name .dot:before{transition:color .32s,opacity .32s}
+#name .dot:before{content:"";position:absolute;left:calc(50% + .032em);top:.153em;translate:-50% 0;width:.13em;height:.13em;background:currentColor;border-radius:50%;user-select:none;pointer-events:none;transition:color .2s}
 .bio .idline{font-family:var(--display)}
 .bio .idline span[lang=zh-CN]{font-family:var(--sans)}
 .bio .kicker{font-size:clamp(11px,.86vw,16px)}
@@ -105,7 +103,7 @@
 .hero.cue #strike{background:#ffc08a;border-color:#fff1ca;box-shadow:0 0 0 3px #ff97494d,0 0 24px #ff6e2780}
 @media(prefers-reduced-motion:reduce){.hero.cue #strike{outline:3px double var(--ink);outline-offset:3px}}
 
-/* Award finishes use the same metal palette on the name, orbital dial and arm. */
+/* The hand and printed name share the award palette. */
 :root{--bullion:#855000;--mint:#006e64;--coral:#b11438}
 :root[data-theme=dark]{--bullion:#ffda6a;--mint:#66efda;--coral:#ff7987}
 :root[data-gold]{--shift:var(--bullion);--halo:216,149,32;--accent:#b57013}
@@ -114,7 +112,7 @@
 :root[data-gold="3"][data-theme=dark]{--paper:#100e0c;--line:#403728;--soft:#201b14;--muted:#c5bcac}
 :root[data-gold="3"][data-theme=light]{--paper:#f8f5ed;--line:#cbbea7;--soft:#ede6d7;--muted:#5b4d39}
 .hero[data-finish] .kicker,.hero[data-finish] .locale .ic{color:var(--bullion)}
-[data-theme=dark] .hero[data-finish="3"] .primary{background:linear-gradient(110deg,#ffe995,#efb347);color:#151006}
+[data-theme=dark] .hero[data-finish="3"] .primary{background:#ffda7b;color:#151006}
 .hero[data-finish="3"] .idline .mono,.hero[data-finish="3"] .affil{color:var(--muted)}
 .sky:before,.sky:after{content:"";position:absolute;inset:0;opacity:0;
  background:radial-gradient(ellipse at 74% 40%,#fff9e4,transparent 53%),linear-gradient(140deg,#fffff7,#dfb665)}
@@ -130,17 +128,18 @@
 .hero.developing[data-level="3"] .sky:before{opacity:.76}
 .hero.developing[data-level="3"] .sky:after{opacity:1}
 .hero[data-finish="3"]:after{background:linear-gradient(to top,var(--paper),transparent 16%)}
-.flat[data-finish="2"] #backstop{filter:sepia(.51) saturate(1.27)}
-.flat[data-finish="3"] #backstop{filter:sepia(.94) saturate(1.96)}
-.flat[data-grade="miss"] #backstop,.flat[data-grade="hit"] #backstop{filter:none}
 #gilt{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
 [data-theme=dark] #gilt{mix-blend-mode:screen}
-.hero[data-grade="miss"],.orbit-track i.miss,#name .dot[data-mark="miss"]{--mark:var(--coral)}
-.hero[data-grade="hit"],.orbit-track i.hit,#name .dot[data-mark="hit"]{--mark:var(--mint)}
-.hero[data-grade="perfect"],.orbit-track i.perfect,#name .dot[data-mark="perfect"]{--mark:var(--bullion)}
-#name .dot[data-mark]:before{color:var(--mark);text-shadow:0 0 .115em color-mix(in srgb,var(--mark) 62%,transparent)}
+/* Keep small score indicators saturated independently of caption contrast. */
+:root{--lamp-red:#ff3037;--lamp-green:#00dc57;--lamp-yellow:#ffda00}
+.hero[data-grade="miss"]{--mark:var(--coral)}
+.hero[data-grade="hit"]{--mark:var(--mint)}
+.hero[data-grade="perfect"]{--mark:var(--bullion)}
+.orbit-track i.miss,#name .dot[data-mark="miss"]{--mark:var(--lamp-red)}
+.orbit-track i.hit,#name .dot[data-mark="hit"]{--mark:var(--lamp-green)}
+.orbit-track i.perfect,#name .dot[data-mark="perfect"]{--mark:var(--lamp-yellow)}
+#name .dot[data-mark]:before{color:var(--mark)}
 .hero.playing #name .dot:not([data-mark]):before{color:var(--ink)}
-.hero:not(.playing)[data-finish="3"] .dot:before{color:var(--bullion)}
 .hero.playing .aura{background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--mark,var(--shift)) 21%,transparent),transparent)}
 #lock-on.exact i{border-color:#fffde2;background:#ffdc4226;box-shadow:0 0 0 6px #ffcc46e8,0 0 40px #ffbc32a1,inset 0 0 27px #ffda4266}
 #lock-on.exact b{border-color:#ffda60}
@@ -149,43 +148,39 @@
 .orbit-track{gap:7px;align-items:center}
 .orbit-track i{flex:none;position:relative;display:grid;place-items:center;width:17px;height:17px}
 .orbit-track i.now{border-color:var(--ink);outline-color:var(--shift);box-shadow:inset 0 0 5px rgba(var(--halo),.54)}
-.orbit-track i:is(.hit,.miss){border-color:var(--mark);background:var(--mark);opacity:1;box-shadow:0 0 13px color-mix(in srgb,var(--mark) 40%,transparent)}
-.orbit-track i:is(.hit,.miss):before{content:"";width:11px;height:11px;background:var(--paper)}
+.orbit-track i:is(.hit,.miss){border-color:var(--mark);background:var(--mark);opacity:1;box-shadow:none}
+.orbit-track i:is(.hit,.miss):before{content:"";width:11px;height:11px;background:#131321}
 .orbit-track i.hit:before{clip-path:polygon(4% 51%,17% 38%,39% 61%,83% 14%,96% 28%,39% 86%)}
 .orbit-track i.perfect:before{clip-path:polygon(50% 0,64% 33%,100% 50%,64% 66%,50% 100%,34% 66%,0 50%,34% 33%)}
 .orbit-track i.miss:before{clip-path:polygon(20% 7%,50% 37%,80% 7%,93% 20%,63% 50%,93% 80%,80% 93%,50% 63%,20% 93%,7% 80%,37% 50%,7% 20%)}
 
 /* The hidden selectable text sets the height. The lettering itself is an
-   engraved silhouette drawn at the original text's cap height. */
+   flat silhouette drawn at the original text's cap height. */
 #name{position:relative}
 #name .native-name{display:inline-block;vertical-align:top;letter-spacing:inherit;word-spacing:inherit;line-height:inherit}
-#name .plate{position:absolute;left:0;top:calc(50% - .5em);width:100%;height:1.2em;--shine:#fffbe3;overflow:visible;pointer-events:none;--gleam:#ffefa8;--metal:#ffcd61;--shade:#cf8b29;--cut:#733a0a}
-/* A single score source colors each dot across the two overlapping plates. */
-#name{--gold-inlay:#c87500}
-[data-theme=dark] #name{--gold-inlay:#ffcc09}
-#name:has(.dot[data-slot="0"][data-mark="perfect"]){--pip0:var(--gold-inlay)}
-#name:has(.dot[data-slot="0"][data-mark="hit"]){--pip0:var(--mint)}
-#name:has(.dot[data-slot="0"][data-mark="miss"]){--pip0:var(--coral)}
-#name:has(.dot[data-slot="1"][data-mark="perfect"]){--pip1:var(--gold-inlay)}
-#name:has(.dot[data-slot="1"][data-mark="hit"]){--pip1:var(--mint)}
-#name:has(.dot[data-slot="1"][data-mark="miss"]){--pip1:var(--coral)}
-#name:has(.dot[data-slot="2"][data-mark="perfect"]){--pip2:var(--gold-inlay)}
-#name:has(.dot[data-slot="2"][data-mark="hit"]){--pip2:var(--mint)}
-#name:has(.dot[data-slot="2"][data-mark="miss"]){--pip2:var(--coral)}
-#name [data-pip="0"]{color:var(--pip0,transparent)}
-#name [data-pip="1"]{color:var(--pip1,transparent)}
-#name [data-pip="2"]{color:var(--pip2,transparent)}
-#name [data-pip]{fill:currentColor;transform-box:fill-box;transform-origin:center;transform:scale(.88);opacity:.95;filter:drop-shadow(0 0 6px currentColor);mask-image:linear-gradient(145deg,#000 5%,#0006 25%,#000e 38%,#000e 70%,#0008 92%)}
-#name .plate:lang(zh-CN){width:100%;top:calc(50% - .51em)}
-#name .plate-1{--gleam:#fffce5;--metal:#ffe7af;--shade:#eab763;--cut:#835327}
-#name .plate-2{--gleam:#fff6dd;--metal:#ffcd99;--shade:#df8667;--cut:#8c452e}
-#name .plate-3{--gleam:#fff7bf;--metal:#ffcf54;--shade:#e2a035;--cut:#723205}
-[data-theme=light] #name .plate{--shine:#93531b;--gleam:#ac681b;--metal:#864603;--shade:#482404;--cut:#391f05}
-[data-theme=light] #name .plate-2{--gleam:#994836;--metal:#873815;--shade:#5b250f;--cut:#f7cb8d}
-[data-theme=light] #name .plate-3{--gleam:#a47523;--metal:#703700;--shade:#4c2606;--cut:#ffc469}
-[data-theme=dark] #name .plate-1{filter:drop-shadow(1px 3px 3px #020409ab)}
-[data-theme=dark] #name .plate-2{filter:drop-shadow(2px 5px 5px #090312cc) drop-shadow(0 0 16px #fc896818)}
-[data-theme=dark] #name .plate-3{filter:drop-shadow(2px 6px 4px #090408cd) drop-shadow(0 2px 14px #ffb31525)}
+#name .plate{position:absolute;left:0;top:calc(50% - .5em);width:100%;height:1.2em;overflow:visible;pointer-events:none}
+/* The same mark stays visible on both sides of the travelling front. */
+#name:has(.dot[data-slot="0"][data-mark="perfect"]){--pip0:var(--lamp-yellow)}
+#name:has(.dot[data-slot="0"][data-mark="hit"]){--pip0:var(--lamp-green)}
+#name:has(.dot[data-slot="0"][data-mark="miss"]){--pip0:var(--lamp-red)}
+#name:has(.dot[data-slot="1"][data-mark="perfect"]){--pip1:var(--lamp-yellow)}
+#name:has(.dot[data-slot="1"][data-mark="hit"]){--pip1:var(--lamp-green)}
+#name:has(.dot[data-slot="1"][data-mark="miss"]){--pip1:var(--lamp-red)}
+#name:has(.dot[data-slot="2"][data-mark="perfect"]){--pip2:var(--lamp-yellow)}
+#name:has(.dot[data-slot="2"][data-mark="hit"]){--pip2:var(--lamp-green)}
+#name:has(.dot[data-slot="2"][data-mark="miss"]){--pip2:var(--lamp-red)}
+#name [data-pip="0"]{color:var(--pip0,var(--pigment))}
+#name [data-pip="1"]{color:var(--pip1,var(--pigment))}
+#name [data-pip="2"]{color:var(--pip2,var(--pigment))}
+#name [data-pip]{fill:currentColor}
+[data-theme=light] #name [data-pip]{stroke:#40181038;stroke-width:.6}
+[data-theme=light] #name .dot[data-mark]:before{box-shadow:inset 0 0 0 .6px #40181038}
+#name .plate-1{--pigment:#ffe7c2}
+#name .plate-2{--pigment:#ffb294}
+#name .plate-3{--pigment:#ffd572}
+[data-theme=light] #name .plate-1{--pigment:#864223}
+[data-theme=light] #name .plate-2{--pigment:#9c342c}
+[data-theme=light] #name .plate-3{--pigment:#804703}
 .hero[data-finish="2"] .sky:after,.hero.developing[data-level="2"] .sky:after,.hero.developing[data-level="3"] .sky:before{
  background:radial-gradient(ellipse at 73% 36%,#fee7d4,transparent 53%),linear-gradient(123deg,#fff9ef,#ecd6e5)}
 [data-theme=dark] .hero:is([data-finish="2"]:not(.developing),.developing[data-level="2"]) .sky:after,[data-theme=dark] .hero.developing[data-level="3"] .sky:before{
@@ -246,3 +241,46 @@
 @media(forced-colors:active){#name .plate{display:none!important}#name .native-name{opacity:1!important;clip-path:none!important}}
 .hero{overflow:clip}
 @media(max-width:380px){.orbit-score b,.orbit-score em{font-size:12px}}
+
+/* Free inspection applies both before play and with the scorecard open. */
+.hero:has(#orbit-console[data-phase=final]) .touch{cursor:grab}
+.hero:has(#orbit-console[data-phase=final]) .touch:active{cursor:grabbing}
+.hero.playing:has(#orbit-console[data-phase=final]) .locator{visibility:visible}
+#reset-hand[hidden]{display:none}
+#reset-hand{display:flex;align-items:center;justify-content:center;gap:6px;height:30px;font:500 13px/1 var(--sans);border-radius:22px}
+#reset-hand:hover,#reset-hand:focus-visible{color:var(--shift)}
+#reset-hand svg{width:17px;height:17px}
+@media(max-width:1210px){.monitor .oscillo{display:none}.monitor{padding-left:10px;gap:9px}}
+@media(max-width:940px){#reset-hand span{display:none}#reset-hand{width:30px}.monitor{padding-left:5px;gap:4px}}
+@media(max-width:760px){
+ .hero .monitor{padding:0;gap:6px}
+ #reset-hand{background:color-mix(in srgb,var(--paper) 56%,transparent);width:38px;height:38px;border:1px solid #8393aa80}
+}
+@media(max-width:437px){
+ .hero .base{width:94%;margin-inline:auto}
+ .hero .base .control-deck button{padding-inline:8px}
+ .hero .base .control-deck button .ic{display:none}
+ .hero .monitor{gap:4px}
+ .hero .monitor :is(#reset-hand,#freeze){width:33px;height:33px}
+}
+@media(max-width:365px){
+ .hero .base .control-deck button{padding-inline:6px;font-size:11px}
+ .hero .base .control-deck{gap:4px}
+ .hero .monitor :is(#reset-hand,#freeze){width:30px;height:30px}
+}
+
+#name .note-key{position:absolute;z-index:2;display:block;width:clamp(27px,.257em,56px);aspect-ratio:1;border-radius:50%;translate:-50% -50%;pointer-events:auto;cursor:pointer;background:none;padding:0;font-size:inherit}
+#name .note-key:disabled{pointer-events:none}
+#name .note-key:focus-visible{outline:1px dashed var(--ink);outline-offset:1px}
+
+@media(max-width:410px) and (max-height:659px){
+ .hero .intro{padding-top:calc(var(--bar) + 8px)}
+ .hero .bio .idline{margin:3px 0 8px}
+ .hero .affil{font-size:12px;line-height:1.4;margin-top:6px}
+ .hero .lead,.hero .lead:lang(zh-CN){font-size:16px;line-height:1.28}
+ .hero .ctas{margin-top:9px}
+ .hero .ctas .primary{height:36px}
+ .hero .stage-main{margin-top:-10vw;margin-bottom:-13vw;min-width:0;width:min(104vw,49svh)}
+ .hero.playing .bio .ctas{visibility:hidden;height:0;margin:0}
+ .hero.playing .stage-main{margin-top:-3vw}
+}

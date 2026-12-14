@@ -25,41 +25,44 @@
 try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dataset.theme='light';if(localStorage.getItem('bl2-lang')==='zh')document.documentElement.lang='zh-CN'}catch{}
 </script>
 <link rel="stylesheet" href="site.css?v=orbit-10">
-<noscript><style>button,.settings button,.base,.comparison,.rig,.poster,.keys,#menu{display:none!important}.paper,.profile{display:block}nav{display:flex;position:static;transform:none;flex-wrap:wrap;padding:0;gap:12px}.mast-side{height:auto;flex-wrap:wrap}.works{grid-template-columns:1fr}.brand{display:flex}.project-title a{pointer-events:none}</style></noscript>
+<noscript><style>#flight,button,.settings button,.base,.comparison,.rig,.poster,.keys,#menu{display:none!important}.paper,.profile{display:block}nav{display:flex;position:static;transform:none;flex-wrap:wrap;padding:0;gap:12px}.mast-side{height:auto;flex-wrap:wrap}.works{grid-template-columns:1fr}.brand{display:flex}.project-title a{pointer-events:none}</style></noscript>
 <link rel="stylesheet" href="memory.css?v=orbit-10">
 <link rel="stylesheet" href="night.css?v=orbit-10">
 <link rel="stylesheet" href="projects.css?v=orbit-10">
-<link rel="stylesheet" href="atlas.css?v=orbit-10">
-<link rel="stylesheet" href="signature.css?v=orbit-10">
+<link rel="stylesheet" href="atlas.css?v=orbit-12">
+<link rel="stylesheet" href="signature.css?v=orbit-12">
 <link rel="stylesheet" href="contact.css?v=orbit-10">
 <link rel="stylesheet" href="assets/editions.css?v=orbit-10">
 <link rel="stylesheet" href="editorial.css?v=orbit-10">
-<link rel="stylesheet" href="assets/mirror.css?v=orbit-10">
+<link rel="stylesheet" href="assets/mirror.css?v=orbit-12">
 <script defer src="campus.js?v=orbit-10"></script>
-<script defer src="site.js?v=orbit-10"></script>
+<script defer src="site.js?v=orbit-12"></script>
 <script defer src="memory.js?v=orbit-10"></script>
 <script defer src="figures.js?v=orbit-10"></script>
 <script defer src="lab/three.min.js?v=orbit-10"></script>
 <script defer src="mechanism.js?v=orbit-10"></script>
-<script defer src="crystal.js?v=orbit-10"></script>
-<script defer src="stage.js?v=orbit-10"></script>
+<script defer src="crystal.js?v=orbit-12"></script>
+<script defer src="stage.js?v=orbit-12"></script>
 <script defer src="atmosphere.js?v=orbit-10"></script>
-<script defer src="assets/lettering.js?v=orbit-10"></script>
-<script defer src="assets/engrave.js?v=orbit-10"></script>
-<script defer src="orbit.js?v=orbit-10"></script>
-<script defer src="assets/audio.js?v=orbit-10"></script>
-<script defer src="assets/projection.js?v=orbit-10"></script>
-<script defer src="assets/handplay.js?v=orbit-10"></script>
-<script defer src="motion.js?v=orbit-10"></script>
+<script defer src="assets/lettering.js?v=orbit-12"></script>
+<script defer src="assets/engrave.js?v=orbit-12"></script>
+<script defer src="assets/wash.js?v=orbit-12"></script>
+<script defer src="orbit.js?v=orbit-12"></script>
+<script defer src="assets/audio.js?v=orbit-12"></script>
+<script defer src="assets/handplay.js?v=orbit-12"></script>
+<script defer src="assets/flatprint.js?v=orbit-12"></script>
+<script defer src="motion.js?v=orbit-12"></script>
 <script defer src="projects.js?v=orbit-10"></script>
-<script defer src="atlas.js?v=orbit-10"></script>
-<script defer src="assets/editions.js?v=orbit-10"></script>
-<script defer src="assets/retarget.js?v=orbit-10"></script>
-<script defer src="assets/mirror.js?v=orbit-10"></script>
+<script defer src="atlas.js?v=orbit-12"></script>
+<script defer src="assets/cartography.js?v=orbit-12"></script>
+<script defer src="assets/chronophoto.js?v=orbit-12"></script>
+<script defer src="assets/editions.js?v=orbit-12"></script>
+<script defer src="assets/retarget.js?v=orbit-12"></script>
+<script defer src="assets/mirror.js?v=orbit-12"></script>
 <link rel="stylesheet" href="assets/field.css?v=orbit-10">
 <link rel="stylesheet" href="assets/cuts.css?v=orbit-10">
 <script defer src="assets/kinetic.js?v=orbit-10"></script>
-<script defer src="assets/cuts.js?v=orbit-10"></script>
+<script defer src="assets/cuts.js?v=orbit-12"></script>
 <script defer src="assets/field.js?v=orbit-11"></script>
 <link rel="stylesheet" href="assets/spindle.css?v=orbit-10">
 <script defer src="assets/spindle.js?v=orbit-10"></script>
@@ -67,8 +70,13 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/tide.js?v=orbit-10"></script>
 <link rel="stylesheet" href="assets/proofs.css?v=orbit-10">
 <script defer src="assets/proofs.js?v=orbit-10"></script>
-<link rel="stylesheet" href="assets/post.css?v=orbit-11">
-<script defer src="assets/post.js?v=orbit-11"></script>
+<link rel="stylesheet" href="assets/relations.css?v=orbit-12">
+<script defer src="assets/research-map.js?v=orbit-12"></script>
+<script defer src="assets/relations.js?v=orbit-12"></script>
+<link rel="stylesheet" href="assets/post.css?v=orbit-12">
+<script defer src="assets/wings.js?v=orbit-12"></script>
+<script defer src="assets/airmail.js?v=orbit-12"></script>
+<script defer src="assets/post.js?v=orbit-12"></script>
 </head>
 <body>
 <canvas id="flow-field" aria-hidden="true"></canvas>
@@ -112,9 +120,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
   <div class="aura" aria-hidden="true"></div>
   <div class="stage-main">
     <img id="backstop" src="assets/start.webp" width="810" height="760" alt="" fetchpriority="high">
-    <canvas id="palm" width="810" height="760" aria-hidden="true"></canvas>
     <canvas id="engine" width="810" height="760" aria-hidden="true"></canvas>
-    <canvas id="fingertips" width="810" height="760" aria-hidden="true"></canvas>
     <div id="verdict" aria-hidden="true" hidden><svg viewBox="0 0 144 50" focusable="false"></svg><strong></strong></div>
     <button class="touch" data-title="Click to catch the cube. Drag to orbit. Use the arrow keys to turn the hand.|点击抓取方块，拖动或用方向键旋转机械手。" aria-describedby="hint"></button>
   </div>
@@ -152,11 +158,10 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
      <div class="orbit-caption" id="orbit-instruction" role="status" aria-atomic="true"></div>
      <span class="orbit-score"><span class="orbit-track" aria-hidden="true"><i></i><i></i><i></i></span><span class="tally"><b>0</b> <em>/ 300</em></span></span>
      <button id="strike" aria-describedby="orbit-instruction"><span>Catch</span><kbd>Space</kbd></button>
-     <button id="hand-form" aria-pressed="false" type="button"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg><span></span></button>
      <button id="mirror-invite" aria-haspopup="dialog" aria-controls="mirror"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg><span data-zh="再来一局？用手抓方块">Play again with your hand</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
      <button id="quit-orbit" data-title="End game|退出挑战"><svg class="ic" aria-hidden="true"><use href="#cross"/></svg></button>
    </div>
-   <div class="monitor"><div class="oscillo" aria-hidden="true"></div><button id="freeze" aria-pressed="false" data-title="Pause animation|暂停动画"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
+   <div class="monitor"><div class="oscillo" aria-hidden="true"></div><button id="reset-hand" type="button" data-title="Reset hand and cube · Home|复位机械手和方块 · Home" aria-keyshortcuts="Home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 4 .2 6 6-.3M3.6 9.4a8.4 8.4 0 1 1 .8 7.2"/></svg><span data-zh="复位">Reset</span></button><button id="freeze" aria-pressed="false" data-title="Pause animation|暂停动画"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
   </div>
  </section>
  <section id="study" aria-labelledby="take-title" hidden>
@@ -252,7 +257,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
     <article>
      <div class="ed-scene">
       <canvas width="600" height="375" aria-hidden="true"></canvas>
-      <input type="range" min="0" max="100" value="54" aria-label="Turn the Twin helix" data-title="Turn the Twin helix|转动 Twin 双螺旋">
+      <input type="range" min="0" max="100" value="54" aria-label="Send a signal between the two profiles" data-title="Send a signal between the two profiles|在两张侧脸之间传递信号">
      </div>
      <h4 data-zh="Twin · 本地 AI 分身">Local AI Twin</h4>
      <p data-zh="我用 Ollama 在本地运行 AI 分身。它通过 Mem0 和 Qdrant 回忆之前的对话，再用 LlamaIndex 检索本地文档。">I built a local AI twin with Ollama. It recalls past conversations with Mem0 and Qdrant and searches my files with LlamaIndex.</p>
@@ -307,8 +312,42 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
     </details>
    </div>
   </div>
+  <section id="connections" aria-labelledby="orb-title">
+   <div class="catalog">
+    <div class="ret"><i aria-hidden="true"></i><span></span></div>
+    <h3 id="orb-title" data-zh="项目星图">In <em>orbit</em></h3>
+    <p class="or-guide" id="orb-help"></p>
+    <div class="or-picker"><label><select></select></label><button class="release" type="button"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4 9a8.5 8.5 0 1 1 .5 7"/></svg></button></div>
+    <p class="or-story" role="status" aria-live="polite"></p>
+    <div class="or-links"></div>
+   </div>
+   <canvas class="orrery" tabindex="0" aria-describedby="orb-help"></canvas>
+  </section>
  </section>
- <div id="flight"></div>
+ <section id="flight" aria-labelledby="flight-title">
+  <div class="page course">
+   <div class="air-heading">
+    <div class="air-title">
+     <h2 id="flight-title" data-zh="纸翼飞行">Air <em>Mail</em></h2>
+     <p id="flight-description"></p>
+    </div>
+    <div class="air-actions">
+     <button id="run-end" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#cross"/></svg></button>
+     <button id="run-switch" type="button"><span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 21 3 14 21l-3.6-8.1Z M10.4 12.9 21 3"/></svg></button>
+    </div>
+   </div>
+   <div id="airway">
+    <canvas id="air-chart" aria-hidden="true"></canvas>
+    <button id="gate" type="button" aria-describedby="flight-description" hidden></button>
+   </div>
+   <div class="air-readout">
+    <div id="pilot-tip"></div>
+    <button id="route-switch" type="button" hidden></button>
+    <div id="flight-count" class="mono"><span></span><b></b><time></time></div>
+   </div>
+   <div id="flight-status" class="air-live" role="status" aria-atomic="true"></div>
+  </div>
+ </section>
 </main>
 <footer id="contact">
  <div class="page">
@@ -354,10 +393,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
  <div class="mirror-room">
   <div class="mirror-copy">
    <h2 id="mirror-title" data-zh="换你来动。">Your <em>move.</em></h2>
-   <p id="mirror-note" data-zh="开启后回到首页。张开手掌让方块落下，双环重合时握拳抓住。下一轮再把手张开。">You’ll be back on the homepage. Open your palm to drop the cube. Make a fist when the rings meet, then open your hand for the next round.</p>
-   <div class="mirror-feed" hidden>
-    <video muted playsinline disablepictureinpicture></video><canvas width="480" height="360" aria-hidden="true"></canvas>
-   </div>
+   <p id="mirror-note" data-zh="竖起一只手，掌心朝向摄像头，指尖向上。机械手会跟着你动。双环重合时握拳，再张开手开始下一轮。">Hold one hand upright, palm toward the camera. The robot follows your fingers. Make a fist when the rings meet. Open your hand to play again.</p>
    <div class="mirror-response" role="status" aria-live="polite"></div>
    <button id="mirror-start" aria-describedby="local-note"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg><span data-zh="开启摄像头">Enable camera</span></button>
    <p id="local-note" data-zh="仅在本机识别，不录制、不上传。三轮结束、退出游戏或切换标签页会关闭摄像头。">On-device only. No recording or uploads. The camera stops after three rounds, on exit or when you switch tabs.</p>

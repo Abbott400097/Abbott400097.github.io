@@ -4,7 +4,7 @@ window.makeCrystal = function makeCrystal(T, size) {
   'use strict';
   const object = new T.Group();
   const uniforms = {
-    side:{value:size}, clock:{value:0}, energy:{value:0}, stamp:{value:0}, award:{value:0}
+    side:{value:size}, clock:{value:0}, energy:{value:0}, stamp:{value:0}, award:{value:0}, wave:{value:-1}
   };
   const material = new T.ShaderMaterial({
     uniforms,
@@ -25,7 +25,7 @@ window.makeCrystal = function makeCrystal(T, size) {
     fragmentShader: `
       varying vec3 point, outward, incident;
       varying mat3 basis;
-      uniform float clock,energy,stamp,award;
+      uniform float clock,energy,stamp,award,wave;
       const vec3 gold=vec3(1.,.59,.118);
       const vec3 fire=vec3(1.,.203,.017);
       const vec3 pearl=vec3(1.,.83,.58);
@@ -111,33 +111,35 @@ window.makeCrystal = function makeCrystal(T, size) {
         float attenuation=1.-smoothstep(.65,.99,max(abs(s.z),max(abs(s.x),abs(s.y))));
         return lum*attenuation*fine(d,.041);
       }
-      // A suspended octahedron. Intersect each refracted ray with four
-      // pairs of planes. Each glass face shows a different view of the cut.
-      vec4 planes(vec3 p){
-        return vec4(p.x+p.y+p.z,p.x+p.y-p.z,p.x-p.y+p.z,-p.x+p.y+p.z);
+      // Intersect the incoming sightline with one central focal plane. Rays
+      // arriving through adjacent faces resolve to the very same star.
+      vec2 focus(vec3 p,vec3 ray) {
+        vec3 o=mat3(viewMatrix)*(basis*p),d=mat3(viewMatrix)*(basis*ray);
+        return o.xy-d.xy*(o.z/min(-.0001,d.z));
       }
-      vec3 inclusion(vec3 c,vec3 origin,vec3 ray){
-        float a=.47*clock+.51;
-        mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
-        origin.xz=turn*origin.xz;
-        ray.xz=turn*ray.xz;
-        origin.y-=.054*sin(clock*1.32);
-        vec4 p=planes(origin),d=planes(ray);
-        d=mix(vec4(-1.),vec4(1.),step(vec4(0.),d))*max(abs(d),vec4(.0001));
-        float r=.42+.022*award;
-        vec4 u=(r-p)/d,v=(-r-p)/d;
-        vec4 lo=min(u,v),hi=max(u,v);
-        float enter=max(max(lo.x,lo.y),max(lo.z,lo.w));
-        float leave=min(min(hi.x,hi.y),min(hi.z,hi.w));
-        float coverage=smoothstep(-.029,.029,leave-enter);
-        vec3 hit=origin+ray*enter;
-        vec3 normal=sign(hit)*.57735;
-        float seam=min(abs(hit.x),min(abs(hit.y),abs(hit.z)));
-        float face=sat(.36+.67*dot(normal,normalize(vec3(cos(a),.83,sin(a)))));
-        vec3 facet=mix(vec3(.047,.012,.001),gold*2.31,face*face);
-        facet+=pearl*(hairline(seam,.009)*.85+fine(leave-enter,.055)*1.4);
-        facet+=gold*pow(sat(dot(reflect(ray,normal),normalize(vec3(-.4,.73,.6)))),18.)*2.8;
-        return mix(c,facet,coverage*.87*smoothstep(.0,1.,award));
+      // Fold a single five-point relief into ten planar facets. The cut and
+      // its depth are constant. Only the pigment changes on the third catch.
+      vec3 seal(vec3 base,vec2 uv,float gain,float wash){
+        const float span=1.256637061;
+        float phase=atan(uv.x+1e-6,uv.y);
+        float theta=span*floor(phase/span+.5);
+        vec2 axis=vec2(sin(theta),cos(theta));
+        vec2 tangent=vec2(axis.y,-axis.x);
+        vec2 p=vec2(dot(uv,tangent),dot(uv,axis));
+        vec2 slope=vec2(.928,.373);
+        float dist=dot(vec2(abs(p.x),p.y-.576),slope);
+        float aa=clamp(.53*length(fwidth(uv)),.005,.065);
+        float shape=1.-smoothstep(-aa,aa,dist);
+        vec2 normal=axis*slope.y+sign(p.x)*tangent*slope.x;
+        float shade=sat(.51+.39*dot(normal,vec2(-.69,.73))-.08*dist);
+        float crease=1.-smoothstep(.0,aa*1.18,abs(p.x));
+        float cut=1.-smoothstep(.0,aa*1.65,abs(dist));
+        vec3 amber=mix(vec3(.22,.033,.008),vec3(1.21,.55,.19),shade);
+        vec3 yellow=mix(vec3(.55,.206,.008),vec3(1.56,1.04,.13),shade);
+        vec3 ink=mix(amber,yellow,gain);
+        ink+=vec3(1.,.74,.32)*(.08*crease+.23*cut+.105*wash);
+        float shadeEdge=fine(dist,.057)*(.09+.35*gain);
+        return mix(base*(1.-shadeEdge),ink,shape*(.39+.588*gain));
       }
       void main() {
         vec3 n=normalize(outward);
@@ -156,13 +158,13 @@ window.makeCrystal = function makeCrystal(T, size) {
         float lightAngle=dot(wn,normalize(vec3(-.5,.82,.54)));
         float foot=sat(.28-.67*world.y);
         float fragment=fine(world.x*.73+world.y*.34+.27*world.z-.28*sin(clock*.47),.31);
-        vec3 c=mix(transmitted,reflected,fresnel*.54);
+        vec3 c=mix(transmitted,reflected,fresnel*.40);
         float sink=1.-smoothstep(-.19,1.,.43+.63*world.y-.38*world.x+.25*wn.y);
         c*=.24+sink*.82;
         c+=fire*(.01+.0087*height+.27*foot*fragment);
         c+=gold*(.13+energy*.22)*fine(rim,.062);
-        c+=pearl*sq(sat(.56+.58*lightAngle))*(.11+.45*energy)*bevel;
-        c+=pearl*hairline(rim-.044,.0045)*(.23+1.48*fragment);
+        c+=pearl*sq(sat(.56+.58*lightAngle))*(.089+.28*energy)*bevel;
+        c+=pearl*hairline(rim-.044,.0045)*(.16+.79*fragment);
         c+=gold*hairline(rim-.069,.0045)*.17;
         c+=pearl*(flecks(p,glassRay,.59)+flecks(p,glassRay,1.08))*(.64+.85*energy);
         c+=fire*sq(sat(.48+dot(wn,vec3(.5,.33,-.17))))*.09;
@@ -173,14 +175,27 @@ window.makeCrystal = function makeCrystal(T, size) {
         float ticks=step(.095,nearestCorner)*(1.-smoothstep(.115,.29,nearestCorner));
         c+=pearl*.57*hairline(rim-.098,.0045)*ticks;
         c+=pearl*.33*hairline(rim-.123,.003)*fine(nearestCorner-.13,.043);
-        if(award>.0)c=inclusion(c,p,glassRay);
+        vec2 uv=focus(p,rd);
+        float wash=fine(uv.x+.34*uv.y-(wave-.32)*5.,.29)*smoothstep(0.,.18,wave);
+        float heart=smoothstep(2.,3.,award);
+        c=seal(c,uv,heart,wash);
+        // Soft edge dye, confined to the bevel. Cooler natural reflections
+        // on the flats remain visible between successful catches.
+        float width=clamp(fwidth(rim)*.58,.011,.052);
+        float border=1.-smoothstep(.062-width,.062+width,rim);
+        float key=sat(.47+.43*lightAngle+.09*foot);
+        vec3 red=mix(vec3(.66,.024,.008),vec3(1.17,.099,.033),key);
+        vec3 yellow=mix(vec3(.69,.29,.018),vec3(1.33,.85,.073),key);
+        vec3 lacquer=mix(red,yellow,smoothstep(1.,2.,award));
+        float stroke=smoothstep(.0,1.,award)*border;
+        lacquer+=pearl*(hairline(rim-.051,.004)*.068+wash*.16);
+        c=mix(c,lacquer,stroke*.97);
         c+=vec3(.004,.006,.012);
         c=pow(max(c,vec3(.0001)),vec3(1.06,1.07,1.05));
         c*=.98+energy*.34+.026*sin(clock*1.4);
         // Recompose the amber spectrum after refraction. Keep white speculars.
         vec3 lit=c;
-        if(stamp>1.5) lit=vec3(c.r*1.11,c.g*.74+c.r*.46,c.b*1.12+c.g*.14);
-        else if(stamp>.5) lit=vec3(c.b*.92+c.g*.032,c.r*.93,c.g*.66+c.r*.48);
+        if(stamp>.5&&stamp<1.5) lit=vec3(c.b*.92+c.g*.032,c.r*.93,c.g*.66+c.r*.48);
         else if(stamp<-.5) lit=vec3(c.r*1.12,c.g*.25+c.b*.37,c.b*.98+c.r*.095);
         gl_FragColor=vec4(lit,1.);
         #include <tonemapping_fragment>
@@ -218,7 +233,7 @@ window.makeCrystal = function makeCrystal(T, size) {
         vec4 p=modelViewMatrix*vec4(position,1.);
         float s=side*length(modelMatrix[0].xyz);
         float pulse=.5+.5*sin(seed*2.73+clock*(1.32+seed*.11));
-        power=.029+.047*energy+.66*pow(pulse,6.);
+        power=.015+.023*energy+.235*pow(pulse,5.);
         p.z+=.025*s;
         p.xy+=uv*s*(.41+.12*energy);
         coord=uv;
@@ -231,7 +246,7 @@ window.makeCrystal = function makeCrystal(T, size) {
         vec2 p=abs(coord);
         float d=length(p);
         float star=exp(-p.x*156.-p.y*6.1)+exp(-p.y*167.-p.x*3.9);
-        float light=power*(star*1.47+exp(-d*24.)*1.63+exp(-d*5.5)*.26);
+        float light=power*(star*.47+exp(-d*22.)*1.22+exp(-d*5.5)*.22);
         gl_FragColor=vec4(mix(vec3(1.,.48,.19),vec3(1.,.94,.76),min(1.,2.*light)),min(1.,light));
       }`
   }));
@@ -261,7 +276,8 @@ window.makeCrystal = function makeCrystal(T, size) {
   }));
   halo.frustumCulled=false;
   object.add(halo);
-  return {object,update(time,energy=0,grade=0,award=0) {
+  return {object,update(time,energy=0,grade=0,award=0,wave=-1) {
+    uniforms.wave.value=wave;
     uniforms.award.value=award;
     uniforms.stamp.value=grade;
     uniforms.clock.value=time;

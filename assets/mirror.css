@@ -29,9 +29,9 @@
 .mirror-scales{position:absolute;bottom:2%;padding:9px 14px;border-radius:5px;background:#080d16db;display:flex;gap:12px;align-items:center;justify-content:center;font:11px Plex,monospace;color:#d0dcee;letter-spacing:.06em}
 .mirror-scales div{display:grid;gap:7px;width:clamp(43px,5vw,68px);text-align:center}
 .mirror-scales i{height:3px;background:linear-gradient(90deg,var(--glint) var(--read,0%),#344154 var(--read,0%))}
-.mirror-feed{position:relative;margin-top:20px;border-radius:8px;border:1px solid #48596f;overflow:hidden;width:min(95%,220px);aspect-ratio:4/3;background:#0c1727;transform:scaleX(-1)}
-.mirror-feed video,.mirror-feed canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-.mirror-feed video{filter:grayscale(.65) brightness(.78)}
+
+
+
 #mirror[data-camera] #mirror-title{font-size:clamp(36px,4.35vw,62px)}
 #mirror[data-camera] #mirror-note{font-size:15px}
 @media(max-width:760px){
@@ -46,13 +46,13 @@
  #mirror-title,#mirror[data-camera] #mirror-title{font-size:clamp(33px,10vw,49px);margin-bottom:10px}
  #mirror-title:lang(zh-CN),#mirror[data-camera] #mirror-title:lang(zh-CN){font-size:26px}
  #mirror-start{margin-top:16px;width:100%;height:44px}
- .mirror-feed{position:absolute;top:auto;bottom:calc(100% + 12px);right:3%;width:26%;max-width:123px;margin:0;box-shadow:0 6px 30px #0004}
+
  #mirror[data-camera] #mirror-note{display:none}
  #mirror[data-camera] .mirror-scales{left:3%;gap:5px;padding:8px;font-size:9px}
  #mirror[data-camera] .mirror-scales div{width:11vw}
  .mirror-response:not(:empty){margin-top:10px}
 }
-@media(max-height:540px) and (orientation:landscape){.mirror-room{display:grid;min-height:0}.mirror-art{order:0;height:auto}.mirror-copy{padding:16px}.mirror-feed{position:relative;top:auto;right:auto;width:110px}#mirror-title,#mirror[data-camera] #mirror-title{font-size:28px}#mirror-note,#mirror[data-camera] #mirror-note{display:none}#mirror-start{margin-top:12px}#local-note{font-size:11px}#mirror .band{padding:0 10px 0 16px}.mirror-scales{gap:5px}}
+@media(max-height:540px) and (orientation:landscape){.mirror-room{display:grid;min-height:0}.mirror-art{order:0;height:auto}.mirror-copy{padding:16px}#mirror-title,#mirror[data-camera] #mirror-title{font-size:28px}#mirror-note,#mirror[data-camera] #mirror-note{display:none}#mirror-start{margin-top:12px}#local-note{font-size:11px}#mirror .band{padding:0 10px 0 16px}.mirror-scales{gap:5px}}
 @media(max-width:355px){
  #lab .band>span{max-width:128px;line-height:1.45}
  #lab .band{padding-left:14px}
@@ -66,52 +66,45 @@
 }
 @media(prefers-reduced-motion:reduce){#orbit-console #mirror-invite{animation:none}}
 /* The grant hands off to the homepage. Stop remains visible for the whole session. */
-.hero #palm,.hero #fingertips,.cam-state,#orbit-console #hand-form,.hero.hand-game .locale,
+.cam-state,.hero.hand-game .locale,
 .hero.hand-game #orbit-console #strike,.hero.hand-game #orbit-console #mirror-invite,
-.hero.use-palm #backstop,.hero.hand-game .oscillo{display:none}
-.hero.use-palm :is(#palm,#fingertips){display:block;pointer-events:none}
-.hero.use-palm #palm{filter:drop-shadow(0 0 2px var(--shift)) drop-shadow(0 0 19px rgba(var(--halo),.22))}
-.hero.use-palm:not(.flat) #fingertips{filter:brightness(1.12)}
-.hero.hand-game .cam-state{display:grid;position:relative;grid-template-columns:70px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:13px;row-gap:4px;color:var(--ink);font-size:10px;letter-spacing:.07em}
-.cam-state .mirror-feed{display:block;position:relative;inset:auto;grid-row:1 / span 2;margin:0;width:70px;max-height:52px;border-radius:8px;overflow:hidden;pointer-events:none}
-.cam-state .cam-label{grid-area:1/2;align-self:end}
-.cam-bars{grid-area:2/2;align-self:start;display:flex;gap:2px;height:8px}
+.hero.hand-game .oscillo{display:none}
+.hero.hand-game .cam-state{display:grid;position:relative;grid-template-columns:1fr;grid-template-rows:auto auto;align-items:center;column-gap:13px;row-gap:4px;color:var(--ink);font-size:10px;letter-spacing:.07em}
+
+.cam-state .cam-label{grid-area:1/1;align-self:end}
+.cam-bars{grid-area:2/1;align-self:start;display:flex;gap:2px;height:8px}
 .cam-bars i{display:block;background:var(--line);width:3px;border-radius:2px}
 .cam-bars i.lit{background:var(--mint)}
-.hero.hand-game #orbit-console #hand-form:not([hidden]){display:flex;font-size:14px;gap:8px;min-width:133px;padding:0 15px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
 .hero.hand-game .touch{cursor:default}
-#hand-form .ic{height:16px;width:16px}
 .hero.hand-game #quit-orbit{width:auto;gap:9px;padding:0 15px;font-size:14px;background:var(--paper);color:var(--ink)}
 .hero.hand-game #quit-orbit:before{content:"";background:var(--mint);height:7px;width:7px;border-radius:50%;box-shadow:0 0 9px color-mix(in srgb,var(--mint) 55%,transparent)}
 .hero.hand-game #quit-orbit:after{content:"Stop camera"}
 .hero.hand-game #quit-orbit:lang(zh-CN):after{content:"关闭摄像头"}
 .hero.hand-game #quit-orbit .ic{display:none}
-.hero.hand-game #quit-orbit:hover,.hero.hand-game #orbit-console #hand-form:hover{border-color:var(--shift)}
+.hero.hand-game #quit-orbit:hover{border-color:var(--shift)}
 .hero.hand-game .orbit-caption{padding:6px 15px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--paper) 92%,transparent);bottom:calc(100% + 12px);text-shadow:none;transition:color .19s,border-color .19s;font-variant-numeric:tabular-nums}
 .hero.hand-game.cue .orbit-caption,.hero.hand-game[data-hand=opening] .orbit-caption{border-color:var(--mint);color:var(--mint)}
-.hero.hand-game[data-hand=lost] .orbit-caption{color:var(--coral)}
+.hero.hand-game:is([data-hand=lost],[data-hand=face],[data-hand=upright]) .orbit-caption{color:var(--coral)}
 .hero.hand-game .monitor{padding:6px;gap:0}
 @media(max-width:1010px){
- .hero.hand-game .cam-state{grid-template-columns:60px}
+ .hero.hand-game .cam-state{display:none}
  .hero.hand-game .cam-state :is(.cam-label,.cam-bars){display:none}
- .cam-state .mirror-feed{width:60px}
+
  .hero.hand-game #orbit-console{gap:7px}
 }
 @media(max-width:760px){
  .hero.hand-game .cam-state{position:absolute;pointer-events:none;left:0;top:0;width:2px;height:2px;opacity:.01;overflow:hidden}
  .hero.hand-game .monitor{padding:0}
- .hero.hand-game #orbit-console #hand-form:not([hidden]),.hero.hand-game #quit-orbit{
+ .hero.hand-game #quit-orbit{
   min-width:0;font-size:12px;padding:0 10px;gap:5px
  }
- .hero.hand-game #hand-form .ic{width:14px;height:14px}
  .hero.hand-game .base{gap:7px;margin:auto;width:96%}
  .hero.hand-game .orbit-caption{left:calc(50% + 22px);font-size:12px;max-width:96vw;white-space:normal;width:max-content;bottom:calc(100% + 6px);padding:5px 10px}
  .hero.hand-game #freeze{width:33px;height:33px}
 }
 @media(max-width:384px){
- .hero.hand-game #orbit-console #hand-form:not([hidden]),.hero.hand-game #quit-orbit{padding:0 7px;font-size:11.5px}
+ .hero.hand-game #quit-orbit{padding:0 7px;font-size:11.5px}
  .hero.hand-game #quit-orbit:after{content:'Stop'}
  .hero.hand-game #quit-orbit:lang(zh-CN):after{content:'关闭'}
  .hero.hand-game #orbit-console{gap:5px}
 }
-@media(max-width:346px){.hero.hand-game #hand-form .ic{display:none}}

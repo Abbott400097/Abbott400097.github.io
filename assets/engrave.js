@@ -1,41 +1,18 @@
-/* Swap the lettering along the same moving front as the metal treatment.
+/* Swap the lettering along the same moving front as the pigment wash.
    The HTML name stays selectable and sets the line metrics at every level. */
 window.engraveName=function(word){
  const ns='http://www.w3.org/2000/svg';
  let current='',printed=-1,layer=[],native;
- const cache=new Map();
- function warm(){
-   if(document.documentElement.lang.startsWith('zh'))return;
-   for(const pair of window.nameReliefs){
-     const src=pair[document.documentElement.dataset.theme==='light'?1:0];
-     if(!cache.has(src)){const img=new Image();img.src=src;cache.set(src,img)}
-   }
- }
- for(const name of ['play-orbit','mirror-start'])document.getElementById(name).addEventListener('click',warm);
- word.addEventListener('pointerenter',()=>{
-   if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('frozen'))return;
-   if(printed>0&&native?.isConnected)layer[printed].querySelector('animateTransform')?.beginElement?.();
- });
  function plate(n){
    const svg=document.createElementNS(ns,'svg');
-   svg.setAttribute('viewBox','0 0 1000 360');svg.setAttribute('aria-hidden','true');
-   svg.setAttribute('preserveAspectRatio','none');svg.classList.add('plate','plate-'+n);
-   const id='alloy'+n, shape=window.nameOutlines[n-1],texture=window.nameReliefs[n-1];
-   const ref=name=>'url(#'+id+'-'+name+')';
-   const layers=['night','day'].map((key,i)=>'<image href="'+texture[i]+'" class="cut-'+key+'" preserveAspectRatio="none" width="1000" height="330"/>').join('');
-   // The SVG face is available immediately even on a slow connection. Its
-   // silhouette also clips the moving reflection on top of the cast relief.
-   svg.innerHTML='<defs>'+
-    '<path id="'+id+'-body" d="'+shape+'"/>'+
-    '<clipPath id="'+id+'-bound"><use href="#'+id+'-body"/></clipPath>'+
-    '<linearGradient id="'+id+'-face" x1=".2" x2=".24" y1="0" y2="1"><stop stop-color="var(--gleam)"/><stop offset=".4" stop-color="var(--metal)"/><stop offset="1" stop-color="var(--shade)"/></linearGradient>'+
-    '<linearGradient id="'+id+'-band" gradientUnits="userSpaceOnUse" x1="-300" x2="-153" gradientTransform="skewX(-17)"><animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="1490 0" begin="indefinite" dur="1.32s" additive="sum"/><stop stop-color="#fff" stop-opacity="0"/><stop offset=".4" stop-color="#fffbe8" stop-opacity=".46"/><stop offset=".5" stop-color="white" stop-opacity=".76"/><stop offset=".53" stop-color="white" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
-    '</defs>'+
-    '<use href="#'+id+'-body" fill="'+ref('face')+'"/>'+layers+
-    // Tint the original three contours on the same relief as the stems.
-    // The inset preserves a fine metal edge even with a saturated score.
-    window.namePips[n-1].map((path,i)=>'<path d="'+path+'" data-pip="'+i+'"/>').join('')+
-    '<g clip-path="'+ref('bound')+'"><rect class="shine-cut" width="1000" height="330" fill="'+ref('band')+'"/></g>';
+   svg.setAttribute('aria-hidden','true');svg.classList.add('plate','plate-'+n);
+   // Only the lettering scales to the available measure. The outer SVG
+   // remains in CSS pixels, so each score dot stays round at every width.
+   svg.innerHTML=`
+     <svg viewBox="0 0 1000 360" preserveAspectRatio="none">
+       <path fill="var(--pigment)" d="${window.nameOutlines[n-1]}"/>
+     </svg>
+     ${window.namePips[n-1].map((x,i)=>`<circle cx="${x/10}%" cy="17.22%" r=".065em" data-pip="${i}"/>`).join('')}`;
    word.append(svg);return svg;
  }
  function prepare(){
@@ -43,7 +20,7 @@ window.engraveName=function(word){
    if(native?.isConnected&&lang===current)return;
    current=lang;printed=-1;
    native=document.createElement('span');native.className='native-name';
-   native.append(...word.childNodes);word.append(native);
+   native.append(...[...word.childNodes].filter(el=>!el.matches?.('.note-key')));word.prepend(native);
    native.querySelectorAll('.dot').forEach((dot,i)=>dot.dataset.slot=i);
    layer=[native];
  }
@@ -62,7 +39,7 @@ window.engraveName=function(word){
      if(i)el.style.display=showing?'block':'none';
    }
    if(front){
-     // The metal plates include the g descender while the native span
+     // The SVG outlines include the g descender while the native span
      // keeps the browser's line box. Project one wipe onto both heights.
      for(const i of [n-1,n]){
        const r=layer[i].getBoundingClientRect();

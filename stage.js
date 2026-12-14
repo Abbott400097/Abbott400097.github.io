@@ -110,12 +110,15 @@ window.kineticScene=function(host){
       }
     }
   }
-  // The polished housings and fasteners keep their original roughness.
+  // A diffuse ceramic coat on the housings. Small fasteners keep a satin edge.
   const alloys=new Map();
   for(const [,m] of parts){
     if(!m.color||alloys.has(m)||m.metalness<.6)continue;
     const c=m.color;
-    const finish=c.r>.9&&c.b<.1?0xffb738:c.r>.73?0xffc355:c.r>.46?0xefaa42:c.r>.19?0xb57a31:0x443223;
+    const finish=c.r>.9&&c.b<.1?0xe78536:c.r>.73?0xebc988:c.r>.46?0xdca156:c.r>.19?0xa76e38:0x463b36;
+    const fastener=m.roughness<.13;
+    m.metalness=fastener?.48:.19;
+    m.roughness=fastener?.42:.67;
     alloys.set(m,[c.clone(),new T.Color(finish)]);
   }
   const smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
@@ -127,9 +130,9 @@ window.kineticScene=function(host){
       const g=new T.Group();parent.add(g);return g;
     }
     const cuff=group(fore),dial=group(world),outer=group(dial),inner=group(dial);
-    const brass=new T.MeshStandardMaterial({color:0xf1b752,metalness:.87,roughness:.23,emissive:0x210b01});
-    const enamel=new T.MeshStandardMaterial({color:0x4a2215,metalness:.67,roughness:.27});
-    const bright=new T.MeshStandardMaterial({color:0xffdc8d,metalness:.79,roughness:.17,emissive:0x592b03});
+    const brass=new T.MeshStandardMaterial({color:0xcf9850,metalness:.28,roughness:.63,emissive:0x0e0601});
+    const enamel=new T.MeshStandardMaterial({color:0x4a2215,metalness:.22,roughness:.68});
+    const bright=new T.MeshStandardMaterial({color:0xefca8f,metalness:.31,roughness:.51,emissive:0x301903});
     const gem=new T.BufferGeometry(),points=[];
     // An elongated double pyramid, with separately lit faces at each ridge.
     const edge=[[1,0,0],[0,1,0],[-1,0,0],[0,-1,0]];
@@ -236,7 +239,7 @@ window.kineticScene=function(host){
   // The cube sits on the palm pads (local Z = 18.4), then turns around its
   // near lower edge. Continue the tangent and angular speed on separation.
   const rimAxis=new V(0,-1,0),turn=new T.Quaternion();
-  function tumble(u,realPalm){
+  function tumble(u,upright){
     const cube=glass.object,half=23.5*cube.scale.x;
     const s=Math.min(1,Math.max(0,(u-.095)/.237)),air=Math.max(0,(u-.332)/.237);
     const theta=1.64*s*s*(1.78-.78*s),spin=air*1.64*1.22;
@@ -244,9 +247,8 @@ window.kineticScene=function(host){
     const skew=.46*smooth(u/.185);
     const dx=half*(cs-sn-1-spin*(sn+cs));
     const dz=half*(sn+cs-1+spin*(cs-sn));
-    if(realPalm){
-      // The camera image is already in screen space. Roll off its front
-      // edge before gravity takes over, independently of wrist orientation.
+    if(upright){
+      // A forward-facing palm spills sideways before the cube drops.
       cube.position.x+=dx*.94;
       cube.position.y+=dz*.86-205*air*air;
       cube.rotateZ(theta+spin);
@@ -356,34 +358,64 @@ window.kineticScene=function(host){
     }
     return play;
   }
+  // A reset can interrupt any number of full turns. Capture the actual rendered
+  // transforms before evaluating the home pose, then take the shortest arc.
+  let returning=null;
+  function homeFrame(u){
+    if(u==null||u>=1){returning=null;return}
+    if(!returning||u<returning.last){
+      const nodes=[world,model,wrist,fore,glass.object];
+      returning={nodes:nodes.map(node=>({
+        node,position:node.position.clone(),quaternion:node.quaternion.clone(),scale:node.scale.clone()
+      }))};
+    }
+    returning.last=u;
+  }
+  function returnPose(){
+    if(!returning)return;
+    const from=1-returning.last;
+    for(const {node,position,quaternion,scale} of returning.nodes){
+      node.position.lerp(position,from);
+      node.quaternion.slerp(quaternion,from);
+      node.scale.lerp(scale,from);
+    }
+  }
   function render(t,state){
+    homeFrame(state.homeEase);
     if(!state.handGame&&state.mirror){
       model.visible=true;play=null;
       return renderMirror(t,state);
     }
-    const realPalm=state.handGame&&state.realPalm;
-    model.visible=!realPalm;
+    model.visible=true;
     const live=follow(t,state), weight=live?.weight||0;
     glass.object.visible=true;positions.tips=undefined;
     let {x=0,y=0,grip=0,roll=0,scan=0,scroll=0,spin=0,compression=0,flash=0,spill=0,grade=0,metal=0,gold=0}=state;
+    const poseTime=state.poseTime??t;
     gild(metal);
     const tip=bump(spill/.684)-.12*bump((spill-.56)/.36);
     const dx=live?live.frame.x*weight:0,dy=live?live.frame.y*weight:0;
-    const yaw=91-16*tip+13*x+10*Math.sin(.5*t)+roll;
-    const angle=65+6*tip-4*y+3*Math.cos(.64*t)-9*grip+2.8*compression;
+    const yaw=91-16*tip+13*x+10*Math.sin(.5*poseTime)+roll;
+    const angle=65+6*tip-4*y+3*Math.cos(.64*poseTime)-9*grip+2.8*compression;
     model.rotation.set(12*D,(-11+x*6)*D,0,'YXZ');
     model.rotateZ(angle*D);model.rotateY(yaw*D);
-    if(live){
-      // Bound the visitor's wrist in a three-quarter, palm-up view.
-      model.rotateX((.02-.23*live.pitch)*weight);
-      model.rotateY((-.46+.24*live.yaw-.1*Math.sin(t*.5))*weight);
-      model.rotateZ((-.05+.26*live.roll)*weight);
+    if(state.handGame){
+      // Keep the palm normal toward the lens, including while reacquiring.
+      // The measured wrist keeps a small independent roll, pitch and yaw.
+      const pitch=live?live.pitch*weight:0,turn=live?live.yaw*weight:0;
+      const bank=live?live.roll*weight:0;
+      model.rotation.set(.05+pitch*.32-.07*grip,turn*.39,bank*.53,'ZXY');
     }
     const yieldDown=3.6*bump((spill-.105)/.174)+1.6*bump((spill-.79)/.2);
-    const mx=12+6*x,my=-50+6*y+5*Math.sin(t*.9)-9*compression+4*Math.sin(grip*Math.PI)-yieldDown;
+    const mx=12+6*x,my=-50+6*y+5*Math.sin(poseTime*.9)-9*compression+4*Math.sin(grip*Math.PI)-yieldDown;
     model.position.set(mx+31*dx,my+18*dy,0).sub(p.set(0,75,10).applyQuaternion(model.quaternion));
-    fore.rotation.z=-9*D;
-    pose(t,grip,x,y,roll,scan,compression);
+    if(state.handGame){
+      model.position.set(33*dx,-64+15*dy+19*grip-3*compression,0)
+        .sub(p.set(0,74,9).applyQuaternion(model.quaternion));
+    }
+    fore.rotation.z=state.handGame?-.35*model.rotation.z:-9*D;
+    pose(poseTime,grip,x,y,roll,scan,compression);
+    // Leave air between the fingertips and the largest timing ring.
+    model.scale.setScalar(state.handGame?.923:1);
     // The object stays seated while the fingers release on a miss.
     const seat=spill>0&&spill<.56?.74:grip;
     const close=smooth((seat-.65)/.35);
@@ -393,49 +425,47 @@ window.kineticScene=function(host){
       // Give way on the falling edge, then return control to each finger.
       cradle(live.frame,weight*(1-.83*release),close,smooth((seat-.36)/.34));
     }
-    glass.object.position.set(-5+x*17+6*Math.sin(.67*t)+dx*8,57+7*Math.sin(t*1.16)+y*11+dy*6,6+10*Math.sin(.74*t));
-    anchor.set(-2*wrist.scale.x,91-12*close*weight,73-30*close*weight).applyQuaternion(wrist.quaternion).applyQuaternion(model.quaternion).add(model.position);
+    glass.object.position.set(-5+x*17+6*Math.sin(.67*poseTime)+dx*8,57+7*Math.sin(poseTime*1.16)+y*11+dy*6,6+10*Math.sin(.74*poseTime));
+    if(state.handGame){
+      glass.object.position.set(10*dx+3*Math.sin(poseTime*.72),59+6*dy+2*Math.sin(poseTime*1.1),108);
+      anchor.set(-2*wrist.scale.x,79,44).multiplyScalar(model.scale.x).applyQuaternion(wrist.quaternion).applyQuaternion(model.quaternion).add(model.position);
+    }else anchor.set(-2*wrist.scale.x,91-12*close*weight,73-30*close*weight).applyQuaternion(wrist.quaternion).applyQuaternion(model.quaternion).add(model.position);
     // The block falls faster through mid-flight, then shares the wrist transform.
     // Thumb and fingertips still have the last part of their stroke to close.
     const fall=Math.min(1,Math.pow(seat,1.36)/.87);
     const contact=fall*fall*(3-2*fall);
     glass.object.position.lerp(anchor,contact);
     glass.object.position.y+=Math.sin(seat*Math.PI)*3.5;
-    glass.object.scale.setScalar(1-.22*contact);
-    glass.object.rotation.set(.43+.29*Math.sin(t*.54)+grip*.5+y*.6,.64+t*.29+spin+x*.58+roll*.014,.21*Math.cos(t*.68)+.16+spin*.18,'XYZ');
+    glass.object.scale.setScalar(state.handGame?.87-.09*contact:1-.22*contact);
+    glass.object.rotation.set(.43+.29*Math.sin(poseTime*.54)+grip*.5+y*.6,.64+poseTime*.29+spin+x*.58+roll*.014,.21*Math.cos(poseTime*.68)+.16+spin*.18,'XYZ');
     orientation.copy(model.quaternion).multiply(wrist.quaternion);
-    if(realPalm){
-      // Registration with the independent video layer uses the full canvas
-      // in CSS pixels. At z=0 the vertical frustum span is exactly height.
-      glass.object.position.set(-.01*height*camera.aspect,(.17-.205*smooth(seat))*height,0);
-      orientation.setFromEuler(handAngles.set(.37,.53,.09,'XYZ'));
-    }
     align(glass.object.quaternion,smooth((seat-.025)/.715));
     if(spill>0&&spill<.56){
-      tumble(spill,realPalm);
+      tumble(spill,state.handGame);
     }else if(spill>=.56){
       grade=0;replenish(spill);
     }
-    glass.update(t,.18+grip*.66+flash*.71,grade,gold);
+    glass.update(t,.18+grip*.66+flash*.71,grade,gold,state.wave);
     warm.color.setHex(grade===2?0xffbd2d:grade===1?0x25edcd:grade===-1?0xff263e:0xff6314);
     bounce.color.copy(warm.color);
-    warm.position.copy(glass.object.position);warm.position.y-=20;bounce.position.copy(warm.position);
-    bounce.position.z+=24;bounce.position.x-=20;bounce.position.y-=18;
     warm.intensity=59000*(1-.74*grip+flash*.31);bounce.intensity=8500*(1-.72*grip);
     world.rotation.z=scroll*.23;
     world.position.y=scroll*27;
     if(gold>1&&!polish)polish=goldwork();
     if(polish)polish(t,gold,x,y,grip);
-    world.rotation.y=gold*(.018*Math.sin(t*.54)+x*.018);
-    world.rotation.x=gold*(.012*Math.cos(t*.43)-y*.014);
+    world.rotation.y=gold*(.018*Math.sin(poseTime*.54)+x*.018);
+    world.rotation.x=gold*(.012*Math.cos(poseTime*.43)-y*.014);
     world.position.z=gold*7;
     rim.position.x=50+gold*42*Math.sin(t*.61);
     rim.intensity=3.5+gold*.46;
-    if(realPalm){
+    if(state.handGame){
       world.rotation.set(0,0,0);
       world.position.set(0,0,0);
     }
-    section(!realPalm&&scan>.5);renderer.render(scene,camera);
+    returnPose();
+    warm.position.copy(glass.object.position);warm.position.y-=20;bounce.position.copy(warm.position);
+    bounce.position.z+=24;bounce.position.x-=20;bounce.position.y-=18;
+    section(scan>.5);renderer.render(scene,camera);
     const q=glass.object.getWorldPosition(xyz).project(camera);
     positions.cx=(q.x+1)*.5;positions.cy=(1-q.y)*.5;positions.joints=joints;
     positions.calls=renderer.info.render.calls;

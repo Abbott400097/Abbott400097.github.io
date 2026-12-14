@@ -193,7 +193,15 @@ window.portfolioSound=function(){
         note(freq([76,78,81,78][step++%4]),.046,.148,.005,.998);break;
       case 'open':air(420,.145,.48,0,4);chime([62,69,76],.106,.93,.102);break;
       case 'armed':tap(0,.92,.91);chime([66,74],.103,.84,.097);break;
-      case 'align':tap(0,.6,1.45);bell(81,.134,.67);bell(86,.074,.68,.063,.16);break;
+      case 'gate':{
+        const pitch=[62,66,69,74,76,78,81,86][Math.min(7,Math.max(0,level-1))];
+        bell(pitch,.105,1.14);bell(pitch+12,.046,.72,.03,.14);
+        air(670,.21,.24,0,2.8);break;
+      }
+      case 'prepare':bell(69,.09,.33,0,-.12);bell(74,.08,.26,.125,.12);break;
+      case 'align':
+        tap(0,.88,1.58);bell(81,.189,.74);bell(86,.132,.83,.046,.13);
+        note(587.33,.089,.43,0,1,0,'sine',.009);break;
       case 'close':case 'grasp':
         air(1690,.21,.34,0,.21,0,.039);
         note(327,.12,.33,0,.32,0,'triangle',.014);
@@ -206,10 +214,11 @@ window.portfolioSound=function(){
         [.055,.266,.433,.557,.644,.71].forEach((d,i)=>tap(d,1.12-i*.108,1.22-i*.109,.26-i*.104));
         air(1760,.22,.78,.56,.12,-.24,.125);weight(1.05,.74);tap(1.19,.52,.66);break;
       case 'return':air(540,.156,.45,0,4,.1,.067);note(291,.103,.45,0,2.3);bell(76,.099,.74,.16);break;
+      case 'seat':tap(0,.72,1.12);weight(0,.62);break;
       case 'gold':{
         const k=clamp(Math.round(Number(level)||1),1,3);
         const run=[[62,69,78,81],[66,73,78,81,85],[69,74,78,81,86,90]][k-1];
-        weight();tap(0,.93,1.13);air(3900,.127,.76,.028,1.61,.18,.057);
+        air(2700,.102,.81,0,1.45,.18,.062);
         note(freq(run[0]-12),.14,1.35,.018);
         chime(run,.157,1.73,.101-.008*k,.011);
         if(k>1)bell(86,.064,1.52,.61,-.37);
