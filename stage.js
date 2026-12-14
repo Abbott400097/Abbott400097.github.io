@@ -119,7 +119,53 @@ window.kineticScene=function(host){
     alloys.set(m,[c.clone(),new T.Color(finish)]);
   }
   const smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
-  const turn=new T.Quaternion(),axis=new V(.82,.13,.56).normalize();
+  // Stay on the same quaternion hemisphere throughout a partial closure. The
+  // free cube can rotate past a half turn while the hand is still closing.
+  let side=0;
+  function align(block,k){
+    if(k<=0||k>=1){
+      side=0;
+      if(k>=1)block.copy(orientation);
+      return;
+    }
+    const dot=block.dot(orientation);
+    if(!side)side=dot<0?-1:1;
+    const half=Math.acos(Math.min(1,Math.max(-1,side*dot)));
+    const a=Math.sin((1-k)*half),b=side*Math.sin(k*half);
+    if(half<.00001)return;
+    block.set(a*block.x+b*orientation.x,a*block.y+b*orientation.y,
+              a*block.z+b*orientation.z,a*block.w+b*orientation.w).normalize();
+  }
+  // The cube sits on the palm pads (local Z = 18.4), then turns around its
+  // near lower edge. Continue the tangent and angular speed on separation.
+  const rimAxis=new V(0,-1,0),turn=new T.Quaternion();
+  function tumble(u){
+    const cube=glass.object,half=23.5*cube.scale.x;
+    const s=Math.min(1,Math.max(0,(u-.095)/.237)),air=Math.max(0,(u-.332)/.237);
+    const theta=1.64*s*s*(1.78-.78*s),spin=air*1.64*1.22;
+    const cs=Math.cos(theta),sn=Math.sin(theta);
+    const skew=.46*smooth(u/.185);
+    const dx=half*(cs-sn-1-spin*(sn+cs));
+    const dz=half*(sn+cs-1+spin*(cs-sn));
+    const center=p.set(-14+dx*Math.cos(skew),79-dx*Math.sin(skew),18.4+half+dz)
+      .applyQuaternion(orientation).add(model.position);
+    cube.position.lerp(center,smooth(u/.18));
+    cube.position.y-=205*air*air;
+    cube.rotateZ(-skew);
+    cube.quaternion.multiply(turn.setFromAxisAngle(rimAxis,theta+spin));
+  }
+  const bump=x=>x<=0||x>=1?0:(4*x*(1-x))**3;
+  function replenish(u){
+    const cube=glass.object;
+    const p=Math.min(1,(u-.56)/.325),drift=1-smooth((u-.56)/.36);
+    // Ease into suspension before crossing the hover point, with a shallow
+    // undershoot and a smaller return. Both ends meet the idle velocity.
+    const recoil=bump((u-.745)/.235),returning=bump((u-.875)/.125);
+    cube.position.y+=177*(1-p*p)**3-6.7*recoil+1.6*returning;
+    cube.position.x+=9*drift-1.3*recoil;
+    cube.rotateZ(-.54*drift+.055*recoil);
+    cube.rotateX(-.73*drift+.043*recoil);
+  }
   let plating=-1;
   function gild(g){
     if(g===plating)return;
@@ -133,12 +179,13 @@ window.kineticScene=function(host){
   function render(t,state){
     let {x=0,y=0,grip=0,roll=0,scan=0,scroll=0,spin=0,compression=0,flash=0,spill=0,grade=0,metal=0}=state;
     gild(metal);
-    const tip=smooth(spill/.31)*(1-smooth((spill-.34)/.37));
-    const yaw=91-19*tip+13*x+10*Math.sin(.5*t)+roll;
-    const angle=65+8*tip-4*y+3*Math.cos(.64*t)-9*grip+2.8*compression;
+    const tip=bump(spill/.684)-.12*bump((spill-.56)/.36);
+    const yaw=91-16*tip+13*x+10*Math.sin(.5*t)+roll;
+    const angle=65+6*tip-4*y+3*Math.cos(.64*t)-9*grip+2.8*compression;
     model.rotation.set(12*D,(-11+x*6)*D,0,'YXZ');
     model.rotateZ(angle*D);model.rotateY(yaw*D);
-    const mx=12+6*x,my=-50+6*y+5*Math.sin(t*.9)-9*compression+4*Math.sin(grip*Math.PI);
+    const yieldDown=3.6*bump((spill-.105)/.174)+1.6*bump((spill-.79)/.2);
+    const mx=12+6*x,my=-50+6*y+5*Math.sin(t*.9)-9*compression+4*Math.sin(grip*Math.PI)-yieldDown;
     model.position.set(mx,my,0).sub(p.set(0,75,10).applyQuaternion(model.quaternion));
     fore.rotation.z=-9*D;
     pose(t,grip,x,y,roll,scan,compression);
@@ -154,30 +201,11 @@ window.kineticScene=function(host){
     glass.object.scale.setScalar(1-.22*contact);
     glass.object.rotation.set(.43+.29*Math.sin(t*.54)+grip*.5+y*.6,.64+t*.29+spin+x*.58+roll*.014,.21*Math.cos(t*.68)+.16+spin*.18,'XYZ');
     orientation.copy(model.quaternion).multiply(wrist.quaternion);
-    glass.object.quaternion.slerp(orientation,Math.min(1,contact*1.13));
+    align(glass.object.quaternion,smooth((seat-.025)/.715));
     if(spill>0&&spill<.56){
-      // Rock over an edge, then fall freely in front of the fingers.
-      const k=spill/.34,edge=Math.min(1,k),air=Math.max(0,k-1);
-      const path=edge*edge*(1.65-.65*edge)+1.35*air;
-      const tilt=path*Math.PI*.91;
-      const pos=glass.object.position;
-      pos.x-=35*path;
-      pos.y-=27*path+386*air*air-3.8*Math.sin(Math.PI*edge)**2;
-      pos.z+=99*smooth(spill/.4)+34*air;
-      turn.setFromAxisAngle(axis,tilt);
-      glass.object.quaternion.premultiply(turn);
-      glass.object.scale.setScalar(1-.22*contact+.058*edge);
+      tumble(spill);
     }else if(spill>=.56){
-      // The old block has cleared the frustum. A fresh one drops in and
-      // settles on a lightly damped virtual spring over the open palm.
-      grade=0;
-      const drop=Math.max(0,(spill-.585)/.255);
-      const q=Math.max(0,drop-1);
-      const lift=drop<1?1-drop*drop:-.117*Math.sin(17.1*q)*Math.exp(-7*q)*(1-smooth(q/.62));
-      glass.object.position.y+=165*lift;
-      glass.object.position.x+=11*(1-smooth(drop));
-      glass.object.rotateZ(-.72*(1-smooth(drop*1.05))+.054*Math.sin(q*12)*(1-smooth(q/.62)));
-      glass.object.rotateX(-1.15*(1-smooth(drop*.88)));
+      grade=0;replenish(spill);
     }
     glass.update(t,.18+grip*.66+flash*.71,grade);
     warm.color.setHex(grade===2?0xffbd2d:grade===1?0x25edcd:grade===-1?0xff263e:0xff6314);

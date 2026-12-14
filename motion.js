@@ -7,7 +7,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const options=new URLSearchParams(location.search);
 const clock=$('.oscillo'),hint=$('#hint'),mast=$('.mast');
 const keys=Array.from({length:20},()=>clock.appendChild(document.createElement('i')));
-const sky=starfield($('#cosmos'));
+const sky=starfield($('#cosmos'),$('#near-dust'));
 const dots=['Dexterous manipulation','Robot learning','Vision, language & action','Teleoperation','Policy memory','Embodied AI','Simulation'];
 const zhDots=['灵巧操作','机器人学习','视觉语言动作模型','遥操作','策略记忆','具身智能','机器人仿真'];
 const lang=()=>root.lang.startsWith('zh');
@@ -45,7 +45,7 @@ const game=window.orbitGame({
     guided=false;drag=null;x=0;y=0;roll=0;
     manual=null;grip=Number(action==='caught');
     if(action==='open'&&frames&&!reduce.matches)loadSpill();
-    if(action==='open')spin+=Math.PI*.32;
+    if(action==='open')spin+=Math.PI*.18;
     if(action==='caught'||action==='miss')pulse();
     labels();refresh();
   }
@@ -119,13 +119,16 @@ hero.addEventListener('pointermove',react);
 hero.addEventListener('pointerleave',()=>{x=0;y=0});
 pad.addEventListener('pointerdown',e=>{
  if(e.button!==0||!e.isPrimary)return;
- guided=false;pad.setPointerCapture(e.pointerId);
- drag={x:e.clientX,y:e.clientY,angle:roll,spin:spin,dist:0};refresh();
+ guided=false;
+ if(game.active()&&e.pointerType==='mouse'){game.judge();return}
+ pad.setPointerCapture(e.pointerId);
+ drag={x:e.clientX,y:e.clientY,angle:roll,spin:spin,dist:0,sample:game.aimSample()};refresh();
 });
 pad.addEventListener('pointermove',e=>{
- if(!drag||game.active())return;
+ if(!drag)return;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  drag.dist=Math.max(drag.dist,Math.hypot(dx,dy));
+ if(game.active())return;
  roll=Math.min(63,Math.max(-80,drag.angle+dx*200/w));
  spin=drag.spin+dx*5.6/w;
  x=Math.min(1,Math.max(-1,dx*4/w));y=Math.min(1,Math.max(-1,-dy*5/h));
@@ -133,8 +136,9 @@ pad.addEventListener('pointermove',e=>{
 });
 pad.addEventListener('pointerup',e=>{
  if(!drag)return;
- const tap=drag.dist<6;drag=null;
- if(tap)capture();else tone(330,.025,.24,.85);
+ const tap=drag.dist<(game.active()?12:6),sample=drag.sample;drag=null;
+ if(game.active()){if(tap)game.judge(sample)}
+ else if(tap)capture();else tone(330,.025,.24,.85);
  refresh();
 });
 pad.addEventListener('pointercancel',()=>{drag=null;refresh()});
@@ -184,7 +188,7 @@ function loadSpill(){
  if(window.spillFrames){Object.assign(frames,window.spillFrames);refresh();return}
  if(spillLoading||frames.spill)return;
  spillLoading=true;
- const tag=document.createElement('script');tag.src='assets/spill-poses.js';
+ const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-6';
  tag.onload=()=>{if(window.spillFrames)loadSpill()};
  tag.onerror=()=>{spillLoading=false};
  document.head.append(tag);
@@ -251,6 +255,7 @@ function paint(time,force=false){
  smooth('scan',scan,16);smooth('spin',spin,6);smooth('swirl',swirl,3.5);
  smooth('scroll',reduce.matches||freeze?0:Math.max(0,Math.min(.93,(scrollY-baseline)/H)),7);
  state.impulse*=Math.exp(-dt*2.37);
+ state.inGame=game.active();
  const pose=engine?engine.render(t,state):frames?lookup():null;
  let cx=ax+w*(pose?.cx??.49),cy=ay+h*(pose?.cy??.3);
  if(state.spill){
@@ -265,8 +270,8 @@ function paint(time,force=false){
  // Fade the prompt as the cube approaches the navigation on shallow screens.
  if(W>760)hint.style.opacity=Math.max(0,Math.min(1,(cy-bar-.14*w-34)/20)).toFixed(2);
  if(pose)keys.forEach((bar,i)=>bar.style.transform='scaleY('+(.16+.81*Math.abs(Math.sin(pose.joints[i]*(i%3===0?2.4:1.5)+i*.19)))+')');
- if(time-lastSky>26||need||force||freeze){
-   sky.draw(t,cx,cy,w,state);if(game.active())game.trail($('#cosmos').getContext('2d'));lastSky=time;
+ if(time-lastSky>23||need||force||freeze||game.active()){
+   sky.draw(t,cx,cy,w,state,ax+w*.493,ay+h*.329);if(game.active())game.trail($('#cosmos').getContext('2d'));lastSky=time;
  }
  if(!force&&engine&&!freeze){
    elapsed+=dt;frameCost+=Number(dt>.049);

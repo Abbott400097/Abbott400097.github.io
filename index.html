@@ -30,7 +30,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="night.css">
 <link rel="stylesheet" href="projects.css">
 <link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="signature.css?v=gold-1">
+<link rel="stylesheet" href="signature.css?v=orbit-6">
 <link rel="stylesheet" href="contact.css">
 <script defer src="campus.js"></script>
 <script defer src="site.js"></script>
@@ -38,11 +38,13 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="figures.js"></script>
 <script defer src="lab/three.min.js"></script>
 <script defer src="mechanism.js"></script>
-<script defer src="crystal.js?v=gold-1"></script>
-<script defer src="stage.js?v=gold-1"></script>
-<script defer src="atmosphere.js?v=gold-1"></script>
-<script defer src="orbit.js?v=gold-1"></script>
-<script defer src="motion.js?v=gold-1"></script>
+<script defer src="crystal.js?v=orbit-6"></script>
+<script defer src="stage.js?v=orbit-6"></script>
+<script defer src="atmosphere.js?v=orbit-6"></script>
+<script defer src="assets/lettering.js"></script>
+<script defer src="assets/engrave.js"></script>
+<script defer src="orbit.js?v=orbit-6"></script>
+<script defer src="motion.js?v=orbit-6"></script>
 <script defer src="projects.js"></script>
 <script defer src="atlas.js"></script>
 </head>
@@ -86,7 +88,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
   <div class="stage-main">
     <img id="backstop" src="assets/start.webp" width="810" height="760" alt="" fetchpriority="high">
     <canvas id="engine" width="810" height="760" aria-hidden="true"></canvas>
-    <div id="verdict" aria-hidden="true" hidden><span></span><strong></strong><small></small></div>
+    <div id="verdict" aria-hidden="true" hidden><svg viewBox="0 0 144 50" focusable="false"></svg><strong></strong></div>
     <button class="touch" data-title="Click to catch the cube. Drag to orbit. Use the arrow keys to turn the hand.|点击抓取方块，拖动或用方向键旋转机械手。" aria-describedby="hint"></button>
   </div>
   <div class="page intro">
@@ -104,6 +106,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
   </div>
   <div class="reticle" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   <div class="locator mono" id="hint"><i></i><span data-zh="拖动旋转 · 轻点抓取">Drag to orbit · Tap to grasp</span></div>
+  <canvas id="near-dust" aria-hidden="true"></canvas>
   <canvas id="gilt" aria-hidden="true" hidden></canvas>
   <div id="lock-on" aria-hidden="true" hidden><i></i><b></b></div>
   <div class="base page">
@@ -111,12 +114,12 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
    <div class="control-deck" role="group" aria-label="Hand controls">
     <button id="catch" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H4v5m12-5h4v5M4 16v5h4m8 0h4v-5"/><circle cx="12" cy="12" r="4.2"/></svg><span data-zh="抓取">Grasp</span></button>
     <button id="scan" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5-10-5zm0 5 10 5 10-5M2 17l10 5 10-5"/></svg><span data-zh="透视">X-ray</span></button>
-    <button id="play-orbit" aria-controls="orbit-console" data-title="Play a three-round catch game|玩三轮抓取挑战"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h6c4-2 6 2 7 11 0 3-2 4-4 2l-3-3H9l-3 3c-2 2-4 1-4-2C3 8 5 4 9 6Z"/><path d="M6 11h4M8 9v4M15 12h.2m2.3-2h.2" stroke-width="2"/></svg><span data-zh="挑战">Play</span></button>
+    <button id="play-orbit" aria-controls="orbit-console" data-title="Three catches · 300 points for a perfect game|三轮抓取，满分 300"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h6c4-2 6 2 7 11 0 3-2 4-4 2l-3-3H9l-3 3c-2 2-4 1-4-2C3 8 5 4 9 6Z"/><path d="M6 11h4M8 9v4M15 12h.2m2.3-2h.2" stroke-width="2"/></svg><span data-zh="挑战">Play</span></button>
     <button class="launch" data-lab aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#model"/></svg><span data-zh="实验台">Hand lab</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
    </div>
    <div id="orbit-console" role="group" hidden>
      <div class="orbit-caption" id="orbit-instruction" role="status" aria-atomic="true"></div>
-     <span class="orbit-score" aria-hidden="true"><span class="orbit-track"><i></i><i></i><i></i></span><b>000</b></span>
+     <span class="orbit-score"><span class="orbit-track" aria-hidden="true"><i></i><i></i><i></i></span><span class="tally"><b>0</b> <em>/ 300</em></span></span>
      <button id="strike" aria-describedby="orbit-instruction"><span>Catch</span><kbd>Space</kbd></button>
      <button id="quit-orbit" data-title="End game|退出挑战"><svg class="ic" aria-hidden="true"><use href="#cross"/></svg></button>
    </div>
