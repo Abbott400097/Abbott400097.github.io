@@ -62,7 +62,7 @@
     return button;
   });
 
-  let current = -1, reel;
+  let current = -1;
   function translate() {
     controls.setAttribute('role','group');
     controls.setAttribute('aria-label',lang('Choose a project','选择项目'));
@@ -81,49 +81,108 @@
     counter.innerHTML='<b>0'+(current+1)+'</b> / 03';
     live.textContent = (current+1)+' / 3 · '+cards[current].querySelector('h3').textContent;
   }
-  function choose(next, immediate = false) {
-    const id = (next+cards.length)%cards.length;
-    if(reel?.enabled()&&!immediate){reel.seek(id);return}
-    if (current===id) return;
-    const old = cards[current], el = cards[id];
-    const forward = next > current;
-    const entered = !immediate && !motion.matches;
-    const focusCard = old?.contains(document.activeElement);
-    current=id;
-    cards.forEach((item,i)=>{
-      item.inert = i!==id;
-      item.classList.toggle('folio-on',i===id);
-      item.setAttribute('aria-hidden',String(i!==id));
-      thumbs[i].setAttribute('aria-pressed',String(i===id));
-      item.querySelector('canvas').dispatchEvent(new CustomEvent('plate-active',{detail:i===id}));
-    });
-    describe();
-    if (focusCard && !reel?.scrolling()) el.querySelector('.poster').focus({preventScroll:true});
-    if (!entered || !el.animate) return;
-    const wipe = forward ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)';
-    const ease = 'cubic-bezier(.22,.78,.2,1)';
-    const poster = el.querySelector('.poster');
-    poster.getAnimations().forEach(a=>a.cancel());
-    poster.animate([{clipPath:wipe},{clipPath:'inset(0 0 0 0)'}],{duration:610,easing:ease});
-    [...el.querySelector('.folio-body').children].forEach((line,i)=>{
-      line.getAnimations().forEach(a=>a.cancel());
-      line.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'translateY(0)'}],
-        {duration:530,delay:45*i,easing:ease,fill:'backwards'});
-    });
-  }
+
+  // Keep the full written case list in the normal flow. Only the illustration
+  // shares a location on large displays. A scroll can stop at any aperture.
+  controls.before(live);
+  works.prepend(controls);
   works.classList.add('showcase');
-  translate();
-  new MutationObserver(translate).observe(root,{attributes:true,attributeFilter:['lang']});
-  const route = () => {
-    const id = cards.findIndex(c=>location.hash==='#'+c.id || c.querySelector('h3 a').hash===location.hash);
-    if (id>=0 || current===-1) choose(Math.max(0,id),true);
-    if(id>=0)reel?.align(id);
-  };
-  route();
-  window.addEventListener('hashchange',route);
+  const posters=cards.map(el=>el.querySelector('.poster'));
+  const texts=cards.map(el=>el.querySelector('.folio-body'));
+  const quiet=()=>motion.matches||root.classList.contains('frozen');
+  const clamp=x=>Math.min(1,Math.max(0,x));
+  let wide=false,frame=0,mid=0,anchor=0,following=false;
+  // A focused chooser can scroll into view between keyboard/touch commands.
+  // Preserve its selection until the reader steers the page themselves.
+  function steer(){following=false;schedule()}
+  for(const name of ['wheel','touchmove','pointerdown','hashchange'])window.addEventListener(name,e=>{
+    if(name==='pointerdown'&&controls.contains(e.target))return;
+    steer();
+  },{passive:true});
+  window.addEventListener('keydown',e=>{if(['Tab','PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(e.key))steer()});
+  cards.forEach((el,i)=>el.style.setProperty('--row',i+2));
+  function select(id){
+    if(id!==current){
+      current=id;
+      cards.forEach((el,i)=>{
+        el.classList.toggle('folio-on',i===id);
+        thumbs[i].setAttribute('aria-pressed',String(i===id));
+      });
+      describe();
+    }
+
+  }
+  function tick(){
+    frame=0;
+    const b=works.getBoundingClientRect();
+    if(b.bottom<0||b.top>innerHeight)return;
+    const rows=texts.map(el=>el.getBoundingClientRect());
+    const gaps=rows.map(r=>r.top+r.height*.5-mid);
+    let id=0;
+    for(let i=1;i<gaps.length;i++)if(gaps[i]+gaps[i-1]<0)id=i;
+    if(!following||current<0)select(id);
+    if(following&&Math.abs(scrollY-anchor)<3&&!controls.contains(document.activeElement))following=false;
+    const apertures=gaps.map((gap,i)=>{
+      if(!wide||!i)return 1;
+      if(quiet())return Number(i<=current);
+      const v=clamp(.5-(gap+gaps[i-1])/Math.min(innerHeight*.8,rows[i].height*1.35));
+      return v*v*(3-2*v);
+    });
+    for(let i=0;i<3;i++){
+      const p=posters[i],f=apertures[i];
+      // Both sides of the reveal should open the exact illustration clicked.
+      p.inert=wide&&(f===0||apertures[i+1]===1);
+      p.tabIndex=wide&&i!==current?-1:0;
+      p.style.clipPath=f>=1?'':f<=0?'inset(50%)':'circle('+(f*87)+'% at '+(i===2?'75% 72%':'25% 28%')+')';
+      if(wide){
+        p.style.pointerEvents=p.inert?'none':'auto';
+        p.style.zIndex=i+1;
+      }else{p.style.pointerEvents='';p.style.zIndex=''}
+      const mx=wide&&!quiet()?Math.max(-1,Math.min(1,gaps[i]/innerHeight)):0;
+      texts[i].style.setProperty('--dist',Math.abs(mx).toFixed(3));
+      p.style.setProperty('--arc',(1-f).toFixed(4));
+      const active=!wide||Math.abs(gaps[i])<innerHeight*.85||i===current;
+      if(active!==(p.dataset.active==='true')){
+        p.dataset.active=active;
+        p.querySelector('canvas').dispatchEvent(new CustomEvent('plate-active',{detail:active}));
+      }
+    }
+  }
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(tick)};
+  function shape(){
+    const bar=document.querySelector('.mast').offsetHeight;
+    wide=innerWidth>760&&works.clientWidth*.54/1.5<innerHeight-bar-20;
+    works.classList.toggle('read-through',wide);
+    mid=.5*(innerHeight+bar);
+    works.style.setProperty('--dock',Math.round(mid-.5*posters[0].offsetHeight)+'px');
+    select(Math.max(current,0));schedule();
+  }
+  function choose(next,immediate=false){
+    const id=(next+3)%3;
+    following=true;select(id);
+    const el=wide?texts[id]:cards[id];
+    const top=el.getBoundingClientRect().top+scrollY;
+    const dest=wide?top+el.offsetHeight*.5-mid:top-document.querySelector('.mast').offsetHeight-22;
+    anchor=Math.round(dest);
+    scrollTo({top:dest,behavior:immediate||quiet()?'instant':'smooth'});
+    schedule();
+  }
+  function route(){
+    const id=cards.findIndex(c=>location.hash==='#'+c.id);
+    if(id!==-1)requestAnimationFrame(()=>choose(id,true));
+  }
+  translate();shape();route();
+  window.addEventListener('hashchange',route);window.addEventListener('load',route,{once:true});
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',shape);
+  window.addEventListener('focusin',e=>{const i=texts.findIndex(t=>t.contains(e.target));if(i>=0&&wide&&e.target.matches(':focus-visible'))choose(i,true)});
+  new MutationObserver(()=>{translate();shape()}).observe(root,{attributes:true,attributeFilter:['lang','class']});
+  new ResizeObserver(shape).observe(works);
+  motion.addEventListener('change',shape);
   works.addEventListener('keydown',e=>{
     if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-    const index = {ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:cards.length-1}[e.key];
+    const base=thumbs.includes(e.target)?thumbs.indexOf(e.target):current;
+    const index = {ArrowLeft:base-1,ArrowRight:base+1,Home:0,End:cards.length-1}[e.key];
     if (typeof index !== 'number') return;
     e.preventDefault();
     const tab = thumbs.includes(e.target);
@@ -158,114 +217,4 @@
     }
   },true);
 
-  // Turn the three working canvases on one shared horizontal spindle. Each
-  // scroll position has a defined angle, including when moving backwards.
-  reel=(()=>{
-    const track=document.createElement('div');track.className='folio-track';
-    works.before(track);track.append(works);
-    const masks=cards.map(el=>el.querySelector('.poster'));
-    for(const mask of masks){
-      const box=document.createElement('div');box.className='film-aperture';
-      mask.before(box);box.append(mask);
-    }
-    const bodies=cards.map(el=>el.querySelector('.folio-body'));
-    const titles=bodies.map(el=>el.querySelector('h3'));
-    const rail=add(controls,'i','folio-needle');rail.setAttribute('aria-hidden','true');
-    const clip=x=>Math.min(1,Math.max(0,x)),smooth=t=>t*t*(3-2*t);
-    const colors=['#84c8ff','#a593f0','#ff9155'];
-    let run=0,top=0,scheduled=0,manual=null,scrubbing=false,angle=-1;
-    const anchor=()=>track.getBoundingClientRect().top+scrollY-top;
-    const schedule=()=>{if(!scheduled)scheduled=requestAnimationFrame(frame)};
-    function pose(q){
-      if(Math.abs(angle-q)<.0001)return;
-      angle=q;const hot=Math.round(q);
-      if(current!==hot){
-        const focus=cards[current]?.contains(document.activeElement);
-        scrubbing=true;choose(hot,true);scrubbing=false;
-        if(focus)masks[hot].focus({preventScroll:true});
-        document.dispatchEvent(new CustomEvent('studio-tone',{detail:{name:'tick'}}));
-      }
-      track.style.setProperty('--film',q/2);
-      track.style.setProperty('--gel',colors[hot]);
-      for(let i=0;i<3;i++){
-        const d=i-q,a=Math.abs(d);
-        const tilt=Math.min(1,Math.abs(d))*Math.sign(d);
-        const slide=tilt*85,rx=tilt*-54;
-        const view=clip(1-(a-.49)*1.96);
-        masks[i].style.setProperty('--facet','perspective(1100px) translate3d(0,'+slide+'%,'+(-a*106)+'px) rotateX('+rx+'deg) scale('+(1-.076*a)+')');
-        masks[i].style.setProperty('--view',view);
-        masks[i].style.setProperty('--dusk',Math.min(.82,a*.73));
-        bodies[i].style.setProperty('--off',Math.sign(d)*smooth(clip(a*2)));
-        bodies[i].style.setProperty('--weight',hot===i?1-.17*smooth(clip((a-.24)/.25)):0);
-        titles[i].style.setProperty('--lift',-d*11+'deg');
-      }
-    }
-    function frame(now){
-      scheduled=0;
-      if(!run)return;
-      const box=track.getBoundingClientRect();
-      if(!manual&&(box.top>innerHeight||box.bottom<0))return;
-      let fraction=clip((top-box.top)/run);
-      if(manual){
-        const u=clip((now-manual.since)/manual.duration);
-        fraction=manual.from+smooth(u)*(manual.to-manual.from);
-        window.scrollTo({top:anchor()+run*fraction,behavior:'instant'});
-        if(u>=1)manual=null;else schedule();
-      }
-      // Long holds at the three reading angles, shorter turning arcs.
-      const f=fraction*2, turn=clip((f-Math.floor(f)-.225)/.55);
-      pose(Math.min(2,Math.floor(f)+smooth(turn)));
-    }
-    function measure(){
-      const bar=document.querySelector('.mast').offsetHeight,available=innerHeight-bar;
-      const height=works.offsetHeight,wide=innerWidth>760;
-      const pocket=available-height;
-      const plain=motion.matches||root.classList.contains('frozen')||pocket<24;
-      run=plain?0:Math.round(innerHeight*(wide?1.48:1.2));
-      top=Math.round(bar+Math.max(12,pocket*.44));
-      track.style.setProperty('--run',run+'px');track.style.setProperty('--pin',top+'px');
-      track.classList.toggle('rolling',!!run);angle=-1;
-      if(!run)manual=null;
-      schedule();
-    }
-    function cancel(){manual=null}
-    function seek(id){
-      if(!run)return;
-      const dst=id*.5;
-      const start=(scrollY-anchor())/run;
-      manual={from:start,to:dst,since:performance.now(),duration:Math.min(860,420+Math.abs(start-dst)*450)};
-      schedule();
-    }
-    function align(id){
-      requestAnimationFrame(()=>{
-        if(!run)return;
-        manual=null;scrollTo({top:anchor()+run*(id/2),behavior:'instant'});
-        pose(id);
-      });
-    }
-    function linked(){
-      const index=cards.findIndex(card=>location.hash==='#'+card.id);
-      if(index>=0)align(index);
-    }
-    for(const name of ['wheel','touchstart','pointerdown'])window.addEventListener(name,cancel,{passive:true});
-    window.addEventListener('keydown',e=>{if(['PageDown','PageUp','Escape','ArrowDown','ArrowUp'].includes(e.key))cancel()});
-    window.addEventListener('scroll',schedule,{passive:true});
-    new ResizeObserver(measure).observe(works);
-    new MutationObserver(measure).observe(root,{attributes:true,attributeFilter:['class']});
-    motion.addEventListener('change',measure);
-    window.addEventListener('resize',measure);
-    window.addEventListener('load',linked,{once:true});
-    measure();
-    document.fonts.ready.then(()=>{measure();linked()});
-    // A narrow cursor beam passes over the material of the active print.
-    for(const panel of masks){
-      panel.addEventListener('pointermove',e=>{
-        if(motion.matches||e.pointerType==='touch'||root.classList.contains('frozen'))return;
-        const r=panel.getBoundingClientRect();
-        panel.style.setProperty('--lx',100*clip((e.clientX-r.x)/r.width)+'%');
-        panel.style.setProperty('--ly',100*clip((e.clientY-r.y)/r.height)+'%');
-      });
-    }
-    return {enabled:()=>run>0,scrolling:()=>scrubbing,seek,align};
-  })();
 })();

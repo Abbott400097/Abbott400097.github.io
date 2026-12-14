@@ -12,17 +12,17 @@ const dots=['Dexterous manipulation','Robot learning','Vision, language & action
 const zhDots=['灵巧操作','机器人学习','视觉语言动作模型','遥操作','策略记忆','具身智能','机器人仿真'];
 const lang=()=>root.lang.startsWith('zh');
 const T=(en,cn)=>lang()?cn:en;
-const state={x:0,y:0,roll:0,spin:0,swirl:0,grip:0,scan:0,impulse:0,light:false,scroll:0};
+const state={x:0,y:0,roll:0,spin:0,swirl:0,grip:0,scan:0,impulse:0,light:false,scroll:0,arrival:!reduce.matches};
 let x=0,y=0,roll=0,spin=0,grip=0,scan=0,swirl=0,drag=null,raf=0,freeze=reduce.matches;
 let t=.1,last=0,visible=true,need=2,engine=null,frames=null,frameIndex='',lastSky=0;
 let W,H,w,h,ax,ay,bar,dpr=1,baseline=0,frameCost=0,elapsed=0;
 let manual=null;
 let guided=!freeze;
-if(guided)state.grip=.9;
+if(guided)state.grip=.48;
 function greeting(){
- const open=Math.max(0,Math.min(1,(t-.3)/.97));
+ const open=Math.max(0,Math.min(1,(t-.1)/.87));
  const contact=Math.max(0,Math.min(1,(state.scroll-.04)/.37));
- return Math.max(.9*(1-open*open*(3-2*open)),contact*contact*(3-2*contact));
+ return Math.max(.48*(1-open*open*(3-2*open)),contact*contact*(3-2*contact));
 }
 // No audio on page load. A game starts the effects unless the visitor muted
 // them. The optional musical layer has an independent control.
@@ -57,7 +57,7 @@ const hand=window.createHandPilot({hero,refresh,game:()=>game,webgl:()=>!!engine
 const game=window.orbitGame({hand,
   hero,pad,currentGrip:()=>state.grip,labelsChanged:labels,deck:$('.control-deck'),locale:lang,quiet:()=>reduce.matches||freeze,tone,cue,refresh,
   move(action){
-    guided=false;drag=null;x=0;y=0;roll=0;
+    guided=false;drag=null;orbitPointer=orbitPress=null;sky.leave();x=0;y=0;roll=0;
     manual=null;grip=Number(action==='caught');
     // A frozen game must land directly on the matching idle pose. Otherwise
     // the rim can move out from under a key-selected lane after game exit.
@@ -80,7 +80,7 @@ function orbitIndex(e,moving=false,keep=false){
  const r=hero.getBoundingClientRect(),u=e.clientX-r.left,v=e.clientY-r.top;
  const p=pad.getBoundingClientRect();
  if(Math.hypot(u-cubeX,v-cubeY)<w*.072||Math.hypot(e.clientX-p.left-p.width/2,e.clientY-p.top-p.height/2)<w*.028)return -1;
- const i=sky.pick(u,v,keep?state.hoverOrbit:-1);
+ const i=sky.pick(u,v,keep?state.hoverOrbit:-1,moving);
  if(moving){
    sky.steer(i,u,v,e.timeStamp,freeze||reduce.matches);
    if(i>=0&&(freeze||reduce.matches))refresh();
@@ -113,11 +113,31 @@ hero.addEventListener('pointerdown',e=>{
  if(e.button!==0||!e.isPrimary)return;
  orbitPointer=null;
  const lane=orbitIndex(e,false,e.pointerType!=='touch');
- orbitPress=lane<0?null:{lane,id:e.pointerId,x:e.clientX,y:e.clientY};
+ orbitPress=lane<0?null:{lane,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,touch:e.pointerType==='touch',spinning:false};
  if(orbitPress&&e.target!==pad)hero.setPointerCapture(e.pointerId);
 },true);
 hero.addEventListener('pointermove',e=>{
- if(orbitPress&&e.pointerId===orbitPress.id&&Math.hypot(orbitPress.x-e.clientX,orbitPress.y-e.clientY)>6)orbitPress=null;
+ if(!e.isPrimary)return;
+ const hold=orbitPress;
+ if(hold&&e.pointerId===hold.id){
+   const u=e.clientX-hold.x,v=e.clientY-hold.y;
+   if(hold.spinning||Math.hypot(u,v)>6){
+     // A horizontal stroke on a ring spins that bearing, even if the
+     // fingertip crosses another ring. Vertical gestures stay native.
+     if(hold.touch&&!game.active()&&(hold.spinning||Math.abs(u)>Math.abs(v)*1.12)){
+       const rect=hero.getBoundingClientRect(),still=freeze||reduce.matches;
+       if(!hold.spinning){
+         hold.spinning=true;drag=null;guided=false;
+         sky.steer(hold.lane,hold.x-rect.left,hold.y-rect.top,hold.time,still,true);
+         hoverLane(hold.lane);cue('tick');
+       }
+       sky.steer(hold.lane,e.clientX-rect.left,e.clientY-rect.top,e.timeStamp,still,true);
+       refresh();return;
+     }
+     if(hold.touch)drag=null;
+     orbitPress=null;
+   }else if(hold.touch)return;
+ }
  orbitPointer=e.pointerType!=='touch'&&!drag&&!game.active()&&e.target!==null&&(e.target===pad||!e.target.closest('a,button,.bio,.base,#name'))?
    {target:e.target,clientX:e.clientX,clientY:e.clientY}:null;
  hoverLane(orbitPointer?orbitIndex(e,true,true):-1);
@@ -126,7 +146,8 @@ hero.addEventListener('pointerleave',()=>{orbitPointer=null;hoverLane(-1)});
 hero.addEventListener('pointercancel',()=>{orbitPress=null;orbitPointer=null;hoverLane(-1)},true);
 hero.addEventListener('pointerup',e=>{
  if(!orbitPress||orbitPress.id!==e.pointerId)return;
- const {lane,x,y}=orbitPress;orbitPress=null;
+ const {lane,x,y,spinning}=orbitPress;orbitPress=null;
+ if(spinning){hoverLane(-1);refresh();return}
  if(game.active()||Math.hypot(x-e.clientX,y-e.clientY)>=6)return;
  drag=null;guided=false;
  hoverLane(e.pointerType==='touch'?-1:lane);
@@ -202,7 +223,7 @@ function spectre(){
 }
 gripButton.onclick=capture;scanButton.onclick=spectre;
 pause.onclick=()=>{if(game.active()&&!game.finished()){game.togglePause();last=0;return}guided=false;freeze=!freeze;labels();last=0;refresh()};
-reduce.addEventListener('change',()=>{guided=false;freeze=reduce.matches;labels();refresh()});
+reduce.addEventListener('change',()=>{guided=false;freeze=reduce.matches;state.arrival=false;labels();refresh()});
 new MutationObserver(translate).observe(root,{attributes:true,attributeFilter:['lang','data-theme']});
 function size(){
  W=hero.clientWidth;H=hero.clientHeight;bar=mast.offsetHeight;
@@ -225,6 +246,7 @@ pad.addEventListener('pointerdown',e=>{
  guided=false;
  if(game.active()&&e.pointerType==='mouse'){game.judge();return}
  pad.setPointerCapture(e.pointerId);
+ if(orbitPress?.touch)return;
  drag={x:e.clientX,y:e.clientY,angle:roll,spin:spin,dist:0,sample:game.aimSample()};refresh();
 });
 pad.addEventListener('pointermove',e=>{
@@ -258,13 +280,17 @@ pad.onkeydown=e=>{
  }
 };
 window.addEventListener('scroll',()=>{
- orbitPointer=null;hoverLane(-1);
+ orbitPress=orbitPointer=null;hoverLane(-1);
  if(!reduce.matches)root.style.setProperty('--rotation',(.065*scrollY)+'deg');
  if(hand.live&&hero.getBoundingClientRect().bottom<innerHeight*.68)game.leave(false);
  if(visible&&!freeze)refresh();
 },{passive:true});
 function suspend(){
- if((!visible||document.hidden||document.querySelector('dialog[open]'))&&raf){cancelAnimationFrame(raf);raf=0;last=0}
+ if(!visible||document.hidden||document.querySelector('dialog[open]')){
+   drag=orbitPress=orbitPointer=null;hoverLane(-1);sky.leave();
+   if(raf)cancelAnimationFrame(raf);
+   raf=0;last=0;
+ }
  else if(visible&&!document.hidden)refresh();
 }
 new MutationObserver(suspend).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
@@ -293,7 +319,7 @@ function loadSpill(){
  if(window.spillFrames){Object.assign(frames,window.spillFrames);refresh();return}
  if(spillLoading||frames.spill)return;
  spillLoading=true;
- const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-9';
+ const tag=document.createElement('script');tag.src='assets/spill-poses.js?v=orbit-10';
  tag.onload=()=>{if(window.spillFrames)loadSpill()};
  tag.onerror=()=>{spillLoading=false};
  document.head.append(tag);
@@ -361,7 +387,7 @@ function paint(time,force=false){
  smooth('scroll',hand.live||reduce.matches||freeze?0:Math.max(0,Math.min(.93,(scrollY-baseline)/H)),7);
  state.impulse*=Math.exp(-dt*2.37);
  state.inGame=game.active();state.still=freeze||reduce.matches;
- if(state.inGame){orbitPointer=null;if(state.pinnedOrbit>=0)selectLane(-1);hoverLane(-1)}
+ if(state.inGame){orbitPress=orbitPointer=null;if(state.pinnedOrbit>=0)selectLane(-1);hoverLane(-1)}
  const flatPalm=hand.apply(state);
  const pose=flatPalm||(engine?engine.render(t,state):frames?lookup():null);
  let cx=ax+w*(pose?.cx??.49),cy=ay+h*(pose?.cy??.3);
@@ -394,6 +420,8 @@ function paint(time,force=false){
 function draw(time){
  raf=0;
  if(document.hidden||!visible||document.querySelector('dialog[open]'))return;
+ // Hold the rendered wrist when the only portion still visible is the cuff.
+ if(!manual&&!hand.live&&!game.active()&&scrollY>0&&hero.getBoundingClientRect().bottom<innerHeight*.36){last=0;return}
  if(!need&&last&&time-last<(engine?15:26)&&(!freeze||game.active())){raf=requestAnimationFrame(draw);return}
  rendering=true;
  const changed=paint(time);

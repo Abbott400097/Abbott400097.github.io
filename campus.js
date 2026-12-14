@@ -257,10 +257,10 @@
     }
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)');
-  let target=0,frame=0,last=0,visible=false,active=false;
+  let target=0,frame=0,last=0,visible=false,proof=false,active=false;
   function tick(now){
     frame=0;
-    if(document.hidden||!visible||still.matches||!active)return;
+    if(document.hidden||(!visible&&!proof)||still.matches||(!active&&!proof))return;
     if(now-last>38){
       time+=Math.min(.07,(now-last)/1000);last=now;
       rotation+=(target+.047*Math.sin(time*.59)-rotation)*.17;
@@ -268,8 +268,9 @@
     }
     frame=requestAnimationFrame(tick);
   }
-  function play(){if(!frame&&visible&&active&&!still.matches&&!document.hidden)frame=requestAnimationFrame(tick)}
+  function play(){if(!frame&&(proof||visible&&active)&&!still.matches&&!document.hidden)frame=requestAnimationFrame(tick)}
   canvas.addEventListener('plate-active',e=>{active=e.detail;play()});
+  canvas.addEventListener('plate-preview',e=>{proof=e.detail;play()});
   canvas.parentElement.addEventListener('pointermove',e=>{
     if(still.matches||e.pointerType==='touch')return;
     const r=canvas.getBoundingClientRect();target=((e.clientX-r.left)/r.width-.5)*.29;play();

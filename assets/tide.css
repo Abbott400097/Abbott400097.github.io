@@ -1,0 +1,44 @@
+/* The moving field remains visible through the space between stories. */
+.hero,main>.chapter,.belt,#contact .mail-row,#contact #terminus,#contact .foot,
+#about details,#tool-atlas .at-key,#tool-atlas .at-note{border:0}
+.hero{mask-image:linear-gradient(#000 89%,#000f 93%,#000e 96%,transparent)}
+.mast.pinned{box-shadow:none;background:linear-gradient(var(--paper),color-mix(in srgb,var(--paper) 78%,transparent) 58%,color-mix(in srgb,var(--paper) 55%,transparent));backdrop-filter:blur(20px)}
+#more-work .ed-head:after,.mast:after,#field-progress,.chapter-title .num{display:none}
+#more-work .ed-head{justify-content:space-between}
+.belt{background:transparent;mask-image:linear-gradient(90deg,transparent,#000 7% 93%,transparent);padding-block:clamp(28px,3.7vw,80px) clamp(16px,2.1vw,44px)}
+main>.chapter{padding-block:clamp(58px,6.4vw,130px) clamp(30px,4.6vw,94px)}
+.chapter-title{align-items:center;gap:clamp(16px,2.2vw,46px);flex-wrap:nowrap}
+.chapter-title h2{order:0;flex-basis:auto}
+.chapter-title .reg{margin:0;align-self:flex-start;width:clamp(14px,1.63vw,38px);height:auto;flex:none;aspect-ratio:1;background:var(--shift);rotate:calc(90deg * var(--turn,1));clip-path:polygon(50% 0,56% 28%,65% 38%,78% 44%,100% 50%,78% 56%,65% 62%,56% 72%,50% 100%,44% 72%,35% 62%,22% 56%,0 50%,22% 44%,35% 38%,44% 28%);transition:transform .7s var(--ease)}
+.chapter-title:hover .reg{transform:rotate(135deg) scale(1.24)}
+#projects .chapter-title{margin-bottom:clamp(30px,3vw,67px)}
+#about{padding-bottom:clamp(12px,1.4vw,30px)}
+#tool-atlas .at-pin{transition:scale .5s var(--ease)}
+#tool-atlas button:is(:hover,:focus-visible) .at-pin{scale:1.28}
+#tool-atlas button.connected .at-pin{scale:1.1}
+#contact{padding-top:clamp(22px,2.5vw,65px);position:relative;background:transparent;--shift:#ffab77}
+#contact .mail-row{--mail:#89ccff}
+#contact .mail-row+.mail-row{--mail:#ffae76}
+#contact .mail-row :is(.address,.mail-copy):is(:hover,:focus-visible),#contact .mail-row .mail-plane,#contact .mail-row.mail-copied .mail-copy{color:var(--mail)}
+#contact .mail-label{transition:color .35s,translate .42s var(--ease)}
+#contact .mail-row:is(:hover,:focus-within) .mail-label{color:var(--mail);translate:0 -.22em}
+#contact .mail-row.mail-copied:before{display:none}
+#contact #terminus{margin-top:clamp(26px,3vw,63px)}
+#terminus .t-sky:before{background:radial-gradient(ellipse 39% 57% at 50% 48%,#060913d6,transparent)}
+[data-theme=light] body{background-image:linear-gradient(transparent calc(100% - var(--mail-height,0px) - 147px),#091322 calc(100% - var(--mail-height,0px) + 8px),#080f1d)}
+[data-theme=light] #contact{background:transparent}
+[data-theme=light] body:not([style*="--mail-height"]) #contact:before{position:absolute;content:"";inset:-110px 0 0;pointer-events:none;z-index:-1;background:linear-gradient(transparent,#091322ed 117px,#0b1425f7)}
+@media(max-width:760px){
+ .hero{mask-image:linear-gradient(#000 95%,#000e 98%,transparent)}
+ .chapter-title h2:lang(en){font-size:min(11.7vw,79px)}
+ main>.chapter{padding-block:56px 32px}
+ #projects .chapter-title .reg{display:none}
+ #contact .mail-row{padding-bottom:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ #contact .mail-row:is(:hover,:focus-within) .mail-label{translate:none}
+ .chapter-title:hover .reg{transform:none}
+}
+@media(forced-colors:active){.hero,.belt{mask-image:none}}
+#study:before{mask-image:linear-gradient(transparent,#000 20%,#000 81%,transparent)}
+#study{scroll-margin-top:-12px}

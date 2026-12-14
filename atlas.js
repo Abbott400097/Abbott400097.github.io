@@ -164,6 +164,7 @@
       }
     });
     note();
+    if(animate)atlas.dispatchEvent(new CustomEvent('tool-light',{bubbles:true,detail:{id,origin:active.button}}));
   }
 
   // Damped springs preserve the resting offsets, so neighboring tools move
@@ -212,6 +213,15 @@
   }
   nodes.forEach((n,id)=>{
     const b=n.button;
+    let dwell;
+    b.addEventListener('pointerenter',e=>{
+      if(e.pointerType!=='mouse'||drag||motion.matches||doc.classList.contains('frozen'))return;
+      clearTimeout(dwell);
+      dwell=setTimeout(()=>{
+        if(current!==id&&!drag&&b.matches(':hover')&&!sky.matches(':has(:focus-visible)')) select(id);
+      },115);
+    });
+    b.addEventListener('pointerleave',()=>clearTimeout(dwell));
     b.addEventListener('focus',()=>{if(current!==id)select(id)});
     b.addEventListener('click',()=>{if(current!==id)select(id)});
     b.addEventListener('keydown',e=>{

@@ -226,21 +226,21 @@
     const canvas=document.getElementById(id),c=canvas?.getContext('2d');
     if(!c)return;
     const still=matchMedia('(prefers-reduced-motion: reduce)');
-    let active=false,visible=false,frame=0,last=0,time=.41,bias=0,target=0;
+    let active=false,visible=false,proof=false,frame=0,last=0,time=.41,bias=0,target=0;
     function paint(){
       c.setTransform(canvas.width/720,0,0,canvas.height/480,0,0);
       draw(c,bias,time);
     }
     function tick(now){
       frame=0;
-      if(document.hidden||!visible||!active||still.matches)return;
+      if(document.hidden||(!visible&&!proof)||(!active&&!proof)||still.matches)return;
       if(now-last>35){
         time+=Math.min(.065,(now-last)/1000);last=now;
         bias+=(target-bias)*.19;paint();
       }
       frame=requestAnimationFrame(tick);
     }
-    const play=()=>{if(!frame&&!still.matches&&visible&&active&&!document.hidden)frame=requestAnimationFrame(tick)};
+    const play=()=>{if(!frame&&!still.matches&&(proof||visible&&active)&&!document.hidden)frame=requestAnimationFrame(tick)};
     function size(){
       const w=Math.round(canvas.clientWidth*Math.min(2,Math.max(1.5,devicePixelRatio)));
       if(!w)return;
@@ -248,6 +248,7 @@
       paint();canvas.dispatchEvent(new Event('plate-ready'));
     }
     canvas.addEventListener('plate-active',e=>{active=e.detail;play()});
+  canvas.addEventListener('plate-preview',e=>{proof=e.detail;play()});
     canvas.parentElement.addEventListener('pointermove',e=>{
       if(still.matches||e.pointerType==='touch')return;
       const r=canvas.getBoundingClientRect();target=(e.clientX-r.left)/r.width*2-1;play();

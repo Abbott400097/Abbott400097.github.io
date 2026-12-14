@@ -37,34 +37,34 @@ window.starfield=function(canvas,front){
    const px=U-a*Math.cos(theta),py=V-b*Math.sin(theta);
    return {theta,d:Math.hypot(px,py),x:c*px-sn*py,y:sn*px+c*py};
  }
- function pick(x,y,current=-1){
+ function pick(x,y,current=-1,hover=false){
    if(blocked||x<0||y<0||x>w||y>h)return -1;
-   let best=w<761?13:10,index=-1,held=Infinity;
+   let best=hover?16:w<761?14:10,index=-1,held=Infinity;
    for(let i=0;i<visible;i++){
-     const hit=nearest(lanes[i],x,y,i===current?28:best);
+     const hit=nearest(lanes[i],x,y,i===current?33:best);
      if(!hit)continue;
      if(i===current)held=hit.d;
      if(hit.d<best){best=hit.d;index=i}
    }
    // Hold the same plane at a crossing until a neighbouring plane wins
    // by several pixels. A plain pick for tapping stays exact.
-   if(held<27&&(index<0||held<best+8.5))return current;
+   if(held<32&&(index<0||held<best+10))return current;
    return index;
  }
  function leave(){cursor=null}
- function steer(index,x,y,time,still){
+ function steer(index,x,y,time,still,touch=false){
    if(index<0||blocked){leave();return}
    const lane=lanes[index],hit=nearest(lane,x,y);
    if(!hit)return;
    const last=cursor;
-   cursor={index,x,y,time};
+   cursor={index,x,y,time,touch};
    if(!last||last.index!==index){
      lane.mark=hit.theta;lane.sign=Math.sign(planes[index][7]);
      if(!still){
        // Even a stationary arrival gives the bearing a little momentum.
-       lane.turn=clamp(lane.turn+.13*lane.sign,-.86,.86);
+       lane.turn=clamp(lane.turn+.12*lane.sign,-1.05,1.05);
        lane.lift=clamp(lane.lift+(lane.minor/lane.major>.58?.155:-.155),-.48,.48);
-       lane.surge+=.39*lane.sign;
+       lane.surge=clamp(lane.surge+.49*lane.sign,-3,3);
      }
      return;
    }
@@ -75,14 +75,17 @@ window.starfield=function(canvas,front){
    const u=-lane.major*Math.sin(hit.theta),v=lane.minor*Math.cos(hit.theta);
    const norm=Math.hypot(u,v);
    const tangent=(dx*(u*lane.c-v*lane.sn)+dy*(u*lane.sn+v*lane.c))/norm;
-   const da=clamp(tangent/Math.max(norm,.52*lane.major),-.24,.24);
    const gain=1/lane.major;
-   lane.turn=clamp(lane.turn+clamp(.58*dx*gain+.42*da,-.21,.21),-.86,.86);
-   lane.lift=clamp(lane.lift+clamp(.96*dy*gain-.2*da,-.18,.18),-.48,.48);
-   lane.surge=clamp(lane.surge+da*1.55,-1.8,1.8);
-   if(Math.abs(tangent)>.45){
-     lane.sign=Math.sign(tangent);
-     lane.drift=clamp(.61*lane.drift+.39*da/dt,-3.8,3.8);
+   const da=clamp(tangent/Math.max(norm,.58*lane.major),-.38,.38);
+   // A thumb sweep also works across the poles of a foreshortened ring,
+   // where a strictly tangent input would have almost no leverage.
+   const spin=touch?clamp(1.38*dx*gain+.28*da,-.56,.56):da;
+   lane.turn=clamp(lane.turn+clamp(.42*dx*gain+.85*spin,-.44,.44),-1.1,1.1);
+   lane.lift=clamp(lane.lift+clamp((.97*dy-.12*dx)*gain-.23*spin,-.2,.2),-.54,.54);
+   lane.surge=clamp(lane.surge+spin*2.25,-3.25,3.25);
+   if(Math.abs(spin)*lane.major>.36){
+     lane.sign=Math.sign(spin);
+     lane.drift=clamp(.54*lane.drift+.46*spin/dt,-5.4,5.4);
    }
  }
  let seed=972;
@@ -199,22 +202,26 @@ window.starfield=function(canvas,front){
      }else if(!scene.still){
        // Integrate the impulse, then let each bearing and its satellite
        // coast independently. Relaxing the target leaves a visible afterturn.
-       const drag=Math.exp(-dt*(contact?.74:2.05));
-       const lag=1-Math.exp(-dt*10.5),travel=1-Math.exp(-dt*5.6);
+       const drag=Math.exp(-dt*(contact?.8:1.8));
+       const lag=1-Math.exp(-dt*12.6),travel=1-Math.exp(-dt*3.75);
        lane.phase+=lane.surge*travel;lane.surge*=1-travel;
        lane.yaw+=(lane.turn-lane.yaw)*lag;
        lane.pitch+=(lane.lift-lane.pitch)*lag;
        lane.turn*=drag;lane.lift*=drag;
      }
      lane.glow=fade(lane.glow,contact,contact?28:4.2);
+     // A single lift as the fingers open. All arcs are already visible
+     // and pickable on frame one. Their heads arrive at different times.
+     const u=scene.arrival?clamp((t-.095*i)/(1.03+.085*i),0,1):1;
+     const unfold=(1-u)*(1-u)*(1+2*u),shine=4*u*(1-u);
      const beat=t*rate+theta;
      const glow=i===4?lev(2):1;
-     const bright=glow*weight*focus*weight0;
+     const bright=glow*weight*focus*weight0*(1+.36*shine);
      const color=[accent,tint,level>=.5?pearl:blue,level>1.5?rose:blue,level>2.5?pearl:rose][i];
-     const A=lane.yaw+az+t*precession+Math.sin(beat*.61)*.27+x*(.08+.03*i)+swirl*precession*.45;
-     const tilt=clamp(elev+Math.sin(beat)*(.15+.023*i)+y*.12+lane.pitch,.18,1.45);
+     const A=lane.yaw+az-unfold*.19*Math.sign(speed)+t*precession+Math.sin(beat*.61)*.27+x*(.08+.03*i)+swirl*precession*.45;
+     const tilt=clamp(elev+Math.sin(beat)*(.15+.023*i)+y*.12+lane.pitch+unfold*(.81-elev)*.5,.18,1.45);
      const s=Math.cos(tilt),c=Math.cos(A),sn=Math.sin(A);
-     const scale=unit*R0*(1-.075*follow*grip+.036*Math.sin(beat+.9*i)+.07*impulse)+weight*(lit+pin);
+     const scale=unit*R0*(1-.097*unfold-.075*follow*grip+.036*Math.sin(beat+.9*i)+.07*impulse)+weight*(lit+pin);
      let dx=ox+(cx-ox)*follow+unit*(.012+.006*i)*Math.sin(beat*.86+.7)+x*unit*.009*i;
      let dy=oy+(cy-oy)*follow+unit*(.015+.007*i)*Math.cos(beat*.72+theta)+unit*.01*i;
      Object.assign(lane,{dx,dy,c,sn,major:scale,minor:scale*s});
@@ -223,7 +230,7 @@ window.starfield=function(canvas,front){
      const touch=contact?nearest(lane,cursor.x,cursor.y):null;
      if(!scene.still){
        const k=1-Math.exp(-dt*(touch?17:6));
-       const reach=touch?Math.min(.86,Math.min(22,scale*.14)/Math.max(1,touch.d)):0;
+       const reach=touch?Math.min(.9,Math.min(28,scale*.17)/Math.max(1,touch.d)):0;
        lane.pullX+=((touch?touch.x*reach:0)-lane.pullX)*k;
        lane.pullY+=((touch?touch.y*reach:0)-lane.pullY)*k;
      }
@@ -237,7 +244,7 @@ window.starfield=function(canvas,front){
      }else if(!scene.still){
        lane.mark+=(lane.drift+speed)*dt;lane.drift*=Math.exp(-dt*4);
      }
-     const phi=t*speed+theta+swirl*speed*.29+lane.phase;
+     const phi=t*speed+theta+swirl*speed*.29+lane.phase-unfold*Math.sign(speed)*(.84+.14*i);
      const pen=(front)=>front?near:ctx;
      const half=(g,before)=>{
        g.save();g.translate(dx,dy);g.rotate(A);
@@ -251,7 +258,7 @@ window.starfield=function(canvas,front){
        }
        g.scale(1,s);
        g.strokeStyle=color;g.lineWidth=(before?.72:.88)/Math.max(.55,Math.sqrt(s));
-       g.globalAlpha=bright*(before?.28:.37);
+       g.globalAlpha=bright*(before?.33:.41);
        if(i===2)g.setLineDash([1.6,5.5]);
        if(i===4)g.setLineDash([scale*.23,scale*.06,2,scale*.08]);
        g.beginPath();g.arc(0,0,scale,start+.017,start+Math.PI-.017);g.stroke();
@@ -276,7 +283,7 @@ window.starfield=function(canvas,front){
      };
      if(lane.glow>.012){
        const strength=lane.glow*glow,angle=lane.mark;
-       const length=.54+.26*Math.abs(lane.surge)+.07*Math.abs(lane.drift);
+       const length=.56+.25*Math.abs(lane.surge)+.066*Math.abs(lane.drift);
        // A short bow of light leads the touch. Its tail is drawn in
        // the same three-dimensional orbit as the moving satellite.
        for(let n=-6;n<22;n++){
@@ -303,9 +310,13 @@ window.starfield=function(canvas,front){
        p.restore();near.globalAlpha=ctx.globalAlpha=1;
      }
      // A bright head and tapered tail for each moving satellite.
-     const trail=(i===4?1.31:.41+.14*i)+.24*lit;
+     const velocity=speed+lane.surge*3.75;
+     const extent=(i===4?1.31:.41+.14*i)+.24*lit+.48*shine+Math.abs(lane.surge)*.21;
+     // Fold the comet's tail into its head before the orbit reverses.
+     const trail=extent*clamp(Math.abs(velocity/speed),0,1);
+     const direction=Math.sign(velocity)||lane.sign;
      for(let j=0;j<12;j++){
-       const a=phi-Math.sign(speed)*trail*j/12,b=a-Math.sign(speed)*trail/12;
+       const a=phi-direction*trail*j/12,b=a-direction*trail/12;
        const [X,Y,z]=point(a),[X2,Y2]=point(b);
        const g=pen(z>0),d=1-j/12;
        g.strokeStyle=color;g.globalAlpha=Math.min(1,bright*(.28+.49*d)+.62*lit*glow)*d;
@@ -313,7 +324,7 @@ window.starfield=function(canvas,front){
        g.beginPath();g.moveTo(X,Y);g.lineTo(X2,Y2);g.stroke();
      }
      const [X,Y,z]=point(phi),g=pen(z>0);
-     const glowR=(i===0?8:5.8)*(1+z*.31)*weight*(1+.39*lit);
+     const glowR=(i===0?8:5.8)*(1+z*.31)*weight*(1+.39*lit+.3*shine);
      if(lit>.001){
        // A pair of arcs brackets the moving head. On selection a smaller
        // light travels to the opposite side of this lane.

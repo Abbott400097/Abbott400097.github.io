@@ -92,7 +92,7 @@ function openLab(){
  const child=document.createElement('iframe');
  child.title=t('Shadow Hand kinematics','Shadow Hand 运动学');
  child.onload=()=>{if(lab.open)child.focus({preventScroll:true})};
- const options=(zh?'?lang=zh':'?lang=en')+'&v=orbit-9'+(query.has('flat')?'&flat':'')+'&gold='+(root.dataset.gold||0);
+ const options=(zh?'?lang=zh':'?lang=en')+'&v=orbit-10'+(query.has('flat')?'&flat':'')+'&gold='+(root.dataset.gold||0);
  child.src='lab/index.html'+options;
  lab.showModal();
  $('#stage').replaceChildren(child);

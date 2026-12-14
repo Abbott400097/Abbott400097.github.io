@@ -1,0 +1,17 @@
+/* Render outside the reel's clipping plane. The original buttons own every gesture. */
+.project-proof{position:fixed;inset:0 auto auto 0;z-index:61;pointer-events:none;user-select:none;overflow:hidden;isolation:isolate;opacity:0;will-change:transform,opacity;border-radius:4px;box-shadow:0 32px 42px -18px #03061196,0 9px 18px -7px #060c235e,0 0 0 1px #a8b6cd47}
+.project-proof[hidden]{display:none}
+.project-proof canvas{display:block;width:100%;height:100%;pointer-events:none}
+.project-proof:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #e1f0ff45;background:linear-gradient(114deg,transparent calc(var(--reflection) - 32%),#f3fbff1c var(--reflection),transparent calc(var(--reflection) + 19%))}
+.project-proof.is-lens{border-radius:50%;box-shadow:0 14px 24px -7px #03091870,0 0 0 1px #091a31b0,0 0 0 2px #fafbffa8}
+.project-proof.is-lens:after{background:radial-gradient(ellipse at 34% 3%,#fff3,transparent 42%),radial-gradient(circle at 50% 50%,transparent 58%,#0516322b 67%,#deeaff52);box-shadow:inset 0 0 0 5px #08112735,inset 0 0 0 6px #fff7}
+@media(min-width:761px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .showcase .folio-index .folio-thumb{transition:opacity .24s,color .24s}
+  .showcase .folio-index.reading .folio-thumb:not(.proofing){opacity:.53}
+  .showcase .folio-index.reading .folio-thumb.proofing{color:var(--ink)}
+  .showcase .folio-index .folio-thumb-title{position:relative;transition:translate .34s var(--ease)}
+  .showcase .folio-index .proofing .folio-thumb-title{translate:0 -2px}
+  .showcase .folio-index .folio-thumb-title:after{content:'';position:absolute;inset:auto 0 -.42em;height:1px;background:currentColor;transform-origin:right;transform:scaleX(0);transition:transform .38s var(--ease)}
+  .showcase .folio-index .proofing .folio-thumb-title:after{transform-origin:left;transform:scaleX(1)}
+}
+@media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse),(max-width:760px){.project-proof{display:none!important}}
