@@ -25,8 +25,8 @@ function greeting(){
  const contact=Math.max(0,Math.min(1,(state.scroll-.04)/.37));
  return Math.max(.48*(1-open*open*(3-2*open)),contact*contact*(3-2*contact));
 }
-// No audio on page load. A game starts the effects unless the visitor muted
-// them. The optional musical layer has an independent control.
+// Sound starts with a deliberate interaction. Music is a separate opt-in.
+// Never override a visitor's explicit mute, including after a reload.
 const sound=window.portfolioSound(),music=$('#music');
 let fx=false,score=false,preference=null;
 try{if(localStorage.getItem('bl2-fx')==='off')preference=false}catch{}
@@ -37,9 +37,25 @@ function syncAudio(){
  music.setAttribute('aria-pressed',String(score));
 }
 const tone=(...args)=>{if(fx)sound.tone(...args)};
-const cue=(name,n)=>{if(fx)sound.cue(name,n)};
+const cue=(name,n,pan)=>{if(fx)sound.cue(name,n,pan)};
+function armEffects(){
+ if(preference===false)return;
+ if(!fx){fx=true;syncAudio()}
+ else sound.resume();
+}
+// About and its two maps can be the first destination on a fresh visit.
+// Touch unlocks on release in some browsers. Use capture before the hit test.
+function mapInput(e){
+ if(!e.isTrusted||e.button>0||e.isPrimary===false||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.type==='keydown'&&!['Enter',' ','ArrowRight','ArrowDown','ArrowUp','ArrowLeft','Home','End','Escape'].includes(e.key))return;
+ if(e.target.closest?.('a[href="#about"],[data-show=orbit],.orrery,.catalog,.at-node,.tool-jump'))armEffects();
+}
+for(const type of ['pointerdown','pointerup','click','keydown'])document.addEventListener(type,mapInput,{capture:true,passive:true});
 document.addEventListener('studio-tone',e=>{
- if(fx&&typeof e.detail?.name==='string')cue(e.detail.name,e.detail.level);
+ const {name,level,pan}=e.detail||{};
+ if(typeof name!=='string')return;
+ if(name.startsWith('map-')&&navigator.userActivation?.hasBeenActive)armEffects();
+ cue(name,level,pan);
 });
 audio.onclick=()=>{
  preference=fx=!fx;
@@ -49,7 +65,7 @@ audio.onclick=()=>{
 music.onclick=()=>{score=!score;syncAudio()};
 for(const button of [$('#play-orbit'),$('#mirror-start'),$('#run-switch')]){
  button.addEventListener('click',()=>{
-   if(preference!==false&&!fx){fx=true;syncAudio()}
+   armEffects();
    if(button.id==='mirror-start')cue('view');
  },true);
 }
@@ -57,9 +73,7 @@ document.querySelectorAll('nav a,.ctas a,.under,.folio-arrow').forEach(a=>a.addE
 const hand=window.createHandPilot({hero,refresh,game:()=>game,webgl:()=>!!engine,cue});
 const game=window.orbitGame({hand,
   instrument(){
-    if(!fx&&preference!==false&&navigator.userActivation?.hasBeenActive){
-      fx=true;syncAudio();
-    }
+    if(navigator.userActivation?.hasBeenActive)armEffects();
   },
   hero,pad,currentGrip:()=>state.grip,labelsChanged:labels,deck:$('.control-deck'),locale:lang,quiet:()=>reduce.matches||freeze,tone,cue,refresh,
   move(action){

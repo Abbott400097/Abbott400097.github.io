@@ -25,34 +25,48 @@
  const unit=x=>Math.min(1,Math.max(0,x));
  function ease(x){x=unit(x);return x*x*(3-2*x)}
  const color=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')';
- function star(ctx,data,scan,progress,wash){
-   const radius=data.radius*.576;
+ // Rebuild the three projected axes from the camera-facing corner. Each
+ // axis has two antipodal tips. Only facets facing the viewer are painted.
+ function jewel(ctx,data,scan,progress,wash){
+   const {radius:r,corners}=data;
+   if(!r)return;
+   const [a,b,c]=[1,3,5].map(i=>corners[0].map((u,j)=>(u-corners[i][j])/(1.94*r)));
+   const cross=(u,v)=>Math.abs(u[0]*v[1]-u[1]*v[0]);
+   const axes=[a,b,c].map((v,i)=>{
+     const z=cross([b,c,a][i],[c,a,b][i]);
+     const length=Math.hypot(...v,z)||1;
+     return [v[0]/length,v[1]/length,z/length];
+   });
+   const scale=[.514,.575,.514],faces=[];
+   for(let k=0;k<8;k++){
+     const sign=axes.map((_,i)=>k&(1<<i)?1:-1);
+     const normal=[0,1,2].map(j=>axes.reduce((total,v,i)=>total+v[j]*sign[i]/scale[i],0));
+     if(normal[2]<=0)continue;
+     const len=Math.hypot(...normal)||1;
+     const key=(-normal[0]*.48-normal[1]*.76+normal[2]*.45)/len;
+     const light=unit(.32+.7*key+.1*wash);
+     const points=axes.map((v,i)=>[r*scale[i]*sign[i]*v[0],r*scale[i]*sign[i]*v[1]]);
+     faces.push({points,light,depth:normal[2]});
+   }
    ctx.save();
    if(!scan&&data.shadow.length){
-     const d=data.radius*.586/15;
-     ctx.beginPath();ctx.rect(-radius,-radius,2*radius,2*radius);
-     for(const [y,l,r] of data.shadow)ctx.rect((l-15.5)*d,(y-15.5)*d,(r-l)*d,d);
+     const d=r*.586/15;
+     ctx.beginPath();ctx.rect(-r,-r,2*r,2*r);
+     for(const [y,l,h] of data.shadow)ctx.rect((l-15.5)*d,(y-15.5)*d,(h-l)*d,d);
      ctx.clip('evenodd');
    }
-   const points=[];
-   for(let i=0;i<10;i++){
-     const a=i*Math.PI/5,r=radius*(i%2?.449:1);
-     points.push([Math.sin(a)*r,-Math.cos(a)*r]);
-   }
-   ctx.beginPath();
-   for(const p of points)ctx.lineTo(...p);
-   ctx.closePath();
-   ctx.fillStyle=color([226,136,69],[245,194,61],progress);
-   ctx.globalAlpha=.27+.65*progress;
-   ctx.fill();
-   ctx.strokeStyle='#ffedbc';ctx.lineWidth=.69;ctx.stroke();
-   ctx.globalAlpha=.4+.53*progress;
-   const shade=[.99,.57,.81,.13,.48,.06,.6,.21,1,.56];
-   for(let i=0;i<10;i++){
-     const a=shade[i]+wash*.15;
-     const amber=[193+a*62,90+a*101,39+a*78],yellow=[218+a*37,150+a*93,36+a*87];
-     ctx.fillStyle=color(amber,yellow,progress);
-     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(...points[i]);ctx.lineTo(...points[(i+1)%10]);ctx.fill();
+   ctx.lineJoin='round';ctx.lineWidth=.7;
+   for(const {points,light:f} of faces.sort((l,h)=>l.depth-h.depth)){
+     ctx.beginPath();
+     for(const xy of points)ctx.lineTo(...xy);
+     ctx.closePath();
+     const gradient=ctx.createLinearGradient(0,-r*.53,0,r*.53);
+     gradient.addColorStop(0,color([151+104*f,49+146*f,22+93*f],[194+61*f,101+145*f,14+100*f],progress));
+     gradient.addColorStop(1,color([121+134*f,36+134*f,11+62*f],[151+104*f,65+166*f,9+73*f],progress));
+     ctx.globalAlpha=.58+.34*progress;
+     ctx.fillStyle=gradient;ctx.fill();
+     ctx.globalAlpha=.38+.28*progress;
+     ctx.strokeStyle='#ffe7a7';ctx.stroke();
    }
    ctx.restore();
  }
@@ -105,7 +119,7 @@
      if(!data||frame.cy<-.16||frame.cy>1.16)return;
      ctx.save();
      ctx.setTransform(1.5,0,0,1.5,1215*frame.cx,1140*frame.cy);
-     star(ctx,data,scan,ease(gold-2),wash);
+     jewel(ctx,data,scan,ease(gold-2),wash);
      edging(ctx,data,scan,gold,wash);
      ctx.restore();
    }

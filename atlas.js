@@ -169,6 +169,10 @@
     related.textContent=(zh()?'相关工具有':' Related tools include ')+adjacent+(zh()?'。':'.');
     get('.at-copy').append(related);
   }
+  function toolSound(id) {
+    const pan=(nodes[id].x/Math.max(1,w)-.5)*1.15;
+    document.dispatchEvent(new CustomEvent('studio-tone',{detail:{name:'map-tool',level:id,pan}}));
+  }
   function select(id, animate=true) {
     current=id;
     const active=nodes[current];
@@ -190,6 +194,7 @@
       }
     });
     note();
+    if(animate)toolSound(id);
     if(animate)atlas.dispatchEvent(new CustomEvent('tool-light',{bubbles:true,detail:{id,origin:active.button}}));
   }
 
@@ -330,7 +335,11 @@
     });
     b.addEventListener('pointerleave',()=>{clearTimeout(dwell);dwell=0});
     b.addEventListener('focus',()=>{if(current!==id)select(id)});
-    b.addEventListener('click',()=>{if(current!==id)select(id)});
+    // Pointer selection sounds on press. A long drag must not replay it on release.
+    b.addEventListener('click',e=>{
+      if(current!==id)select(id);
+      else if(!e.detail)toolSound(id);
+    });
     b.addEventListener('keydown',e=>{
       if(e.altKey ||e.ctrlKey ||e.metaKey ||e.isComposing)return;
       const keys = ['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'];
@@ -342,7 +351,7 @@
     });
     b.addEventListener('pointerdown',e=>{
       if(drag || !e.isPrimary || e.button!==0)return;
-      if(current!==id)select(id);
+      if(current!==id)select(id);else toolSound(id);
       b.setPointerCapture(e.pointerId);
       b.classList.add('moving');
       drag={pointer:e.pointerId,id,ox:e.clientX-n.x,oy:e.clientY-n.y};

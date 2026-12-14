@@ -111,35 +111,58 @@ window.makeCrystal = function makeCrystal(T, size) {
         float attenuation=1.-smoothstep(.65,.99,max(abs(s.z),max(abs(s.x),abs(s.y))));
         return lum*attenuation*fine(d,.041);
       }
-      // Intersect the incoming sightline with one central focal plane. Rays
-      // arriving through adjacent faces resolve to the very same star.
-      vec2 focus(vec3 p,vec3 ray) {
-        vec3 o=mat3(viewMatrix)*(basis*p),d=mat3(viewMatrix)*(basis*ray);
-        return o.xy-d.xy*(o.z/min(-.0001,d.z));
+      // The inner cut is a suspended octahedron. In its local frame each
+      // opposing pair of triangular faces is one slab, |x ± y ± z| <= r.
+      vec4 cuts(vec3 p){
+        return vec4(p.x+p.y+p.z,p.x+p.y-p.z,p.x-p.y+p.z,-p.x+p.y+p.z);
       }
-      // Fold a single five-point relief into ten planar facets. The cut and
-      // its depth are constant. Only the pigment changes on the third catch.
-      vec3 seal(vec3 base,vec2 uv,float gain,float wash){
-        const float span=1.256637061;
-        float phase=atan(uv.x+1e-6,uv.y);
-        float theta=span*floor(phase/span+.5);
-        vec2 axis=vec2(sin(theta),cos(theta));
-        vec2 tangent=vec2(axis.y,-axis.x);
-        vec2 p=vec2(dot(uv,tangent),dot(uv,axis));
-        vec2 slope=vec2(.928,.373);
-        float dist=dot(vec2(abs(p.x),p.y-.576),slope);
-        float aa=clamp(.53*length(fwidth(uv)),.005,.065);
-        float shape=1.-smoothstep(-aa,aa,dist);
-        vec2 normal=axis*slope.y+sign(p.x)*tangent*slope.x;
-        float shade=sat(.51+.39*dot(normal,vec2(-.69,.73))-.08*dist);
-        float crease=1.-smoothstep(.0,aa*1.18,abs(p.x));
-        float cut=1.-smoothstep(.0,aa*1.65,abs(dist));
-        vec3 amber=mix(vec3(.22,.033,.008),vec3(1.21,.55,.19),shade);
-        vec3 yellow=mix(vec3(.55,.206,.008),vec3(1.56,1.04,.13),shade);
-        vec3 ink=mix(amber,yellow,gain);
-        ink+=vec3(1.,.74,.32)*(.08*crease+.23*cut+.105*wash);
-        float shadeEdge=fine(dist,.057)*(.09+.35*gain);
-        return mix(base*(1.-shadeEdge),ink,shape*(.39+.588*gain));
+      vec3 inclusion(vec3 glass,vec3 origin,vec3 ray,float gain,float wash){
+        vec3 viewRay=basis*ray;
+        // Tip the long axis off the block's axes so the jewel cuts
+        // diagonally across them as the assembly turns.
+        const mat2 tilt=mat2(.921061,.389418,-.389418,.921061);
+        origin.yz=tilt*origin.yz;ray.yz=tilt*ray.yz;
+        float angle=.34+.21*clock;
+        mat2 turn=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+        origin.xz=turn*origin.xz;
+        ray.xz=turn*ray.xz;
+        origin.y-=.028*sin(clock*1.36);
+        origin.y*=.89;ray.y*=.89;
+        vec4 q=cuts(origin),d=cuts(ray);
+        d=mix(vec4(-1.),vec4(1.),step(vec4(0.),d))*max(abs(d),vec4(.0001));
+        const float radius=.519;
+        vec4 u=(radius-q)/d,v=(-radius-q)/d;
+        vec4 lo=min(u,v),hi=max(u,v);
+        float enter=max(max(lo.x,lo.y),max(lo.z,lo.w));
+        float leave=min(min(hi.x,hi.y),min(hi.z,hi.w));
+        float chord=leave-enter;
+        float aa=clamp(fwidth(chord)*.52,.008,.064);
+        float coverage=smoothstep(-aa,aa,chord);
+        vec3 hit=origin+ray*enter;
+        vec3 normal=sign(hit)*vec3(.59847,.53264,.59847);
+        vec3 n=normal;
+        n.xz=vec2(dot(turn[0],normal.xz),dot(turn[1],normal.xz));
+        n.yz=vec2(dot(tilt[0],n.yz),dot(tilt[1],n.yz));
+        n=basis*n;
+        float key=dot(n,normalize(vec3(-.53,.81,.48)));
+        float fill=dot(n,normalize(vec3(.83,-.46,.27)));
+        float shade=sat(.27+.67*key+.13*max(0.,fill)+.12*(1.-sat(chord))+.22*hit.y);
+        shade=shade*shade*.72+shade*.28;
+        float edgeDist=min(abs(hit.x),min(abs(hit.y),abs(hit.z)));
+        float ridge=hairline(edgeDist,.0055);
+        float flash=pow(sat(dot(reflect(viewRay,n),
+                                normalize(vec3(-.33,.67,.65)))),19.);
+        vec3 amber=mix(vec3(.081,.011,.002),vec3(1.38,.53,.116),shade);
+        vec3 yellow=mix(vec3(.278,.061,.002),vec3(1.63,1.03,.115),shade);
+        vec3 body=mix(amber,yellow,gain);
+        // Thin tips transmit more light. The shell's original reflection,
+        // including the corner seams, is added over the cut in main().
+        body+=pearl*(.24*ridge+.155*fine(chord,.052)+.26*flash+.1*wash);
+        body*=.77+.23*exp(-.72*max(enter,0.));
+        // Colour bled into the nearby amber, strongest below the point.
+        glass+=gold*fine(chord,.121)*(.035+gain*.07);
+        body+=glass*(.07+.16*sat(chord));
+        return mix(glass,body,coverage*(.60+.34*gain));
       }
       void main() {
         vec3 n=normalize(outward);
@@ -158,10 +181,16 @@ window.makeCrystal = function makeCrystal(T, size) {
         float lightAngle=dot(wn,normalize(vec3(-.5,.82,.54)));
         float foot=sat(.28-.67*world.y);
         float fragment=fine(world.x*.73+world.y*.34+.27*world.z-.28*sin(clock*.47),.31);
-        vec3 c=mix(transmitted,reflected,fresnel*.40);
+        vec3 c=transmitted;
         float sink=1.-smoothstep(-.19,1.,.43+.63*world.y-.38*world.x+.25*wn.y);
         c*=.24+sink*.82;
         c+=fire*(.01+.0087*height+.27*foot*fragment);
+        float wash=fine(world.x+.34*world.y-(wave-.32)*5.,.29)*smoothstep(0.,.18,wave);
+        // Refraction through a thin sleeve, then back into the lower-index
+        // cavity. The tiny lateral displacement changes from face to face.
+        float sleeve=.093/max(.35,-dot(glassRay,n));
+        c=inclusion(c,p+glassRay*sleeve,rd,smoothstep(2.,3.,award),wash);
+        c=mix(c,reflected*(.24+sink*.82),fresnel*.40);
         c+=gold*(.13+energy*.22)*fine(rim,.062);
         c+=pearl*sq(sat(.56+.58*lightAngle))*(.089+.28*energy)*bevel;
         c+=pearl*hairline(rim-.044,.0045)*(.16+.79*fragment);
@@ -175,10 +204,6 @@ window.makeCrystal = function makeCrystal(T, size) {
         float ticks=step(.095,nearestCorner)*(1.-smoothstep(.115,.29,nearestCorner));
         c+=pearl*.57*hairline(rim-.098,.0045)*ticks;
         c+=pearl*.33*hairline(rim-.123,.003)*fine(nearestCorner-.13,.043);
-        vec2 uv=focus(p,rd);
-        float wash=fine(uv.x+.34*uv.y-(wave-.32)*5.,.29)*smoothstep(0.,.18,wave);
-        float heart=smoothstep(2.,3.,award);
-        c=seal(c,uv,heart,wash);
         // Soft edge dye, confined to the bevel. Cooler natural reflections
         // on the flats remain visible between successful catches.
         float width=clamp(fwidth(rim)*.58,.011,.052);

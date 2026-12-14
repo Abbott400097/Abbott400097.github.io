@@ -178,11 +178,38 @@ window.portfolioSound=function(){
     if(!active||![f,vol,length,shift,delay].every(Number.isFinite))return;
     note(clamp(f,30,7000),clamp(vol*1.45,0,.19),clamp(length,.018,3),clamp(delay,0,3),clamp(shift,.18,2.5));
   }
-  function cue(name,level=1){
+  function resume(){
+    if(active&&ctx&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});
+  }
+  // A shared D major scale. A node keeps its pitch while
+  // crossing the sphere. Motion moves its sound across the stereo field.
+  function mapTone(name,id,pan){
+    const index=Math.abs(Math.round(Number(id)||0));
+    const pitch=[62,69,74,66,76,71,78,64,81,73][index%10];
+    const side=clamp(Number(pan)||0,-.7,.7);
+    if(name==='map-turn'){
+      // Short, damped travel notches, one per arc, never per input sample.
+      tap(0,.33,.84+.042*(index%4),side);
+      note(freq([62,66,69,71,74,71,69,66][index%8]),.054,.26,0,.992,side,'sine',.006);
+    }else if(name==='map-select'){
+      tap(0,.57,1.02,side);
+      bell(pitch,.117,.97,.008,side);
+      bell(pitch+7,.076,.83,.084,-side*.42);
+      bell(pitch+12,.048,.7,.154,side*.3);
+    }else if(name==='map-release'){
+      bell(69,.062,.32,0,side);bell(62,.061,.48,.061,0);
+    }else{
+      bell(pitch,name==='map-tool'?.09:.073,.53,0,side);
+      note(freq(pitch-12),.051,.33,.001,1,side,'sine',.009);
+    }
+  }
+  function cue(name,level=1,pan=0){
     if(!active)return;
     const t=ctx.currentTime;
-    if(t-(last.get(name)??-1)<(name==='tick'?.055:.085))return;
+    const interval=name==='map-turn'?.105:name==='map-tool'?.16:name==='tick'?.055:.085;
+    if(t-(last.get(name)??-1)<interval)return;
     last.set(name,t);
+    if(name.startsWith('map-')){mapTone(name,level,pan);return}
     if(musical&&name!=='tick'){
       ramp(duck,.36,.026);duck.gain.linearRampToValueAtTime(1,t+((name==='gold'||name==='final')?1.45:.56));
     }
@@ -237,5 +264,5 @@ window.portfolioSound=function(){
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('pagehide',()=>{away=true;sync()});
   window.addEventListener('pageshow',()=>{away=false;sync()});
-  return {enable,music,tone,cue};
+  return {enable,music,tone,cue,resume};
 };
