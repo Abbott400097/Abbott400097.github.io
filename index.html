@@ -30,7 +30,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="night.css">
 <link rel="stylesheet" href="projects.css">
 <link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="signature.css">
+<link rel="stylesheet" href="signature.css?v=gold-1">
 <link rel="stylesheet" href="contact.css">
 <script defer src="campus.js"></script>
 <script defer src="site.js"></script>
@@ -38,11 +38,11 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="figures.js"></script>
 <script defer src="lab/three.min.js"></script>
 <script defer src="mechanism.js"></script>
-<script defer src="crystal.js"></script>
-<script defer src="stage.js"></script>
-<script defer src="atmosphere.js"></script>
-<script defer src="orbit.js"></script>
-<script defer src="motion.js"></script>
+<script defer src="crystal.js?v=gold-1"></script>
+<script defer src="stage.js?v=gold-1"></script>
+<script defer src="atmosphere.js?v=gold-1"></script>
+<script defer src="orbit.js?v=gold-1"></script>
+<script defer src="motion.js?v=gold-1"></script>
 <script defer src="projects.js"></script>
 <script defer src="atlas.js"></script>
 </head>
@@ -86,12 +86,13 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
   <div class="stage-main">
     <img id="backstop" src="assets/start.webp" width="810" height="760" alt="" fetchpriority="high">
     <canvas id="engine" width="810" height="760" aria-hidden="true"></canvas>
+    <div id="verdict" aria-hidden="true" hidden><span></span><strong></strong><small></small></div>
     <button class="touch" data-title="Click to catch the cube. Drag to orbit. Use the arrow keys to turn the hand.|点击抓取方块，拖动或用方向键旋转机械手。" aria-describedby="hint"></button>
   </div>
   <div class="page intro">
    <div class="bio">
     <div class="kicker mono"><i class="beacon"></i><span data-zh="机器人学习　/　具身智能">Robot Learning &nbsp;/&nbsp; Embodied AI</span></div>
-    <h1 id="name" data-zh="李秉羲">B<span class="letter dot"><span class="stem">i</span></span>ngx<span class="letter dot"><span class="stem">i</span></span> L<span class="letter dot"><span class="stem">i</span></span></h1>
+    <h1 id="name" data-zh="李秉羲"><span class="foil">B</span><span class="letter dot"><span class="stem">i</span></span><span class="foil">ngx</span><span class="letter dot"><span class="stem">i</span></span> <span class="foil">L</span><span class="letter dot"><span class="stem">i</span></span></h1>
     <div class="idline"><span lang="zh-CN" data-zh="Bingxi Li">李秉羲</span><i></i><span class="mono" data-zh="北卡罗来纳州　•　教堂山">Chapel Hill, NC</span></div>
     <p class="lead" data-zh="我研究机器人如何记住过去的动作，<br>以及如何灵巧地操控物体。">I study how robots <em>remember</em> past actions and learn to use their hands.</p>
     <p class="affil"><span data-zh="本科就读于">Undergraduate at </span><a href="#education" data-zh="北卡罗来纳大学教堂山分校">UNC Chapel Hill</a><span data-zh="。">.</span><br><span data-zh="研究实习于">Research intern at </span><a href="#vla-memory" data-zh="佐治亚理工学院 TASL">Georgia Tech’s TASL</a><span data-zh="。">.</span></p>
@@ -103,6 +104,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
   </div>
   <div class="reticle" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   <div class="locator mono" id="hint"><i></i><span data-zh="拖动旋转 · 轻点抓取">Drag to orbit · Tap to grasp</span></div>
+  <canvas id="gilt" aria-hidden="true" hidden></canvas>
   <div id="lock-on" aria-hidden="true" hidden><i></i><b></b></div>
   <div class="base page">
    <div class="locale mono"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg><time id="now">ET</time><span class="divider"></span><span data-zh="教堂山">Chapel Hill</span></div>
@@ -114,7 +116,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
    </div>
    <div id="orbit-console" role="group" hidden>
      <div class="orbit-caption" id="orbit-instruction" role="status" aria-atomic="true"></div>
-     <span class="orbit-track" aria-hidden="true"><i></i><i></i><i></i></span>
+     <span class="orbit-score" aria-hidden="true"><span class="orbit-track"><i></i><i></i><i></i></span><b>000</b></span>
      <button id="strike" aria-describedby="orbit-instruction"><span>Catch</span><kbd>Space</kbd></button>
      <button id="quit-orbit" data-title="End game|退出挑战"><svg class="ic" aria-hidden="true"><use href="#cross"/></svg></button>
    </div>

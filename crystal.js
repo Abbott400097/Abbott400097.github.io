@@ -4,7 +4,7 @@ window.makeCrystal = function makeCrystal(T, size) {
   'use strict';
   const object = new T.Group();
   const uniforms = {
-    side:{value:size}, clock:{value:0}, energy:{value:0}
+    side:{value:size}, clock:{value:0}, energy:{value:0}, stamp:{value:0}
   };
   const material = new T.ShaderMaterial({
     uniforms,
@@ -25,7 +25,7 @@ window.makeCrystal = function makeCrystal(T, size) {
     fragmentShader: `
       varying vec3 point, outward, incident;
       varying mat3 basis;
-      uniform float clock,energy;
+      uniform float clock,energy,stamp;
       const vec3 gold=vec3(1.,.59,.118);
       const vec3 fire=vec3(1.,.203,.017);
       const vec3 pearl=vec3(1.,.83,.58);
@@ -148,7 +148,12 @@ window.makeCrystal = function makeCrystal(T, size) {
         c+=vec3(.004,.006,.012);
         c=pow(max(c,vec3(.0001)),vec3(1.06,1.07,1.05));
         c*=.98+energy*.34+.026*sin(clock*1.4);
-        gl_FragColor=vec4(c,1.);
+        // Recompose the amber spectrum after refraction. Keep white speculars.
+        vec3 lit=c;
+        if(stamp>1.5) lit=vec3(c.r*1.11,c.g*.74+c.r*.46,c.b*1.12+c.g*.14);
+        else if(stamp>.5) lit=vec3(c.b*.92+c.g*.032,c.r*.93,c.g*.66+c.r*.48);
+        else if(stamp<-.5) lit=vec3(c.r*1.12,c.g*.25+c.b*.37,c.b*.98+c.r*.095);
+        gl_FragColor=vec4(lit,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -217,16 +222,18 @@ window.makeCrystal = function makeCrystal(T, size) {
       }`,
     fragmentShader:`
       varying vec2 coord;
-      uniform float energy;
+      uniform float energy,stamp;
       void main(){
         float r=dot(coord,coord);
         float softness=(exp(-10.*r)*.24+exp(-4.9*r)*.035)*(1.-smoothstep(.55,1.,r));
-        gl_FragColor=vec4(1.,.41,.08,softness*(1.+energy*.61));
+        vec3 glow=stamp>1.5?vec3(1.,.79,.13):stamp>.5?vec3(.17,1.,.87):stamp<-.5?vec3(1.,.13,.27):vec3(1.,.41,.08);
+        gl_FragColor=vec4(glow,softness*(1.+energy*.61));
       }`
   }));
   halo.frustumCulled=false;
   object.add(halo);
-  return {object,update(time,energy=0) {
+  return {object,update(time,energy=0,grade=0) {
+    uniforms.stamp.value=grade;
     uniforms.clock.value=time;
     uniforms.energy.value=Math.max(0,Math.min(1,energy));
   }};

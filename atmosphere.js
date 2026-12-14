@@ -14,10 +14,12 @@ window.starfield=function(canvas){
  }
  gc.putImageData(tile,0,0);
  const texture=ctx.createPattern(grain,'repeat');
- let w,h,R,grad;
+ let w,h,R,grad,bronze;
  function resize(W,H){
    w=W;h=H;R=Math.min(1.75,devicePixelRatio,Math.sqrt(3200000/(W*H)));
    canvas.width=Math.floor(W*R);canvas.height=Math.floor(H*R);ctx.setTransform(R,0,0,R,0,0);
+   bronze=ctx.createLinearGradient(0,0,w,0);
+   bronze.addColorStop(0,'rgba(248,173,74,.18)');bronze.addColorStop(.47,'#bb8235');bronze.addColorStop(.8,'#ffd97f');bronze.addColorStop(1,'#9f6a21');
    grad=ctx.createLinearGradient(0,0,w,0);
    grad.addColorStop(0,'rgba(63,118,201,.12)');grad.addColorStop(.28,'rgba(72,131,224,.3)');grad.addColorStop(.55,'rgba(147,198,245,.79)');
    grad.addColorStop(.75,'rgba(128,166,230,.94)');grad.addColorStop(1,'rgba(84,144,201,.44)');
@@ -34,15 +36,15 @@ window.starfield=function(canvas){
    return baseline+s*(.054*Math.sin(t*.41+u*9.2+m*1.6)+.063*Math.sin(u*6.11-m*1.1-t*.24)+m*.114+.019*Math.sin(u*12.6+m*2-t*.42)-.265*u);
  }
  function draw(t,cx,cy,unit,scene){
-   const {x,y,grip,scan,light,impulse,swirl}=scene;
+   const {x,y,grip,scan,light,impulse,swirl,gold:level=0,grade=0}=scene;
    ctx.clearRect(0,0,w,h);
-   const mobile=w<761, weight=mobile?.66:1,blue=light?'#446789':'#b4d6ff',white=light?'#394d6b':'#f6f5e8',gold=light?'#993814':'#ffad70';
+   const mobile=w<761, weight=mobile?.66:1,blue=level>=1.5?(light?'#8c6225':'#ffe4ae'):light?'#446789':'#b4d6ff',white=light?'#394d6b':'#f6f5e8',gold=level>.48?(light?'#8e5c0e':'#ffce58'):light?'#993814':'#ffad70';
    const base=mobile?h*.981:h*.89;
    const size=mobile?w*.95:h;
    ctx.save();
    ctx.globalCompositeOperation=light?'source-over':'lighter';
    // A surface made of individually phased lines and points.
-   ctx.strokeStyle=grad;
+   ctx.strokeStyle=level>=1.5?bronze:grad;
    for(let j=0;j<44;j++){
      const m=(j-21.5)/22;
      ctx.globalAlpha=(.046+.12*Math.pow(Math.cos(j*.13),6))*(light?.77:1);
@@ -72,7 +74,34 @@ window.starfield=function(canvas){
    ctx.save();
    ctx.translate(cx,cy);
    const radius=unit*.211*(1-grip*.15);
-   const accent=scan>.5?blue:gold;
+   const accent=grade===1?(light?'#087562':'#5ff6de'):grade===-1?(light?'#ac2240':'#ff596e'):scan>.5?blue:gold;
+   // A new pair of fine, independently rotating orbital scales for each gold.
+   for(let j=0;j<3;j++){
+     const power=Math.min(1,Math.max(0,level-j));if(!power)break;
+     ctx.save();
+     const r=radius*(1.11+j*.31);
+     ctx.rotate(-.32+j*.73+t*(j%2?-.052:.044));
+     ctx.scale(1,[.93,.63,.87][j]);
+     ctx.strokeStyle=gold;ctx.lineWidth=.85;
+     ctx.globalAlpha=power*(.22+.06*j)*weight;
+     ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.stroke();
+     const ticks=96+48*j;
+     ctx.beginPath();
+     for(let m=0;m<ticks;m++){
+       const angle=tau*m/ticks+t*.06*(j+1);
+       const dx=Math.cos(angle),dy=Math.sin(angle);
+       const end=r+(m%12===0?10:m%3===0?5:2);
+       ctx.moveTo(dx*(r+1),dy*(r+1));ctx.lineTo(dx*end,dy*end);
+     }
+     ctx.stroke();
+     for(let m=0;m<=j;m++){
+       const angle=m*tau/(j+1)+t*(.23+j*.08)+j*1.4;
+       const dx=Math.cos(angle)*r,dy=Math.sin(angle)*r;
+       speck(dx,dy,12,gold,power*.11);speck(dx,dy,3.3,gold,power*.76);
+       cross(dx,dy,8,white,power*.78);
+     }
+     ctx.restore();
+   }
    // Gauged orbit rings are deliberately offset, to give parallax when the mouse moves.
    for(let i=0;i<4;i++){
      ctx.save();

@@ -44,7 +44,7 @@ const game=window.orbitGame({
   move(action){
     guided=false;drag=null;x=0;y=0;roll=0;
     manual=null;grip=Number(action==='caught');
-    if(action==='miss')spin+=Math.PI*.64;
+    if(action==='open'&&frames&&!reduce.matches)loadSpill();
     if(action==='open')spin+=Math.PI*.32;
     if(action==='caught'||action==='miss')pulse();
     labels();refresh();
@@ -179,11 +179,28 @@ function scanFallback(){
  tag.onerror=()=>{scanLoading=false;scan=0;labels();refresh()};
  document.head.append(tag);
 }
+let spillLoading=false;
+function loadSpill(){
+ if(window.spillFrames){Object.assign(frames,window.spillFrames);refresh();return}
+ if(spillLoading||frames.spill)return;
+ spillLoading=true;
+ const tag=document.createElement('script');tag.src='assets/spill-poses.js';
+ tag.onload=()=>{if(window.spillFrames)loadSpill()};
+ tag.onerror=()=>{spillLoading=false};
+ document.head.append(tag);
+}
 function lookup(){
  if(state.scan>.01&&!frames.xray)scanFallback();
  const closed=state.grip>.018;
- const m=state.scan>.5&&frames.xray?(closed?'holdScan':'xray'):(closed?'capture':'orbit');
- const s=closed?state.grip:game.active()?.5:Math.max(0,Math.min(1,.5+state.roll*.013+Math.sin(t*.61)*.31+state.x*.14));
+ let m=state.scan>.5&&frames.xray?(closed?'holdScan':'xray'):(closed?'capture':'orbit');
+ let s=closed?state.grip:game.active()?.5:Math.max(0,Math.min(1,.5+state.roll*.013+Math.sin(t*.61)*.31+state.x*.14));
+ if(frames.spill&&game.active()){
+   if(state.spill>0){
+     m=state.scan>.5?'spillScan':'spill';s=state.spill;
+   }else if(state.grade>0&&state.grip===1){
+     m=state.scan>.5?'winScan':'win';s=state.grade-1;
+   }
+ }
  const k=Math.round(s*(frames[m].length-1)),f=frames[m][k];
  if(frameIndex!==m+k){
    frameIndex=m+k;back.src=f.src;
@@ -209,6 +226,10 @@ function paint(time,force=false){
    changed=true;state[key]+=d*(reduce.matches?1:1-Math.exp(-dt*rate));
  };
  smooth('x',x,6);smooth('y',y,6);smooth('roll',roll,drag?17:7);
+ if(!game.active()){
+   state.grade=state.spill=0;state.metal=game.stroke.metal;state.gold=game.stroke.gold;
+   state.wave=-1;
+ }
  if(game.active()){
    Object.assign(state,game.stroke);
  }else if(manual){
@@ -224,14 +245,20 @@ function paint(time,force=false){
    }
    changed=true;
  }else{
-   state.slip=state.compression=0;state.flash=(state.flash||0)*Math.exp(-dt*5.5);
+   state.compression=0;state.flash=(state.flash||0)*Math.exp(-dt*5.5);
    smooth('grip',guided?greeting():grip,guided?10:(grip?5.2:4.2));
  }
  smooth('scan',scan,16);smooth('spin',spin,6);smooth('swirl',swirl,3.5);
  smooth('scroll',reduce.matches||freeze?0:Math.max(0,Math.min(.93,(scrollY-baseline)/H)),7);
  state.impulse*=Math.exp(-dt*2.37);
  const pose=engine?engine.render(t,state):frames?lookup():null;
- const cx=ax+w*(pose?.cx??.49),cy=ay+h*(pose?.cy??.3);
+ let cx=ax+w*(pose?.cx??.49),cy=ay+h*(pose?.cy??.3);
+ if(state.spill){
+   // Let the release ring settle softly above the palm while the cube exits.
+   const k=Math.min(1,Math.max(0,Math.min((state.spill-.23)/.24,(.94-state.spill)/.14)));
+   const smooth=k*k*(3-2*k);
+   cx+=(ax+.49*w-cx)*smooth;cy+=(ay+.316*h-cy)*smooth;
+ }
  if(pose&&engine)hero.classList.add('ready');
  hero.style.setProperty('--gx',cx.toFixed(1)+'px');
  hero.style.setProperty('--gy',cy.toFixed(1)+'px');

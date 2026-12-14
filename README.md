@@ -12,7 +12,11 @@ The personal site lives at the root. `UNC/`, `final-study/` and `project/` are s
 
 Drag the palm to rotate it, or tap to grasp and release. Focus it to use arrow keys or Home. Use X-ray to inspect each joint chain. The sound control is opt-in. The motion control pauses the scene. The interface respects reduced motion and suspends the hero when a dialog takes focus or the scene leaves the viewport. Swipe the project carousel and drag the skills diagram in About.
 
-Select Play to start three rounds. Tap the hand, select Catch or press Space when the two rings meet. The closing rings synchronize the drop and finger motion. On contact, the wrist settles and a hit lights a dot in the English name. The pause control suspends the current round. In reduced motion, watch for the cue light. Escape exits. The challenge is a timing game for visitors and does not measure the performance of a policy.
+Select Play to start three rounds. Tap the hand, select Catch or press Space when the two rings meet. The closing rings synchronize the drop and finger motion. At contact, the wrist settles and the English i dots and the three score markers record the result. A perfect catch earns 100 points and a gold star, a regular catch earns 60 and a mint check, and a miss gets zero and a coral cross. On a miss, the block rolls off the palm before a new one drops in from above.
+
+Each perfect catch sweeps light across the page and builds up a gold finish. The first colors the wordmark and dial, the second adds champagne highlights to the alloy, and the third turns the whole scene gold. Misses leave earned levels intact. Leaving the game keeps the finish for the current page. Replay or reload to return to silver.
+
+The pause control suspends the current round. In reduced motion, watch for the cue light. Escape exits. The challenge is a timing game for visitors and does not measure the performance of a policy.
 
 Both addresses in Contact are mailto links. The adjacent controls copy each address. If the browser blocks copying, the address is selected for manual copying.
 
@@ -22,7 +26,7 @@ Both addresses in Contact are mailto links. The adjacent controls copy each addr
 - `contact.css` styles the two contact rows. For address updates, change the corresponding link text, mailto URL and JSON-LD in `index.html`.
 
 - `mechanism.js` builds the hand. `stage.js` handles the lighting, camera and joint view. `crystal.js` defines the cube shader. `atmosphere.js` draws the trails, stars and orbital paths.
-- `motion.js` coordinates animation, input, audio and the fallback. For browsers without WebGL 2 or using ?flat, `poses.js` supplies 66 synchronized frames. A further 50 frames load from `assets/scan-poses.js` on the first X-ray request. In fallback mode the hand uses discrete angles and fixed grasp frames.
+- `motion.js` coordinates animation, input, audio and the fallback. For browsers without WebGL 2 or using ?flat, `poses.js` supplies 66 synchronized frames. A further 50 frames load from `assets/scan-poses.js` on the first X-ray request. Starting a game with motion enabled in fallback mode loads four result poses and two 37-frame roll-and-refill sequences from assets/spill-poses.js. In fallback mode the hand uses discrete angles and fixed grasp frames.
 - `night.css` defines the visual treatment. `atlas.js` and `projects.js` enhance existing content with the skills network and project carousel.
 
 - `index.html` holds the English page and Chinese translations in the data-zh attributes.

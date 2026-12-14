@@ -56,6 +56,7 @@ window.kineticScene=function(host){
   const anchor=new V(),orientation=new T.Quaternion();
   // Optical scan alternates solid alloy with a section through the internal joints.
   const ray=new T.ShaderMaterial({
+    uniforms:{patina:{value:0}},
     vertexShader:`varying vec3 N,V,P;
     void main(){
       vec4 v=modelViewMatrix*vec4(position,1.);
@@ -63,14 +64,14 @@ window.kineticScene=function(host){
       N=normalMatrix*normal; V=-v.xyz;
       gl_Position=projectionMatrix*v;
     }`,
-    fragmentShader:`varying vec3 N,V,P;
+    fragmentShader:`varying vec3 N,V,P; uniform float patina;
     void main(){
       vec3 n=normalize(N),v=normalize(V);
       float line=pow(abs(1.-abs(dot(n,v))),2.);
       float hatch=pow(.5+.5*cos((P.y+.3*P.x)*3.2),4.);
       float face=max(0.,dot(n,normalize(vec3(.5,1.,.52))));
       float rim=.016+line*.35+face*.032+hatch*.029;
-      gl_FragColor=vec4(vec3(.37,.81,1.)*(.70+line*.45),rim);
+      gl_FragColor=vec4(mix(vec3(.37,.81,1.),vec3(1.,.71,.23),patina)*(.70+line*.45),rim);
     }`,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
   let scanned=false;
   const parts=[];
@@ -109,10 +110,32 @@ window.kineticScene=function(host){
       }
     }
   }
+  // The polished housings and fasteners keep their original roughness.
+  const alloys=new Map();
+  for(const [,m] of parts){
+    if(!m.color||alloys.has(m)||m.metalness<.6)continue;
+    const c=m.color;
+    const finish=c.r>.9&&c.b<.1?0xffb738:c.r>.73?0xffc355:c.r>.46?0xefaa42:c.r>.19?0xb57a31:0x443223;
+    alloys.set(m,[c.clone(),new T.Color(finish)]);
+  }
+  const smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
+  const turn=new T.Quaternion(),axis=new V(.82,.13,.56).normalize();
+  let plating=-1;
+  function gild(g){
+    if(g===plating)return;
+    plating=g;ray.uniforms.patina.value=g;
+    for(const [m,[a,b]] of alloys)m.color.copy(a).lerp(b,g);
+    key.color.setRGB(.745+.255*g,.831-.05*g,1-.56*g);
+    rim.color.setRGB(.15+.85*g,.376+.12*g,1-.9*g);
+    floor.color.setRGB(.246+.15*g,.342-.094*g,.617-.49*g);
+    signal.color.setRGB(1,.413+.35*g,.125);
+  }
   function render(t,state){
-    let {x=0,y=0,grip=0,roll=0,scan=0,scroll=0,spin=0,compression=0,flash=0,slip=0}=state;
-    const yaw=91+13*x+10*Math.sin(.5*t)+roll;
-    const angle=65-4*y+3*Math.cos(.64*t)-9*grip+2.8*compression;
+    let {x=0,y=0,grip=0,roll=0,scan=0,scroll=0,spin=0,compression=0,flash=0,spill=0,grade=0,metal=0}=state;
+    gild(metal);
+    const tip=smooth(spill/.31)*(1-smooth((spill-.34)/.37));
+    const yaw=91-19*tip+13*x+10*Math.sin(.5*t)+roll;
+    const angle=65+8*tip-4*y+3*Math.cos(.64*t)-9*grip+2.8*compression;
     model.rotation.set(12*D,(-11+x*6)*D,0,'YXZ');
     model.rotateZ(angle*D);model.rotateY(yaw*D);
     const mx=12+6*x,my=-50+6*y+5*Math.sin(t*.9)-9*compression+4*Math.sin(grip*Math.PI);
@@ -123,16 +146,42 @@ window.kineticScene=function(host){
     anchor.set(-2,91,73).applyQuaternion(wrist.quaternion).applyQuaternion(model.quaternion).add(model.position);
     // The block falls faster through mid-flight, then shares the wrist transform.
     // Thumb and fingertips still have the last part of their stroke to close.
-    const fall=Math.min(1,Math.pow(grip,1.36)/.87);
+    const seat=spill>0&&spill<.56?.74:grip;
+    const fall=Math.min(1,Math.pow(seat,1.36)/.87);
     const contact=fall*fall*(3-2*fall);
     glass.object.position.lerp(anchor,contact);
-    glass.object.position.x+=slip*25;
-    glass.object.position.y+=Math.sin(grip*Math.PI)*3.5+slip*20;
+    glass.object.position.y+=Math.sin(seat*Math.PI)*3.5;
     glass.object.scale.setScalar(1-.22*contact);
     glass.object.rotation.set(.43+.29*Math.sin(t*.54)+grip*.5+y*.6,.64+t*.29+spin+x*.58+roll*.014,.21*Math.cos(t*.68)+.16+spin*.18,'XYZ');
     orientation.copy(model.quaternion).multiply(wrist.quaternion);
     glass.object.quaternion.slerp(orientation,Math.min(1,contact*1.13));
-    glass.update(t,.18+grip*.66+flash*.71);
+    if(spill>0&&spill<.56){
+      // Rock over an edge, then fall freely in front of the fingers.
+      const k=spill/.34,edge=Math.min(1,k),air=Math.max(0,k-1);
+      const path=edge*edge*(1.65-.65*edge)+1.35*air;
+      const tilt=path*Math.PI*.91;
+      const pos=glass.object.position;
+      pos.x-=35*path;
+      pos.y-=27*path+386*air*air-3.8*Math.sin(Math.PI*edge)**2;
+      pos.z+=99*smooth(spill/.4)+34*air;
+      turn.setFromAxisAngle(axis,tilt);
+      glass.object.quaternion.premultiply(turn);
+      glass.object.scale.setScalar(1-.22*contact+.058*edge);
+    }else if(spill>=.56){
+      // The old block has cleared the frustum. A fresh one drops in and
+      // settles on a lightly damped virtual spring over the open palm.
+      grade=0;
+      const drop=Math.max(0,(spill-.585)/.255);
+      const q=Math.max(0,drop-1);
+      const lift=drop<1?1-drop*drop:-.117*Math.sin(17.1*q)*Math.exp(-7*q)*(1-smooth(q/.62));
+      glass.object.position.y+=165*lift;
+      glass.object.position.x+=11*(1-smooth(drop));
+      glass.object.rotateZ(-.72*(1-smooth(drop*1.05))+.054*Math.sin(q*12)*(1-smooth(q/.62)));
+      glass.object.rotateX(-1.15*(1-smooth(drop*.88)));
+    }
+    glass.update(t,.18+grip*.66+flash*.71,grade);
+    warm.color.setHex(grade===2?0xffbd2d:grade===1?0x25edcd:grade===-1?0xff263e:0xff6314);
+    bounce.color.copy(warm.color);
     warm.position.copy(glass.object.position);warm.position.y-=20;bounce.position.copy(warm.position);
     bounce.position.z+=24;bounce.position.x-=20;bounce.position.y-=18;
     warm.intensity=59000*(1-.74*grip+flash*.31);bounce.intensity=8500*(1-.72*grip);
