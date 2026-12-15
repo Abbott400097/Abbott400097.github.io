@@ -9,6 +9,10 @@
  const enamel=['#77ceff','#19579f','#0e194a'],keel=['#94c9ff','#3561a4','#122e59'];
  const bronze=['#672516','#d85c1d','#ffb633'],sun=['#fff6bf','#ffb528','#e26419'];
  const foil=['#bf4f10','#ffbb39','#fff9cb','#ffc14a','#ff8736'];
+ const sky=['#d6f9ff','#6abbff','#1d5adc'],tangerine=['#ffdd8b','#ff8e39','#e64a1c'];
+ const underside=['#f6fcff','#c2ebff','#7cbdfc'],ivory=['#fff9e4','#fffcf5','#badbfa'];
+ const valleyInk=['#669cf2','#153d84','#0c265c'],apricot=['#ffa13b','#ffdb86','#ee7939'];
+ const blueTab=['#3163ac','#66b9eb','#cbf2ff'],whiteTab=['#94bafb','#f4fbff','#fff8e7'];
  function ease(a,b,x){
    const f=max(0,min(1,(x-a)/(b-a)));
    return f*f*(3-2*f);
@@ -68,6 +72,25 @@
      }
      ctx.closePath();ctx.fillStyle=color;ctx.fill();
    }
+   function paper(){
+     // Both colours reach the nose. The orange return stays visible even
+     // when the inner crease disappears behind the near wing during a turn.
+     const nose=project([1.2,0,0]),valley=project([-.60,.09,0]),fin=project([-.72,.37,0]);
+     const far=project([-1.03,-.14,-1.13]),near=project([-1.03,-.14,1.13]);
+     const port=project([-.66,-.11,-.18]),starboard=project([-.66,-.075,.18]);
+     const rib=project([-.78,-.14,-.48]),hem=project([-.81,-.08,.56]);
+     facet([nose,far,rib],sky);
+     facet([nose,rib,port],underside);
+     facet([port,rib,mix(rib,nose,.22)],blueTab);
+     facet([nose,port,valley],valleyInk);
+     line([nose,far,rib,port],paperEdge);
+     facet([nose,fin,valley],keel);
+     facet([nose,starboard,valley],apricot);
+     facet([nose,near,hem],tangerine);
+     facet([nose,hem,starboard],ivory);
+     facet([starboard,hem,mix(hem,nose,.22)],whiteTab);
+     line([nose,near,hem,starboard],paperEdge);
+   }
    function sheet(){
      const tip=[1.2,0,0],spine=[-.6,.09,0],faces=[];
      function face(points,paint,edge,detail){
@@ -88,10 +111,6 @@
        const paper=far?silver:pearl;
        face([tip,wing,fold],rank===2?(far?enamel:['#8dfaff','#56afff','#164391']):paper,paperEdge,([a,b,c])=>{
          const at=(u,v)=>mix(mix(b,c,v),a,u);
-         if(!rank){
-           if(!far)facet([at(.13,0),at(.186,0),at(.48,.73)],'#ff9b43');
-           return;
-         }
          // Gilded leading edge, bevel and a small exposed paper return.
          facet([a,b,at(.02,.23)],foil,goldEdge);
          facet([at(.08,.22),at(.15,.2),at(.56,.94)],rank===1?'#c76822':'#fff8d6');
@@ -280,7 +299,7 @@
    ctx.fillStyle=aura;ctx.fillRect(-2*scale,-2*scale,4*scale,4*scale);
    if(fold<1){
      if(rank>=2)sparks();
-     if(bird)phoenix();else sheet();
+     if(bird)phoenix();else if(rank)sheet();else paper();
      if(rank)inlay();
    }
    if(lock>0)satellite();

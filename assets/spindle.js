@@ -137,7 +137,10 @@ function draftingSurface(canvas,i,tx){
     c.restore();
   };
 }
+// Advance pointers, registration, illustration and sound on one clock.
+const playbackRate=1.28;
 function build(card,delay=0){
+  delay/=playbackRate;
   if(stopped()||document.hidden)return;
   end(card);seen.add(card);card.el.classList.remove('print-wait');
   const {el,i,words,input}=card;
@@ -204,7 +207,7 @@ function build(card,delay=0){
     put(box,l,top,opacity,'rotate('+angle+'deg)');
   }
   state.render=now=>{
-    const t=now-state.start;
+    const t=(now-state.start)*playbackRate;
     if(t>=settled+545){end(card);return}
     const phase=(at,len)=>smooth((t-at)/len);
     const hold=(a,b,len=180)=>phase(a,len)*(1-phase(b,len));

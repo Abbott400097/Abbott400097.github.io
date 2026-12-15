@@ -85,15 +85,21 @@ if(window.IntersectionObserver&&!motion.matches){
  all('.paper,.chapter-title,.profile').forEach(el=>appear.observe(el));
 }
 
-function openLab(){
+// The inline study and the full lab share one scene, including offline.
+window.setLabSource=(child,options)=>{
+ child.src='lab/index.html'+options;
+};
+function openLab(event){
  toggle(false);
  if(palette.open)palette.close();
  if(lab.open)return;
  const child=document.createElement('iframe');
  child.title=t('Shadow Hand kinematics','Shadow Hand 运动学');
  child.onload=()=>{if(lab.open)child.focus({preventScroll:true})};
- const options=(zh?'?lang=zh':'?lang=en')+'&v=orbit-10'+(query.has('flat')?'&flat':'')+'&gold='+(root.dataset.gold||0);
- child.src='lab/index.html'+options;
+ const preview=event?.currentTarget?.closest?.('.rig-scene');
+ const position=preview?.querySelector('input')?.value||0;
+ const options=(zh?'?lang=zh':'?lang=en')+'&v=orbit-22'+(query.has('flat')?'&flat':'')+'&gold='+(root.dataset.gold||0)+'&amber=1&at='+position;
+ window.setLabSource(child,options);
  lab.showModal();
  $('#stage').replaceChildren(child);
 }

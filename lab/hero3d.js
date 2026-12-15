@@ -10,6 +10,7 @@
   const {PALM,CUBE,PIVOT}=sim.geom, D=Math.PI/180, FLOOR=-100;
   const T=THREE,V=T.Vector3, lite=innerWidth<720;
   const level=Number(document.documentElement.dataset.gold)||0;
+  const amberCube=new URLSearchParams(location.search).has('amber');
   const trim=[0xff9851,0xffda75,0xffb088,0xffcf4a][level];
   const renderer=new T.WebGLRenderer({canvas:host,context,alpha:true,antialias:true});
   renderer.setClearColor(0x000000,0);
@@ -54,7 +55,7 @@
   key.shadow.bias=-.00022;key.shadow.normalBias=.18;
   const rim=new T.DirectionalLight(level===3?0xffb958:0x76b6ff,3.6);
   rim.position.set(280,120,-360);
-  const warm=new T.PointLight(trim,12100,126,2);
+  const warm=new T.PointLight(amberCube?0xffcd66:trim,12100,126,2);
   scene.add(key,key.target,rim,warm);
 
   const metal=(color,metalness,roughness)=>new T.MeshStandardMaterial({color,metalness,roughness});
@@ -167,7 +168,7 @@
   const pupil=metal(0x49342a,.38,.26);
   const white=new T.MeshBasicMaterial({color:0xfff3e8,toneMapped:false});
   const face=new T.Group();cubeGroup.add(face);
-  for(let i=0;i<4;i++){
+  for(let i=0;!amberCube && i<4;i++){
     const side=new T.Group();face.add(side);
     side.rotation.y=i*Math.PI/2;
     for(let j=0;j<=i;j++){
@@ -239,7 +240,7 @@
     const q=S.q;
     const loaded=Math.max(0,Math.min(1,(q[7]-46)/77));
     warm.intensity=10600+loaded*2600;
-    block.update(S.cubeA*.02,.36+loaded*.41,level===3?2:0,level);
+    block.update(S.cubeA*.02,.36+loaded*.41,amberCube||level===3?2:0,amberCube?3:level);
     pointer.rotation.y=S.cubeA*D;
     handRoot.rotation.set(q[1]*D,0,q[0]*D,'ZYX');
     cubeGroup.rotation.set(-10*D,S.cubeA*D,0,'XYZ');

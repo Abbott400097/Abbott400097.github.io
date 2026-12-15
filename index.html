@@ -44,7 +44,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="editorial.css?v=orbit-10">
 <link rel="stylesheet" href="assets/mirror.css?v=orbit-18">
 <script defer src="campus.js?v=orbit-10"></script>
-<script defer src="site.js?v=orbit-14"></script>
+<script defer src="site.js?v=orbit-22"></script>
 <script defer src="memory.js?v=orbit-10"></script>
 <script defer src="figures.js?v=orbit-10"></script>
 <script defer src="lab/three.min.js?v=orbit-10"></script>
@@ -70,11 +70,11 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/mirror.js?v=orbit-18"></script>
 <link rel="stylesheet" href="assets/field.css?v=orbit-10">
 <link rel="stylesheet" href="assets/cuts.css?v=orbit-10">
-<script defer src="assets/kinetic.js?v=orbit-10"></script>
-<script defer src="assets/cuts.js?v=orbit-12"></script>
+<script defer src="assets/kinetic.js?v=orbit-22"></script>
+<script defer src="assets/cuts.js?v=orbit-22"></script>
 <script defer src="assets/field.js?v=orbit-18"></script>
 <link rel="stylesheet" href="assets/spindle.css?v=orbit-21">
-<script defer src="assets/spindle.js?v=orbit-21"></script>
+<script defer src="assets/spindle.js?v=orbit-22"></script>
 <link rel="stylesheet" href="assets/tide.css?v=orbit-11">
 <script defer src="assets/tide.js?v=orbit-10"></script>
 <link rel="stylesheet" href="assets/proofs.css?v=orbit-10">
@@ -86,14 +86,16 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="assets/about.css?v=orbit-13">
 <script defer src="assets/chapel.js?v=orbit-13"></script>
 <script defer src="assets/about.js?v=orbit-13"></script>
-<script defer src="assets/wings.js?v=orbit-13"></script>
+<script defer src="assets/wings.js?v=orbit-22"></script>
 <script defer src="assets/sea.js?v=orbit-14"></script>
 <script defer src="assets/isles.js?v=orbit-14"></script>
 <script defer src="assets/stamps.js?v=orbit-14"></script>
 <script defer src="assets/postmarks.js?v=orbit-14"></script>
 <script defer src="assets/postbook.js?v=orbit-14"></script>
 <script defer src="assets/airmail.js?v=orbit-14"></script>
-<script defer src="assets/post.js?v=orbit-18"></script>
+<script defer src="assets/post.js?v=orbit-22"></script>
+<link rel="stylesheet" href="assets/articulation.css?v=orbit-22">
+<script defer src="assets/articulation.js?v=orbit-22"></script>
 </head>
 <body>
 <canvas id="flow-field" aria-hidden="true"></canvas>
@@ -225,7 +227,17 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
     <button class="under" data-lab><span data-zh="操控机械手模型">Try the hand model</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
    </div>
    <figure class="rig">
-    <button type="button" class="rig-scene" data-lab data-title="Inspect the hand model in 3D|在 3D 中查看机械手模型"><img loading="lazy" width="1240" height="800" src="assets/rig.webp" alt=""><span class="scope" aria-hidden="true"></span><span class="slot mono" data-zh="关节模型 / 20">Joints / 20</span><span class="play"><svg class="ic" aria-hidden="true"><use href="#model"/></svg></span></button>
+    <div class="rig-scene">
+     <img loading="lazy" width="1240" height="800" src="assets/rig.webp?v=orbit-22" alt="">
+     <div class="rig-view" aria-hidden="true"></div>
+     <span class="slot mono" data-zh="20 个关节">20 joints</span>
+     <button type="button" class="rig-open" data-lab data-title="Open the 3D hand model|打开 3D 机械手模型" aria-label="Open the 3D hand model"><span class="play"><svg class="ic" aria-hidden="true"><use href="#model"/></svg></span></button>
+     <label class="rig-strip" hidden>
+      <span class="rig-angle" aria-hidden="true">0°</span>
+      <span class="mono" data-zh="滑动转方块">Slide to turn</span>
+      <span class="rig-rule"><input type="range" min="0" max="2700" step="10" value="0" data-title="Hand motion, grasp to release|从抓取到松开的手部动作"></span>
+     </label>
+    </div>
     <figcaption class="mono"><span>Fig. 02</span><span data-zh="机械手关节 · 运动学模型">Hand articulation · Kinematic model</span></figcaption>
    </figure>
   </article>

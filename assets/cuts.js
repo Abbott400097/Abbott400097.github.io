@@ -12,6 +12,7 @@ const clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>x*x*(3-2*x);
 const sheets=['assets/strip-0.webp','assets/strip-1.webp','assets/strip-2.webp','assets/strip-3.webp','assets/strip-4.webp','assets/strip-5.webp'];
 const colors={perfect:'#ffda00',hit:'#00dc57',miss:'#ff3037'};
 const images=[];
+let perfect=false,goldSheet,plate;
 let rig=null,live=false,started=false,visible=false,w=0,h=0,dpr=1,ready=0;
 let goal=0,progress=0,turn=0,tilt=0,targetTurn=0,targetTilt=0,playing=false,grab=false;
 let mode='scroll',lastY=0,last=0,raf=0,index=0,choices=[],speed=2.4,max=1;
@@ -46,7 +47,7 @@ function init(){
   if(document.hidden||document.querySelector('dialog[open]')){started=false;return}
   try{
    rig=window.motionSculpture(model);fit();
-   rig.render(progress*max,0,0);live=true;scene.dataset.renderer='3d';model.style.display='block';
+   rig.render(progress*max,0,0,perfect);live=true;scene.dataset.renderer='3d';model.style.display='block';
    model.addEventListener('webglcontextlost',()=>{flat();rig=null},{once:true});
   }catch{rig?.dispose();rig=null;flat()}
   request();
@@ -62,6 +63,12 @@ function buttonState(){
 function choice(i){
  index=i;
  const key=choices[i];max=key==='miss'?1.8:1;speed=max===1?2.4:3.6;
+ perfect=key==='perfect';
+ if(mode==='scroll'&&quiet())goal=perfect?1:.54;
+ if(perfect&&!goldSheet){
+   goldSheet=new Image();goldSheet.decoding='async';goldSheet.onload=request;
+   goldSheet.src='assets/strip-6.webp';
+ }
  scene.dataset.result=key;
  $('.inset-title i').textContent=label(key);
  film.setAttribute('aria-label',T('Scrub motion','拖动回放动作'));
@@ -75,23 +82,48 @@ function playStudy(fromStart){
 }
 function menu(){
  const rounds=window.motionMemory;
- choices=rounds?.length?[...rounds]:['capture','miss'];
+ // Show an unnumbered sample of each outcome until a real game exists.
+ choices=rounds?.length?[...rounds]:['capture','miss','perfect'];
  buttons.setAttribute('aria-label',T('Motion studies','动作研究'));
  buttons.replaceChildren();
  choices.forEach((key,i)=>{
    const b=document.createElement('button');b.type='button';
    b.textContent=(rounds?.length?'0'+(i+1)+' ':'')+label(key);
-   if(rounds?.length)b.style.setProperty('--dot',colors[key]);
+   if(colors[key])b.style.setProperty('--dot',colors[key]);
    b.onclick=()=>{choice(i);playStudy(true)};
    buttons.append(b);
  });
  choice(Math.min(index,choices.length-1));
 }
+// The 9 x 9 sheet stores just the 112 px region around each gold crystal,
+// rendered with its original finger occlusion. Keep the base plate's alpha
+// so the same cut works in the dim exposures and the interpolated foreground.
+function goldCell(img,id,sx,sy){
+ if(!plate){
+   const cell=document.createElement('canvas');cell.width=320;cell.height=410;
+   plate=cell.getContext('2d');
+ }
+ const u=smooth(clamp((id-16)/58)),x=164-Math.round(32*u),y=106+Math.round(56*u);
+ plate.globalCompositeOperation='copy';
+ plate.drawImage(img,sx,sy,320,410,0,0,320,410);
+ plate.globalCompositeOperation='source-atop';
+ if(goldSheet.naturalWidth){
+   plate.drawImage(goldSheet,id%9*112,Math.floor(id/9)*112,112,112,x,y,112,112);
+ }else{
+   // Keep an amber-to-gold tint while the detail sheet is in flight or offline.
+   const light=plate.createRadialGradient(x+56,y+56,8,x+56,y+56,52);
+   light.addColorStop(0,'#ffda4688');light.addColorStop(.65,'#ffcb3338');light.addColorStop(1,'#ffcb3300');
+   plate.fillStyle=light;plate.fillRect(x,y,112,112);
+ }
+ return plate.canvas;
+}
 function drawCell(id,x,y,width,alpha){
  if(alpha<.001)return;
  const img=images[Math.floor(id/25)];if(!img?.naturalWidth)return;
  ink.globalAlpha=alpha;
- ink.drawImage(img,320*(id%5),410*Math.floor(id%25/5),320,410,x,y,width,width*1.28);
+ const sx=320*(id%5),sy=410*Math.floor(id%25/5);
+ if(perfect&&id<=80)ink.drawImage(goldCell(img,id,sx,sy),x,y,width,width*1.28);
+ else ink.drawImage(img,sx,sy,320,410,x,y,width,width*1.28);
 }
 function paint(){
  const q=progress*max,kw=h/1.28;
@@ -112,7 +144,7 @@ function paint(){
  ink.globalAlpha=1;
  if(live){
    model.style.transform='translate3d('+(x-kw*.5)+'px,0,0)';
-   rig.render(q,turn,tilt);
+   rig.render(q,turn,tilt,perfect);
  }else{
    const key=Math.min(144,80*q),i=Math.floor(key),r=key-i;
    // Only used when 3D is unavailable. Keep the optical centre moving
@@ -155,7 +187,8 @@ function follow(){
  if(mode!=='scroll'||playing){mode='scroll';playing=false;buttonState()}
  // One motion from entry to exit regardless of the number of wheel notches.
  const r=stage.getBoundingClientRect();
- goal=quiet()?.54:smooth(clamp((innerHeight*.83-r.top)/(innerHeight*.72+r.height*.36)));
+ // The still for a perfect catch shows the block seated between the fingers.
+ goal=quiet()?(perfect?1:.54):smooth(clamp((innerHeight*.83-r.top)/(innerHeight*.72+r.height*.36)));
  request();
 }
 run.onclick=()=>{
@@ -224,7 +257,10 @@ new MutationObserver(menu).observe(root,{attributes:true,attributeFilter:['lang'
 function resync(){
  if(document.hidden||document.querySelector('dialog[open]'))return;
  if(visible)init();
- if(quiet()){targetTurn=targetTilt=0;playing=false;buttonState()}
+ if(quiet()){
+   if(mode==='scroll'&&perfect)goal=1;
+   targetTurn=targetTilt=0;playing=false;buttonState()
+ }
  last=0;request();
 }
 document.addEventListener('visibilitychange',resync);

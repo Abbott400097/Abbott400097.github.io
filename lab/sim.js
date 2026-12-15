@@ -145,7 +145,8 @@
       q[15] += 2*w; q[17] += 10*w; q[19] -= 2*w;
       q[0] += 7*w; q[1] -= 6*w;
     }
-    return { q, c: 90 * ease(clamp((t - T.A) / (T.B - T.A))) };
+    const turn=clamp((t-T.A)/(T.B-T.A));
+    return {q,c:90*turn*turn*(3-2*turn)};
   }
 
   const api = { solve, motion, POSE, JOINTS, RANGE, CUBE, T };
@@ -162,11 +163,14 @@
   const ctx = canvas.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
+  const params=new URLSearchParams(location.search);
+  const amberCube=params.has('amber');
+  if(amberCube)hero.classList.add('amber-cube');
   const home = { yaw: -32*D, pitch: 16*D, dist: 720 };
   const cam = {...home}, goal = {...home};
   let lastT=0, ext=null;
   const PIVOT = [0, 70, 12];
-  const AMBER = getComputedStyle(document.documentElement).getPropertyValue('--tone').trim();
+  const AMBER = amberCube?'255,200,73':getComputedStyle(document.documentElement).getPropertyValue('--tone').trim();
   let W=0, H=0, dpr=1, ax=0, ay=0, s=1;
   let q=POSE.rest.slice(), cubeA=0, raf=0, drag=null, anim=null, progress=0, baseline=0;
   const trails = [[], [], [], [], []];
@@ -232,6 +236,63 @@
     g.fillRect(0, 0, 64, 64);
   })();
 
+  // The quadrant lives behind the hand. Use the solved angle, not a timer,
+  // to keep the index stationary during approach and release.
+  const dial=cover ? document.createElement('canvas') : null;
+  const pen=dial?.getContext('2d');
+  if(dial)stage.prepend(dial);
+  function quadrant(st){
+    if(!pen)return;
+    const g=pen, cx=W*.534, cy=H*.57, r=H*.445;
+    const start=-70*D, end=20*D, a=start+cubeA*D;
+    const line=(radius,from,to,ink,width=1)=>{
+      g.strokeStyle=ink;g.lineWidth=width;
+      g.beginPath();g.arc(cx,cy,radius,from,to);g.stroke();
+    };
+    const mark=(t,rad,span,color,width=1)=>{
+      const c=Math.cos(t),s=Math.sin(t);
+      g.beginPath();g.moveTo(cx+rad*c,cy+rad*s);g.lineTo(cx+(rad+span)*c,cy+(rad+span)*s);
+      g.strokeStyle=color;g.lineWidth=width;g.stroke();
+    };
+    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+    const cool=g.createLinearGradient(cx-r,cy,cx+r,cy);
+    cool.addColorStop(0,'#9bcaff00');cool.addColorStop(.57,'#9bcaff22');cool.addColorStop(1,'#9bcaff60');
+    line(r,170*D,68*D,cool);
+    line(.96*r,194*D,48*D,cool,.6);
+    for(let i=0;i<=90;i+=2){
+      const t=start+i*D;
+      mark(t,r*1.035,r*(i%10===0?.072:.032),t<=a?'#ffd275':'#aecffa8a',i%10===0?1.3:.85);
+    }
+    const gold='#ffcf6d';
+    line(r,start,a,gold,1.8);
+    mark(a,.91*r,r*.23,gold,1.8);
+    const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+    const halo=g.createRadialGradient(x,y,0,x,y,r*.22);
+    halo.addColorStop(0,'#ffe3a27a');halo.addColorStop(1,'#ff9b2000');
+    g.fillStyle=halo;g.fillRect(x-r*.23,y-r*.23,r*.46,r*.46);
+    g.fillStyle='#fff0b9';g.beginPath();g.arc(x,y,Math.max(2.4,H*.009),0,2*Math.PI);g.fill();
+    // Reproject the finger pads' paths into the current camera. These appear
+    // only as the joints curl away from their resting positions.
+    const u=clamp(Math.min(progress/755,(2700-progress)/850));
+    if(u>.02){
+      g.lineCap='round';
+      for(let i=0;i<st.tips.length;i++){
+        const pts=samplePaths.slice(0,1+Math.floor(u*25)).map(row=>P(row[i]));
+        pts.push(P(st.tips[i]));
+        const [x,y]=pts[0],[ex,ey]=pts[pts.length-1];
+        if(Math.hypot(x-ex,y-ey)<2)continue;
+        const col=g.createLinearGradient(x,y,ex,ey);
+        col.addColorStop(0,'#8cc9ff10');col.addColorStop(.6,'#9bd5ff81');col.addColorStop(1,'#abe9ffc0');
+        g.strokeStyle=col;g.lineWidth=1.15;
+        g.beginPath();pts.forEach(([px,py],j)=>j?g.lineTo(px,py):g.moveTo(px,py));g.stroke();
+        g.fillStyle='#b3dcffc4';
+        for(let j=4;j<pts.length-1;j+=6){
+          g.beginPath();g.arc(pts[j][0],pts[j][1],1.6,0,Math.PI*2);g.fill();
+        }
+      }
+    }
+  }
+
   function layout() {
     const r=stage.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -245,7 +306,8 @@
     ay=top+(H-top-bottom)*.455;
     if(cover) {
       s=Math.min(H/236,W/180);
-      ax=W*.5+8*s;
+      dial.width=canvas.width;dial.height=canvas.height;
+      ax=W*.54+8*s;
       ay=H*.58;
     }
     if (ext) ext.resize(W, H, dpr);
@@ -397,6 +459,7 @@
   function render(now, moving) {
     const st = api.solve(q, cubeA);
     st.wristPt = [0, 0, 0];
+    if(cover)quadrant(st);
     if (moving && !reduce.matches) {
       st.tips.forEach((p, i) => {
         const tr = trails[i], last = tr[tr.length - 1];
@@ -458,6 +521,20 @@
       const marked = fi === 0;
       items.push({ z: avg(pts), d: () => {
         poly(pts);
+        if(amberCube&&facing){
+          const [a,b,c,d]=pts;
+          const color=ctx.createLinearGradient(a[0],a[1],c[0],c[1]);
+          color.addColorStop(0,'#ffe593');color.addColorStop(.16,'#f8a743');
+          color.addColorStop(.66,fi%2?'#f4ac2f':'#984618');color.addColorStop(1,'#ffd455');
+          ctx.fillStyle=color;ctx.fill();
+          // Reflect a small inset facet in each face of the amber block.
+          const ctr=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4];
+          const v=pts.map(p=>[lerp(ctr[0],p[0],.4),lerp(ctr[1],p[1],.4)]);
+          poly(v);ctx.fillStyle='#ffdc62a1';ctx.fill();
+          poly([v[0],v[1],v[3]]);ctx.fillStyle='#fff2a6df';ctx.fill();
+          poly(pts);ctx.strokeStyle='#ffe69b';ctx.lineWidth=1.2;ctx.stroke();
+          return;
+        }
         ctx.fillStyle = marked ? `rgba(${AMBER},${facing ? 0.5 : 0.16})` : `rgba(${AMBER},${facing ? 0.2 : 0.06})`;
         ctx.fill();
         ctx.strokeStyle = marked && facing ? 'rgba(255,161,116,0.95)' : facing ? 'rgba(220,236,248,0.85)' : 'rgba(220,236,248,0.22)';
@@ -488,9 +565,9 @@
           ctx.beginPath();
           ctx.arc(p[0], p[1], (tip ? jr * 1.05 : jr) * p[3], 0, Math.PI * 2);
           if (tip) {
-            const gr = jr * 4.2 * p[3];
+            const gr = jr * (amberCube?2.4:4.2) * p[3];
             ctx.drawImage(glow, p[0] - gr, p[1] - gr, gr * 2, gr * 2);
-            ctx.fillStyle = '#ff5727'; ctx.fill();
+            ctx.fillStyle = amberCube?'#ffcf69':'#ff5727'; ctx.fill();
           } else {
             ctx.fillStyle = '#252525'; ctx.fill();
             ctx.strokeStyle = '#dfdfdf'; ctx.lineWidth = 1.8; ctx.stroke();
@@ -643,9 +720,25 @@
 
   // Embedded cover uses the same geometry with no pointer or key handlers.
   if(cover){
+    // Drive both renderers from the same timeline. The embedding figure
+    // interpolates input once and only while it is visible.
+    const pose=(ms,x,y)=>{
+      const yaw=(-32+26*x)*D, pitch=(16+10*y)*D;
+      goal.yaw=cam.yaw=yaw;goal.pitch=cam.pitch=pitch;
+      seek(clamp(ms,0,2700));
+      if(window.parent!==window)window.parent.postMessage({kind:'rig-yaw',angle:Math.round(cubeA)},'*');
+      request();
+    };
+    window.addEventListener('message',e=>{
+      const d=e.data;
+      if(e.source!==window.parent||d?.kind!=='rig-pose'||![d.ms,d.x,d.y].every(Number.isFinite))return;
+      pose(d.ms,clamp(d.x,-1,1),clamp(d.y,-1,1));
+    });
     new ResizeObserver(()=>{layout();request()}).observe(stage);
     layout(); request(); return;
   }
+
+  if(params.has('at'))seek(clamp(Number(params.get('at'))||0,0,2700));
 
   // Drag to orbit, click to play
   canvas.addEventListener('pointerdown', (e) => {

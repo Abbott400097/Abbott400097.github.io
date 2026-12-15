@@ -114,3 +114,6 @@ output span{color:var(--quiet)}
 @media(prefers-reduced-motion:no-preference){button{transition:background .18s,border-color .18s,color .18s}}
 .cover #tip,.cover .stage > :not(canvas),.cover .hud{display:none}
 .cover canvas{pointer-events:none}
+
+.hero.cover .stage{background:radial-gradient(ellipse 66% 85% at 56% 50%,#2a4668 0,#152941 39%,#0a1423 73%,#070f1c 100%)}
+.cover .stage::before{background-size:23px 23px;mask-image:linear-gradient(115deg,transparent 0,#000 60%,transparent 100%)}

@@ -16,9 +16,10 @@
  const {sin,cos,abs,atan2,exp,hypot,PI}=Math,TAU=2*PI,clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
  const dist=(p,q)=>hypot(p.x-q.x,p.y-q.y),mix=(p,q,t)=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
  const point=(x,y)=>({x,y}),unit=v=>clamp(v,0,1);
- // The glider sleeps until an actual movement, tap or keyboard command.
- // Its apparent distance changes continuously during approach and departure.
+ // Remember the last real screen position separately from the current
+ // flight. A wheel can bring About underneath a perfectly still mouse.
  let flying=false,near=0,departing=null,coast=0,side=1,landing=0;
+ let outside=0,rest=null,eddy=null;
  const smooth=t=>t*t*(3-2*t);
  let w=0,h=0,neck=0,size=0,light,visible=false,frame=0,last=0,clock=0,bank=0,yaw=0,tilt=0;
  let plane,trail=[],drag=null,cursor=null,route=[],saved=[],hold=0,energy=0,leg=null,burst=null;
@@ -32,7 +33,8 @@
  const inspecting=el=>el?.closest?.('.orrery,.catalog');
  function setSurvey(on){
    on=!!(on&&mapBox.width&&globe.orbit?.a&&!game.active());
-   if(survey===on)return;
+   if(survey===on){if(on&&departing)takeoff();return}
+   rest=eddy=null;
    survey=on;dock.dataset.pilot=on?'satellite':'plane';
    if(on){
      const o=globe.orbit;
@@ -43,7 +45,7 @@
      }
      takeoff();
      phase=atan2(plane.y-mapBox.y-o.cy,plane.x-mapBox.x-o.cx)-o.angle;
-     drag=leg=cursor=pointer=burst=null;route=[];hold=0;mark=null;
+     drag=leg=cursor=burst=null;route=[];hold=0;mark=null;
    }
    if(still()){
      probe=on?1:0;
@@ -82,7 +84,7 @@
    if(!flying||departing||game.active()||survey||plane.y>mapBox.section)return;
    // A pass counts only when the visitor leads the plane, never on its
    // distant approach, during an idle wait or on its way out.
-   if(leg?.arrival||(!leg&&!drag&&!route.length&&cursor&&dist(plane,cursor)>size*2.3))return;
+   if(leg?.arrival||(!leg&&!drag&&!route.length&&cursor&&(eddy||dist(plane,cursor)>size*2.3)))return;
    const id=window.flightAtlas?.sample(plane.x,plane.y+top,size,gold());
    if(!Number.isInteger(id))return;
    game.record(id);energy=1;if(!still())burst={...plane,t:clock};
@@ -105,8 +107,8 @@
    if(globe.orbit)globe.orbit.craft=null;
    if(survey){survey=false;dock.dataset.pilot='plane'}
    flying=false;
-   vx=vy=bank=near=coast=probe=hold=0;
-   departing=leg=drag=cursor=pointer=burst=null;
+   vx=vy=bank=near=coast=probe=hold=outside=0;
+   departing=leg=drag=cursor=rest=eddy=burst=null;
    route=[];trail=[];mark=null;
    note.removeAttribute('data-hide');
    cancelAnimationFrame(frame);frame=last=0;
@@ -119,7 +121,7 @@
  }
  function takeoff(){
    clearTimeout(landing);
-   flying=true;departing=null;coast=0;
+   flying=true;departing=null;coast=outside=0;
    if(still()){
      near=1;
      if(!survey)landing=setTimeout(park,1750);
@@ -130,7 +132,7 @@
  function depart(){
    if(!flying||departing)return;
    if(still()||near<.04){park();return}
-   cursor=pointer=drag=leg=burst=null;route=[];mark=null;
+   cursor=rest=eddy=drag=leg=burst=null;route=[];mark=null;outside=0;
    const {low,high}=bounds();
    const length=clamp(.29*w,116,405),lift=clamp(.31*(high-low),56,225);
    const direction=plane.x<w*.25?1:plane.x>w*.75?-1:cos(yaw)<0?-1:1;
@@ -142,23 +144,78 @@
  }
  function followPoint(p){
    const {pad,low,high}=bounds();
-   return point(clamp(p.x-side*size*.78,pad,w-pad),clamp(p.y+size*.75,low,high));
+   const sx=p.x<pad+size?1:p.x>w-pad-size?-1:-side;
+   return point(clamp(p.x+sx*size*1.03,pad,w-pad),clamp(p.y+size*.86,low,high));
  }
- // One banked approach from the opposite side of the visible area. Only
- // the end of the curve is steered, keeping the nose and tail continuous.
+ // Choose a patch of white space only once at rest. Prefer a full orbit
+ // around the pointer, then a smaller loop beside it at a margin or label.
+ function chooseLoop(p,lead){
+   const {pad,low,high}=bounds();
+   const rx=Math.min(size*2.62,(w-2*pad)*.44),ry=Math.min(size*1.98,(high-low)*.46);
+   const candidates=[{x:p.x,y:p.y,rx,ry}];
+   const start=atan2(lead.y-p.y,lead.x-p.x);
+   for(let j=0;j<12;j++){
+     const a=start+Math.ceil(j/2)*(j%2?-1:1)*PI/6;
+     candidates.push({x:p.x+cos(a)*size*3.15,y:p.y+sin(a)*size*3.15,
+       rx:rx*.52,ry:ry*.52});
+   }
+   let best=Infinity,loop;
+   for(const c of candidates){
+     const x=clamp(c.x,pad+c.rx,w-pad-c.rx),y=clamp(c.y,low+c.ry,high-c.ry);
+     // Reject an edge correction that would route the wing through the pointer.
+     const gap=c===candidates[0]?Math.min(c.rx,c.ry)-hypot(x-c.x,y-c.y):
+       hypot(x-p.x,y-p.y)-Math.max(c.rx,c.ry);
+     let cost=dist(c,{x,y})+.32*dist(lead,{x,y})+16*Math.max(0,size*1.48-gap);
+     for(const r of labels){
+       const dx=Math.min(x+c.rx+size,r.right)-Math.max(x-c.rx-size,r.x);
+       const dy=Math.min(y+c.ry+size*.8,r.bottom)-Math.max(y-c.ry-size*.8,r.y);
+       if(dx>0&&dy>0)cost+=4*Math.min(dx,dy);
+     }
+     if(cost<best){
+       best=cost;
+       loop={x,y,rx:c.rx,ry:c.ry,t:clock,a:atan2((lead.y-y)/(c.ry||1),(lead.x-x)/c.rx)};
+     }
+   }
+   // Sample once on settling. Vary the speed and shape of each orbit
+   // without feeding frame-by-frame noise into the steering.
+   loop.wind=Math.random()*PI*2;
+   loop.rate=.95+Math.random()*.18;
+   return loop;
+ }
+ function glide(){
+   const lead=followPoint(cursor);
+   if(!rest)rest={...cursor,t:clock};
+   if(clock-rest.t<.18)return lead;
+   eddy??=chooseLoop(cursor,lead);
+   const {x,y,rx,ry,t,a,wind,rate}=eddy,u=clock-t;
+   // Independent currents gently stretch the loop and vary its bank. Start
+   // on its nearest arc so the transition never snaps across the pointer.
+   const k=a+side*(u*rate+.32*(sin(.78*clock)-sin(.78*t))+.14*(cos(1.38*clock)-cos(1.38*t)));
+   const bend=.13*sin(.57*clock+wind);
+   const q=point(x+rx*(.92+.08*sin(.93*clock+wind))*cos(k+bend),
+                 y+ry*(.91+.09*cos(1.31*clock-wind))*sin(k-bend));
+   return mix(lead,q,smooth(unit(u/.96)));
+ }
+ // A distant launch banks across the visible area. If the pointer returns
+ // mid-departure, continue along the current heading into a shorter turn.
  function arrive(p){
    const {low,high}=bounds(),span=high-low;
    side=p.x>w*.5?1:-1;
-   const from=point(side>0?w*.06:w*.94,p.y<low+span*.47?high-.1*span:low+.1*span);
-   const dest=followPoint(p),lift=Math.min(span*.38,w*.22)*(from.y>p.y?-1:1);
-   const out=point(from.x+side*w*.17,from.y+lift);
-   plane=from;orientTo(out);ink=1;energy=.55;
-   leg={from,out,near:point(dest.x-side*.21*w,clamp(dest.y+lift*.56,low,high)),
-        to:dest,t:0,duration:clamp(.46+dist(from,dest)*.00031,.56,.87),arrival:true};
+   const from=departing?plane:point(side>0?w*.055:w*.945,p.y<low+span*.47?high-.09*span:low+.09*span);
+   const dest=followPoint(p),n=dist(from,dest),bend=clamp(n*.32,size*2,w*.24);
+   const lift=Math.min(span*.48,bend)*(from.y>dest.y?-1:1);
+   const out=departing?point(clamp(from.x+bend*.74*cos(yaw),0,w),clamp(from.y+bend*.74*sin(yaw),low,high)):
+     point(from.x+side*w*.145,from.y+lift);
+   const turn=point(dest.x-Math.sign(dest.x-from.x)*bend,clamp(dest.y+lift*.74,low,high));
+   if(!departing){plane=from;orientTo(out);ink=1}
+   energy=.55;
+   leg={from,out,near:turn,to:dest,t:0,duration:clamp(.47+n*.00042,.55,.98),arrival:true};
  }
  function follow(p){
    if(departing&&near<.11)park();
-   if(!flying)arrive(p);
+   if(!flying||departing)arrive(p);
+   if(rest&&dist(p,rest)>size*.44)rest=eddy=null;
+   cursor=p;
    takeoff();
  }
  function orient(dt){
@@ -200,7 +257,7 @@
    }
    // Sample by age and travelled distance so fast displays leave the same wake.
    for(let i=1;i<trail.length;i++){
-     const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66)*(1-.9*probe)*near;
+     const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66)*(1-.9*probe)*near*q.ink;
      const day=light&&p.y<neck-65;
      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
      ctx.strokeStyle=phoenix?(day?'#c35909':'#ffba34'):day?'#4676c2':'#57aaff';
@@ -248,8 +305,9 @@
  function chime(){cue('release')}
  function reach(p,announce=true){
    plane=point(p.x,p.y);hold=.24;energy=1;
-   // Keep a clicked landing exact until the next movement.
-   if(cursor&&dist(cursor,p)<4)pointer=cursor=null;
+   // Touch and keyboard flights land here. A mouse escort resumes after
+   // the landing cue, even when the visitor hasn't moved since the click.
+   rest=eddy=null;
    if(announce){burst={...plane,t:clock};chime()}
  }
  // A click commits to a fixed destination. Its first tangent comes from
@@ -258,7 +316,7 @@
    setSurvey(false);
    if(!flying&&!still())arrive(p);
    takeoff();
-   route=[];leg=null;burst=null;energy=1;hold=0;
+   route=[];leg=rest=eddy=burst=null;energy=1;hold=0;
    if(still()){
      orientTo(p);plane=p;trail=[];atlasPass();paint();return;
    }
@@ -278,6 +336,7 @@
  function advance(dt){
    const prev=plane;
    clock+=dt;energy*=exp(-dt*2.65);
+   if(outside&&clock>=outside){depart();if(!flying)return}
    probe=clamp(probe+dt*(survey?1.6:-2.4),0,1);
    if(!departing)near=Math.min(1,near+dt*(survey?2.4:1.49));
    if(departing){
@@ -288,7 +347,7 @@
      else plane=mix(mix(l.from,l.out,s),mix(l.out,l.to,s),s);
    }else if(survey)project(dt);
    else if(leg){
-     const l=leg,s=unit((l.t+=dt)/l.duration);
+     const l=leg,u=unit((l.t+=dt)/l.duration),s=l.arrival?1-(1-u)**1.55:u;
      if(l.arrival&&cursor){
        const to=mix(l.to,followPoint(cursor),1-exp(-dt*18));
        l.near=point(l.near.x+to.x-l.to.x,l.near.y+to.y-l.to.y);l.to=to;
@@ -306,28 +365,26 @@
      if(!route.length&&!drag)reach(plane);
    }else if(hold>0||drag)hold-=dt;
    else if(cursor){
-     // A critically damped pursuit settles next to the pointer without an
-     // idle loop or a periodic offset that drags the plane back and forth.
-     const goal=followPoint(cursor),rate=12.8;
+     const goal=glide(),rate=eddy?8.8:12.8;
      const dx=plane.x-goal.x,dy=plane.y-goal.y,f=exp(-dt*rate);
      const x=goal.x+(dx+(vx+rate*dx)*dt)*f;
      const y=goal.y+(dy+(vy+rate*dy)*dt)*f;
      const cap=dt*clamp(w*.86,510,1390);
      plane=mix(plane,point(x,y),Math.min(1,cap/(hypot(x-plane.x,y-plane.y)||1)));
    }
-   if(!departing&&!survey&&!drag&&!leg&&!route.length&&hold<=0){
+   if(!cursor&&!departing&&!survey&&!drag&&!leg&&!route.length&&hold<=0){
      coast+=dt;
      if(coast>1.05)depart();
    }
    vx=(plane.x-prev.x)/dt;vy=(plane.y-prev.y)/dt;
    orient(dt);
    const overlap=labels.some(r=>plane.x>r.x-size&&plane.x<r.right+size&&plane.y>r.y-size*.65&&plane.y<r.bottom+size*.65);
-   const alpha=occulted() ? .17 : overlap ? (leg?.arrival ? .58 : .34) : 1;
+   const alpha=occulted() ? .17 : overlap ? (leg?.arrival ? .5 : eddy ? .16 : .34) : 1;
    ink+=(alpha-ink)*(1-exp(-dt*22));
    blue+=((mark===0?1:0)-blue)*(1-exp(-dt*7));
    while(trail.length&&clock-trail[0].t>1.66)trail.shift();
    if(!trail.length||dist(plane,trail.at(-1))>.75&&clock-trail.at(-1).t>.012)
-     trail.push({...plane,t:clock});
+     trail.push({...plane,t:clock,ink});
  }
  function tick(now){
    frame=0;
@@ -344,16 +401,30 @@
    if(!plane&&w)start();
    cancelAnimationFrame(frame);frame=last=0;
    if(!visible||obscured()||game.active()||still()){park();return}
-   if(flying){paint();frame=requestAnimationFrame(tick)}
+   locate();
+   if(flying&&!frame){paint();frame=requestAnimationFrame(tick)}
  }
  function inside(p){return p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h}
- function locate(){
+ function locate(target){
    top=about.getBoundingClientRect().top;
-   if(game.active())return;
+   if(!visible||game.active()||obscured())return;
    if(survey&&(top+mapBox.y>innerHeight-35||top+mapBox.y+mapBox.height<bar+35))park();
-   const p=pointer&&point(pointer.x,pointer.y-top);
-   cursor=inside(p)&&pointer.y>=bar?p:null;
-   if(pointer&&!cursor&&!drag&&!leg&&!route.length)depart();
+   if(!pointer||still())return;
+   const p=point(pointer.x,pointer.y-top);
+   const within=inside(p)&&pointer.y>=bar&&pointer.y<innerHeight;
+   const el=within&&(target||document.elementFromPoint(pointer.x,pointer.y));
+   if(!drag&&(!el||el.closest('#airway,.mast,dialog'))){
+     // Debounce only genuine exits. Cancel this on the first sample back
+     // inside, including a scroll, without requiring a second mouse move.
+     if(flying&&!departing&&!outside)outside=clock+.095;
+     return;
+   }
+   outside=0;
+   if(!drag&&inspecting(el)&&mapBox.width&&globe.orbit?.a){setSurvey(true);return}
+   setSurvey(false);
+   follow(p);
+   const row=el&&el.closest('.mail-row');
+   mark=row?Number(!!row.previousElementSibling?.matches('.mail-row')):null;
  }
  function resize(){
    const r=about.getBoundingClientRect(),nw=root.clientWidth,nh=Math.round(footer.getBoundingClientRect().bottom-r.top);
@@ -366,16 +437,16 @@
    top=r.top;w=nw;h=nh;
    size=clamp(10+w*.015,17.5,37);
    if(!mapBox.width)setSurvey(false);
-   labels=[...document.querySelectorAll('#contact h2,#contact .address,#contact .mail-copy,#contact .foot>*,#about h2,#about .statement,#education>:not(#old-well),#about .facts dl,#about .facts summary,#at-note,#connections .catalog>*,#flight .air-heading,#flight .air-readout')].filter(el=>el.getClientRects().length).map(el=>{
+   labels=[...document.querySelectorAll('#contact h2,#contact .address,#contact .mail-copy,#contact .mail-label,#contact .foot>*,#contact .fine>*,#about h2,#about .statement,#about .under,#education>:not(#old-well),#about .facts dl,#about .facts summary,#at-note,#connections .catalog>*,#flight .air-heading,#flight .air-readout,#airway')].filter(el=>el.getClientRects().length).map(el=>{
      const b=el.getBoundingClientRect();
      return {x:b.x,right:b.right,y:b.y-top,bottom:b.bottom-top};
    });
-   locate();
    if(changed){
      const dpr=Math.min(2,devicePixelRatio,Math.sqrt(4600000/(w*h)));
      canvas.style.height=h+'px';canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
      ctx.setTransform(dpr,0,0,dpr,0,0);
-     drag=leg=burst=null;route=[];if(!game.active()&&(!plane||!survey))start();
+     rest=eddy=null;
+     if(!game.active()&&!flying)start();
    }
    sync();
  }
@@ -398,22 +469,11 @@
  }
  function move(e){
    if(!e.isPrimary)return;
-   if(game.active()||obscured())return;
-   if(inspecting(e.target)){if(visible&&e.isTrusted)setSurvey(true);return}
-   if(e.pointerType!=='touch')setSurvey(false);
-   if(e.pointerType==='mouse'||e.pointerType==='pen'){
-     if(!visible||!e.isTrusted)return;
-     const p=local(e);
-     if(!drag&&(!inside(p)||e.clientY<bar||e.target.closest('#airway,.mast,dialog'))){
-       depart();return;
-     }
-     if(!still()){
-       follow(p);
-       pointer=point(e.clientX,e.clientY);cursor=p;
-       const row=e.target.closest?.('.mail-row');
-       mark=row?Number(!!row.previousElementSibling?.matches('.mail-row')):null;
-     }
+   if(e.isTrusted&&(e.pointerType==='mouse'||e.pointerType==='pen')){
+     pointer=point(e.clientX,e.clientY);
+     if(visible)locate(e.target);
    }
+   if(game.active()||obscured())return;
    if(!drag||e.pointerId!==drag.id)return;
    const p=local(e);
    if(!inside(p)||!drag.draw)return;
@@ -427,6 +487,7 @@
  }
  function down(e){
    if(!e.isPrimary||e.button!==0||obscured())return;
+   if(e.pointerType==='touch')pointer=cursor=null;
    if(inspecting(e.target)){
      game.pause(true);setSurvey(true);return;
    }
@@ -439,7 +500,7 @@
      const b=pin.getBoundingClientRect();
      p.x=b.x+.5*b.width;p.y=b.y+.5*b.height-top;
    }
-   if(e.pointerType==='mouse'){pointer=point(e.clientX,e.clientY);cursor=p}
+   if(e.pointerType==='mouse'||e.pointerType==='pen'){pointer=point(e.clientX,e.clientY);cursor=p}
    drag={id:e.pointerId,draw:!e.target.closest('a,button,summary,select,.at-node,.orrery'),origin:p,drawing:false};
    steer(p,!pin);
  }
@@ -451,11 +512,12 @@
      label();
    }
    drag=null;
+   if(pointer)locate();
    if(still()){atlasPass();paint()}
  }
  // A touchscreen reports pointerleave immediately after each tap. Let the
  // committed flight reach the tap, but discard any cancelled scroll gesture.
- function leave(e){if(e.pointerType!=='touch')depart()}
+ function leave(e){if(e.pointerType!=='touch'){pointer=null;depart()}}
  // A tap on a tool or the globe can take the controls from a run without
  // changing the active ring or stealing keyboard focus.
  dock.addEventListener('focusin',e=>{
@@ -505,7 +567,7 @@
  window.addEventListener('pointerup',up,{passive:true});
  window.addEventListener('pointercancel',e=>{
    if(drag?.id===e.pointerId)park();
-   if(e.pointerType!=='mouse')pointer=cursor=null;
+   if(e.pointerType!=='touch')leave(e);
  },{passive:true});
  document.addEventListener('click',e=>{
    if(e.detail||game.active()||obscured())return;
@@ -514,10 +576,12 @@
    const r=pin.getBoundingClientRect();top=about.getBoundingClientRect().top;
    steer(point(r.left+r.width/2,r.top+r.height/2-top),false);
  });
- root.addEventListener('pointerleave',leave);window.addEventListener('blur',park);
- function replay(){
+ root.addEventListener('pointerleave',leave);
+ window.addEventListener('blur',()=>{pointer=null;park()});
+ function replay(e){
    const points=saved.map(p=>point(p.x*w,p.y*h));
-   pointer=cursor=null;top=about.getBoundingClientRect().top;
+   if(!e.detail)pointer=cursor=null;
+   top=about.getBoundingClientRect().top;
    if(!points.length){
      const {low,high}=bounds();
      steer(point(w*(.24+.52*Math.random()),low+.6*(high-low)));
@@ -534,18 +598,21 @@
    const p=leg?.to||(flying?plane:point(w*.5,(low+high)*.5));
    steer(point(clamp(p.x+key[0]*step,size,w-size),clamp(p.y+key[1]*step,low,high)));
  });
+ // The first wheel event after load may precede any pointermove.
+ window.addEventListener('wheel',e=>{
+   if(e.isTrusted&&!e.ctrlKey)pointer=point(e.clientX,e.clientY);
+ },{passive:true});
  window.addEventListener('scroll',()=>{if(visible)locate()},{passive:true});
  const observer=new ResizeObserver(resize);observer.observe(host);observer.observe(dock);observer.observe(globe);observer.observe(footer);observer.observe(about);
  window.addEventListener('resize',resize);
  new IntersectionObserver(([e])=>{
    visible=e.isIntersecting;
-   if(visible){locate();if(!game.active())start()}
    sync();
  }).observe(canvas);
  new MutationObserver(()=>{label();resize()}).observe(root,{attributes:true,attributeFilter:['class','lang','data-theme','data-gold']});
  new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
  media.addEventListener('change',sync);touch.addEventListener('change',label);
- document.addEventListener('visibilitychange',sync);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pointer=null;sync()});
  label();switchView(location.hash==='#flight'?'flight':'orbit');
  if(location.hash==='#flight')window.addEventListener('load',()=>requestAnimationFrame(deeplink),{once:true});
 })();

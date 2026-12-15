@@ -103,7 +103,7 @@ window.motionSculpture=function(canvas){
    camera.fov=2*Math.atan(280*h/w/(2*890))/D;
    camera.zoom=1.056;camera.updateProjectionMatrix();
  }
- function render(q,turn=0,tilt=0){
+ function render(q,turn=0,tilt=0,perfect=false){
    if(released)return;
    if(gl.isContextLost())throw new Error('WebGL context lost');
    const stop=Math.min(Math.max(q,0),1),u=clamp((q-1)/.8);
@@ -142,7 +142,10 @@ window.motionSculpture=function(canvas){
    cube.rotation.set(.07+.41*phase,.09+.85*phase,.37-.05*phase);
    cube.quaternion.slerp(orientation,smooth(phase/.84));
    cube.rotateX(theta+flight);
-   glass.update(t,.31+.57*grip);
+   // A Perfect replay uses the hero's fully cut gold crystal throughout.
+   // Set both uniforms every frame so changing takes clears the finish.
+   glass.update(t,.31+.57*grip,perfect?2:0,perfect?3:0);
+   amber.color.setHex(perfect?0xffbd2d:0xff6411);
    amber.position.copy(cube.position);amber.position.y-=15;amber.position.z+=5;
    amber.intensity=51000-35200*grip;
    // Orbit about the fixed optical centre so changing view preserves contact.
