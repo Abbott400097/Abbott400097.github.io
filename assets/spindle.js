@@ -42,183 +42,215 @@ function end(card){
   if(!work)return;
   active.delete(card);
   const {el,words}=card;
-  work.panel.remove();work.mouse.remove();
+  work.panel.remove();work.mouse.remove();work.guide.remove();
   el.classList.remove('in-press','placing-copy');
-  for(const key of ['--bottom-cut','--side-cut','--proof','--track'])el.style.removeProperty(key);
+  for(const key of ['--carry','--ink','--bottom-cut','--side-cut','--proof','--track'])el.style.removeProperty(key);
   for(const word of words){word.style.removeProperty('transform');word.style.removeProperty('opacity')}
-  pose(card,null);
+  develop(card,1);pose(card,null);
   if(!active.size){
     if(document.activeElement===skip)replay.focus({preventScroll:true});
     skip.hidden=true;replay.classList.remove('busy');cancelAnimationFrame(frame);frame=0;
   }
 }
 function reset(){cards.forEach(end)}
+// Position the working layer over the real cards, leaving sliders and links live.
 function measure(card){
-  const {el,words,art}=card,w=el.offsetWidth,h=el.offsetHeight,ah=art.offsetHeight;
-  const pad=words[0].offsetLeft;
-  return {w,h,ah,pad,x:el.offsetLeft,y:el.offsetTop,text:words.map(n=>[n.offsetTop,n.offsetHeight,n.offsetWidth])};
+  const {el,words,art}=card;
+  return {w:el.offsetWidth,h:el.offsetHeight,ah:art.offsetHeight,pad:words[0].offsetLeft,
+    x:el.offsetLeft,y:el.offsetTop,text:words.map(n=>[n.offsetTop,n.offsetHeight,n.offsetWidth])};
 }
-const tools=[
- '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M2 4h4M4 2v4M18 20h4M20 18v4"/>',
- '<path d="M5 7V4h14v3M12 4v16M8 20h8"/>',
- '<path d="M3 5h18M3 10h13M3 15h18M3 20h10"/>',
- '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" fill="currentColor"/>'
-];
-const toolHTML=tools.map(path=>'<i><svg viewBox="0 0 24 24">'+path+'</svg></i>').join('');
+const develop=(card,u)=>card.scene.dispatchEvent(new CustomEvent('develop-print',{detail:u}));
 const pointerHTML='<svg viewBox="0 0 31 34"><path d="M2 2L9 27L14 20L21 30L26 27L19 17L29 16Z" fill="var(--guide)" stroke="#101c38" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>';
+// Two editors pull the registration marks apart, centre the disc and
+// nudge it back to fit. These discs line up with the live artwork.
+function draftingSurface(canvas,i,tx){
+  canvas.width=900;canvas.height=563;
+  const c=canvas.getContext('2d');
+  const arrow=new Path2D('M0 0L7 24 12 17 19 26 23 23 16 14 25 12Z');
+  const color=swatches[i],paint=['#efbb80','#a7cebd','#f0cfac'][i];
+  const cx=[306,300+24*(tx-.5),324][i],cy=[193,181,183][i],r=[152+24*tx,149,134][i];
+  return (t,finish)=>{
+    const k=(a,len)=>smooth((t-a)/len);
+    const sweep=k(2450+i*125,710),adjust=k(3470+i*85,420),fix=k(4020+i*75,337);
+    const a=k(2270,200)*(1-k(finish-490,260));
+    if(!a&&t<2200)return;
+    c.setTransform(1.5,0,0,1.5,0,0);
+    c.clearRect(0,0,600,375);
+    const side=i===1?-1:1,X=cx+side*45*(1-adjust),Y=cy-18*(1-adjust);
+    const R=r*(.77*sweep+.30*adjust-.07*fix);
+    const line=(x,y,u,v)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()};
+    c.strokeStyle=color;c.lineWidth=1.6;
+    if(R>0){
+      c.globalAlpha=.45*a;c.setLineDash([6,6]);line(0,Y,600,Y);line(X,0,X,375);c.setLineDash([]);
+      c.globalAlpha=.67*a;c.strokeRect(X-R,Y-R,R*2,R*2);
+      c.beginPath();c.arc(X,Y,R,0,Math.PI*2);
+      c.fillStyle=paint;c.globalAlpha=(.14+.36*adjust)*a;c.fill();
+      c.globalAlpha=a;c.stroke();
+      for(const x of [X-R,X+R])for(const y of [Y-R,Y+R]){
+        c.fillStyle='#faf8f2';c.fillRect(x-5,y-5,10,10);c.strokeStyle='#283445';c.strokeRect(x-5,y-5,10,10);
+      }
+      c.strokeStyle=color;line(X-10,Y,X+10,Y);line(X,Y-10,X,Y+10);
+    }
+    for(const dir of [-1,1]){
+      const start=1-k(2040+dir*75,497);
+      const leave=k(finish-770+dir*66,437);
+      const dx=dir*R+(start+leave)*dir*222;
+      const dy=side*dir*R+(start-leave)*dir*112+9*Math.sin(Math.PI*sweep);
+      c.save();c.globalAlpha=k(1930,300)*(1-leave);
+      c.translate(X+dx,Y+dy);c.rotate(dir*.15-.35*start+.49*leave);
+      c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#0b162780';c.stroke(arrow);
+      c.lineWidth=2.7;c.strokeStyle='#fff7eb';c.stroke(arrow);
+      c.fillStyle=dir>0?['#ed855d','#49b9b8','#c383ce'][i]:['#9391e3','#e9a76e','#6d9de8'][i];
+      c.fill(arrow);c.restore();
+    }
+  };
+}
 function build(card,delay=0){
   if(stopped()||document.hidden)return;
   end(card);seen.add(card);card.el.classList.remove('print-wait');
-  const {el,i,scene,words,input}=card;
+  const {el,i,words,input}=card;
   const {x,y,w,h,ah,pad,text}=measure(card);
-  const solo=stack.matches,tx=input.valueAsNumber/100;
+  const solo=stack.matches,tx=input.valueAsNumber/100,copy=i>0&&!solo;
   const panel=mark(row,'stage'),mouse=mark(row,'mouse');
   for(const n of [panel,mouse])n.style.setProperty('--guide',swatches[i]);
-  panel.style.cssText+=';left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px';
+  Object.assign(panel.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   mouse.innerHTML=pointerHTML;
-  mouse.lastElementChild.textContent=[T('Pose','姿态'),T('Recall','记忆'),T('Motion','运动')][i];
-  const guide=mark(panel,'guide'),paper=mark(panel,'ground','canvas'),asset=mark(panel,'asset','canvas');
-  const toolbar=mark(panel,'tools'),box=mark(panel,'box'),rule=mark(panel,'rule'),cross=mark(panel,'axis');
-  const chip=mark(panel,'source'),caption=mark(panel,'file');
-  const thumb=mark(chip,'thumb','canvas');
-  const title=mark(chip,'title');
-  title.textContent=['Hand','Twin','Swallow'][i]+'.svg';
-  const border=mark(panel,'caption');
-  const dot=mark(panel,'halo');
-  toolbar.innerHTML=toolHTML;
+  const label=mouse.lastElementChild;
+  label.textContent=[T('Rig','骨架'),T('Mirror','镜像'),T('Motion','运动')][i];
+  const guide=mark(el,'guide','canvas'),draft=draftingSurface(guide,i,tx);
+  const box=mark(panel,'box'),rule=mark(panel,'rule');
+  const caption=mark(panel,'caption'),dot=mark(panel,'halo');
   box.innerHTML='<i></i><i></i><i></i><i></i>';
-  scene.dispatchEvent(new CustomEvent('print-separate',{detail:{paper,subject:asset}}));
-  thumb.width=240;thumb.height=150;
-  thumb.getContext('2d').drawImage(asset,0,0,240,150);
-  for(const node of [paper,asset,guide,cross])node.style.height=ah+'px';
-  const slot=Math.min(39,Math.floor((w-48)/4)),barX=(w-4*slot)/2,barY=ah*.44;
-  toolbar.style.setProperty('--slot',slot+'px');
-  const tool=n=>[barX+(n+.5)*slot,barY];
-  const tileW=Math.min(124,w*.38),tileH=tileW*.625;
-  // On a wide screen the three asset swatches form one shared shelf.
-  // In a stacked layout the swatch lives at the edge of each active print.
-  const sourceX=solo?w*(i===1?.23:.77):row.offsetWidth/2+(i-1)*(tileW+10)-x;
-  const sourceY=solo?ah*.25:Math.max(21,ah*.12);
-  chip.style.width=tileW+'px';
-  const widthOfArt=[.60,.995,.57][i]*w;
-  const scale0=tileW/w*.91,resize=.50;
-  const aim=[w*(i===1?.58:.42),ah*.56];
-  const [ax,ay]=aim;
-  const grip=[ax+widthOfArt*resize/2,ay+ah*resize/2];
-  const selected=[w/2+widthOfArt/2,ah];
+  guide.style.height=ah+'px';rule.style.left=pad+'px';
+  const from=copy?cards[i-1].el.offsetLeft-x:0;
   const rail=val=>[pad+(w-2*pad)*val,ah+16];
-  const start=[.12,.9,.07][i],finish=[.95,.12,.89][i];
-  const original=[w*(.68-i*.16),-12],source=[sourceX,sourceY];
-  const head=[pad+Math.min(w*.25,80),text[0][0]+text[0][1]/2];
-  const body=[pad+w*.29,text[1][0]+text[1][1]/2];
-  // A waypoint consists of arrival time, target, bow of approach and tilt.
-  // Matching consecutive targets are deliberate, readable holds.
-  const points=[
-    [0,original,0,-28],[410,tool(0),27,-3],[610,tool(0)],[980,[0,0],16,4],[1120,[0,0]],
-    [1810,[w,h],-5,-9],[2110,[w,h]],[2560,tool(1),-33,3],[2750,tool(1)],
-    [3300,head,13,-7],[3680,head],[4040,tool(2),-29,8],[4200,tool(2)],
-    [4710,body,20,-8],[4960,body],[5310,tool(3),34,7],[5500,tool(3)],
-    [6150,source,Math.min(w*.085,38),-10],[6460,source],
-    [7150,aim,solo?-24:24*(i-1),6],[7410,aim],[7640,grip,-5,-12],[7760,grip],
-    [8210,selected,-4,-13],[8570,selected],[8950,rail(start),-19,1],[9100,rail(start)],
-    [9760,rail(finish),0,-4],[10020,rail(finish)],[10580,rail(tx)],[10800,rail(tx)],
-    [11320,[w*.75,ah*.45],32,-15]
+  const corner=[w,h],lip=[w*.62,ah*.42];
+  const start=[.12,.91,.08][i],finish=[.93,.13,.88][i];
+  const head=[pad+w*.18,text[0][0]+text[0][1]*.5];
+  const body=[pad+w*.26,text[1][0]+text[1][1]*.5];
+  const here=(a,b)=>[a*w,b*ah];
+  // Each cursor follows the part it places. Times are relative to pickup,
+  // so a phone can play each scene independently as it comes into view.
+  const artAt=solo?5290:[5210,5780,6230][i];
+  const duration=[4360,3790,3720][i],done=artAt+duration;
+  const framePath=copy?[
+    [0,here(.57,-.12),0,25],[570,[from+lip[0],lip[1]],-22,-9],[720,[from+lip[0],lip[1]]],
+    [1460,lip,i===1?34:65,-8],[1680,lip]
+  ]:[
+    [0,here(.69,-.18),0,-25],[410,[0,0],18,3],[590,[0,0]],
+    [1460,corner,14,-12],[1610,corner]
   ];
-  const clicks=[485,1100,1810,2640,3300,4120,4710,5400,6370,7150,7720,8210,9040,10580];
-  const events=[[1110,'draft'],[1810,'print'],[3300,'type-set'],[4710,'type-set'],[5400,'draft'],[7150,'drop-print'],[8210,'snap-print'],[9760,'proof']];
-  const speed=solo?1.16:1;
-  const state={panel,mouse,start:performance.now()+delay,at:-1};
+  const pickup=here([.47,.26,.53][i],.16);
+  const pickupBody=here([.71,.61,.34][i],.76);
+  const seed=[here(.48,.8),here(.03,.87),here(.075,.672)][i];
+  const paths=[
+    [[.08,.41,.67],[.19,.25,.56],[.32,.24,.24],[.43,.73,.32],[.55,.8,.44],[.69,.78,.6],[.82,.72,.73],[1,.41,.87]],
+    [[.06,.105,.63],[.12,.08,.32],[.18,.264,.14],[.24,.39,.31],[.29,.45,.53],[.36,.28,.43],[.59,.72,.43],[.64,.78,.436],[.84,.81,.47],[1,.53,.49]],
+    [[.24,.905,.309],[.33,.61,.79],[.49,.21,.51],[.58,.25,.57],[.73,.63,.39],[.88,.81,.44],[1,.66,.66]]
+  ];
+  // First drop is provisional. Leave the selection, then come back
+  // to align it to the copy margin with a second, much shorter drag.
+  const offX=[.072,.043,.059][i]*w,offY=[-13,10,-9][i],firstSize=[.86,.94,.88][i];
+  const rough=[pad+offX+(head[0]-pad)*firstSize,head[1]+offY-text[0][1]*(1-firstSize)*.5];
+  const points=framePath.concat([
+    [2100,pickup,42,10],[2220,pickup],[2880,rough,28,-6],[3000,rough],
+    [3230,[rough[0]+w*.15,rough[1]-31],7,12],[3460,rough,0,1],[3540,rough],
+    [3890,head,2,-3],[4020,head],[4300,pickupBody,12,4],[4410,pickupBody],
+    [4890,body,-23,-5],[5000,body],[artAt,seed,15,5]
+  ],paths[i].map(([f,a,b],n)=>[artAt+duration*f,here(a,b),n%2===0?6:-6,n%2===0?5:-8]),[
+    [done+490,rail(start),-13,5],[done+680,rail(start)],
+    [done+1560,rail(finish),0,-6],[done+1800,rail(finish)],
+    [done+2510,rail(tx)],[done+2700,rail(tx)],[done+3330,here(.78,.33),24,-22]
+  ]);
+  const clicks=[copy?720:590,1460,2220,2880,3510,3900,4410,4890,artAt,artAt+duration*.36,done-100,done+680,done+2510];
+  const events=[[clicks[0],'draft'],[1460,'print'],[2880,'type-set'],[3890,'draft'],[4890,'type-set'],[artAt,'drop-print'],
+    [artAt+duration*.37,i===0?'assemble':'draft'],[artAt+duration*.598,'draft'],[done-110,'snap-print'],[done+1560,'proof']];
+  const state={panel,mouse,guide,start:performance.now()+delay,at:-1};
   active.set(card,state);replay.classList.add('busy');skip.hidden=false;el.classList.add('in-press','placing-copy');
-  let mode=-1;
-  function selection(l,top,width,height,opacity,captionText='',angle=0){
+  function selection(l,top,width,height,opacity,angle=0){
     box.style.width=width+'px';box.style.height=height+'px';
     put(box,l,top,opacity,'rotate('+angle+'deg)');
-    if(captionText){
-      if(border.textContent!==captionText)border.textContent=captionText;
-      put(border,Math.min(w-94,Math.max(2,l+width-95)),top+height-31,opacity);
-    }else show(border,0);
   }
   state.render=now=>{
-    const t=(now-state.start)*speed;
-    if(t>=11350){end(card);return}
+    const t=now-state.start;
+    if(t>=done+3340){end(card);return}
     const phase=(at,len)=>smooth((t-at)/len);
-    const hold=(start,end,fade=150)=>phase(start,fade)*(1-phase(end,fade));
+    const hold=(a,b,len=180)=>phase(a,len)*(1-phase(b,len));
     const tip=points.findIndex(q=>q[0]>t);
     const [time,last,_,a=0]=points[Math.max(0,tip<0?points.length-1:tip-1)];
     const [arrive,dest,bow=0,b=0]=points[tip<0?points.length-1:tip];
-    const travel=phase(time,arrive-time||1);
-    const mx=lerp(last[0],dest[0],travel),my=lerp(last[1],dest[1],travel)-bow*Math.sin(Math.PI*travel);
-    const press=clicks.find(v=>t>=v-64&&t<v+145);
-    const hit=press===undefined?0:1-phase(press,177);
+    const travel=phase(time,arrive-time||1),arc=Math.sin(Math.PI*travel);
+    let mx=lerp(last[0],dest[0],travel),my=lerp(last[1],dest[1],travel)-bow*arc;
+    const progress=clamp((t-artAt)/duration);
+    if(i===2&&t>=artAt&&progress<.24){
+      const u=smooth(progress/.24),r=1-u,b1=114-68*smooth((progress-.18)/.16);
+      mx=w*(45*r**3+606*u*r*r+1095*u*u*r+543*u**3)/600;
+      my=ah*(252*r**3+3*b1*u*r*r+687*u*u*r+116*u**3)/375;
+    }
+    const press=clicks.find(v=>t>=v-64&&t<v+203);
+    const hit=press===undefined?0:1-phase(press,194);
     const angle=lerp(a,b,travel);
-    const mAlpha=hold(0,10920,340);
-    const label=mouse.lastElementChild;
-    label.classList.toggle('right',x+mx>row.offsetWidth-109||mx>w*.7);
-    label.classList.toggle('above',my>ah*.76);
-    show(label,(1-phase(800,275))+phase(8590,250));
-    if(state.at<5000&&t>=5000)el.classList.remove('placing-copy');
-    put(mouse,x+Math.min(mx,row.offsetWidth-x-5),y+my,mAlpha,'rotate('+angle+'deg) scale('+(1-.19*hit)+')');
-    put(dot,mx,my,press&&t>=press?1-phase(press,228):0,'translate(-50%,-50%) scale('+(press?.45+phase(press,210)*.85:1)+')');
-    const shape=phase(1120,690),fill=phase(5380,540),live=phase(8220,160);
-    el.style.setProperty('--side-cut',(1-shape)*100+'%');
-    el.style.setProperty('--bottom-cut',(1-shape)*100+'%');
-    el.style.setProperty('--track',phase(8270,390));
-    el.style.setProperty('--proof',live);
-    show(guide,hold(1770,5460,215));
-    const toolAlpha=hold(0,5400,224);
-    put(toolbar,barX-6,barY-slot/2-6,toolAlpha,'scale('+(1-.12*(1-toolAlpha))+')');
-    const target=t<2380?0:t<3880?1:t<5170?2:3;
-    if(mode!==target){
-      [...toolbar.children].forEach((node,j)=>node.classList.toggle('chosen',target===j));
-      mode=target;
+    label.classList.toggle('right',mx>w*.68||x+mx>row.offsetWidth-105);
+    label.classList.toggle('above',my>ah*.75);
+    show(label,hold(0,580,205)+hold(artAt-240,artAt+290,198)+hold(done+475,done+2560,235));
+    put(mouse,x+mx,y+my,hold(0,done+2860,440),'rotate('+angle+'deg) scale('+(1-.19*hit)+')');
+    put(dot,mx,my,press&&t>=press?1-phase(press,215):0,'translate(-50%,-50%) scale('+(press?.32+phase(press,210)*.9:1)+')');
+    const shape=phase(copy?720:590,copy?740:870);
+    const lift=copy?Math.sin(Math.PI*shape):0;
+    const dragX=from*(1-shape),dragY=-lift*(i===1?34:65);
+    const turn=lift*(i===1?3:-5);
+    const carry='translate('+dragX+'px,'+dragY+'px) rotate('+turn+'deg)';
+    const cut=copy?1:shape;
+    if(state.at<1730){
+      el.style.setProperty('--side-cut',(1-cut)*100+'%');
+      el.style.setProperty('--bottom-cut',(1-cut)*100+'%');
+      el.style.setProperty('--carry',carry);
+      el.style.setProperty('--ink',copy?phase(685,155):1);
     }
-    const dragText=(n,begin,len,offset)=>{
-      const section=words[n],k=phase(begin,len),alpha=phase(begin,101);
-      const [top,ht,tw]=text[n];
-      // The text itself stays selectable after landing. Its pickup point
-      // coincides with the cursor all the way from the type tool.
-      const scl=lerp(.19,1,Math.sqrt(k)),r=(n===0?-5:4)*Math.sin(k*Math.PI);
-      const delta=k<1?[mx-pad-offset*scl,my-top-ht*.5*scl]:[0,0];
-      put(section,delta[0],delta[1],alpha,'rotate('+r+'deg) scale('+scl+')');
-      if(t>=begin&&t<=begin+len+350)
-        selection(pad+delta[0]-3,top+delta[1]-3,tw*scl+6,ht*scl+6,hold(begin,begin+len+202,116),'',r);
-    };
-    if(t<2660){
-      selection(-1,-1,Math.max(1,w*shape+2),Math.max(1,h*shape+2),hold(997,2090,210),shape>.25?Math.round(w*shape)+' × '+Math.round(h*shape):'');
-    }else{show(box,0);show(border,0)}
-    dragText(0,2750,550,head[0]-pad);dragText(1,4200,510,body[0]-pad);
-    const link=phase(4740,360);put(words[2],0,(1-link)*12,link);
-    show(paper,1-live);
-    paper.style.clipPath='circle('+(fill*133)+'% at 70% 45%)';
-    const tray=hold(5510,6670,265);
-    const haul=phase(6460,690),scale=phase(7760,450);
-    put(chip,sourceX-tileW/2,sourceY-tileH/2+(1-tray)*-14,tray,'scale('+(1-.12*(1-tray))+')');
-    chip.classList.toggle('selected',t>6090&&t<6530);
-    show(thumb,1-.82*phase(6440,100));
-    const rot=(i===1?-4:5)*(1-scale)*phase(6440,235);
-    const zoom=lerp(lerp(scale0,resize,haul),1,scale);
-    const cx=t<7150?mx:lerp(ax,w/2,scale),cy=t<7150?my:lerp(ay,ah/2,scale);
-    const alpha=phase(6450,80)*(1-live);
-    put(asset,cx-w/2,cy-ah/2,alpha,'rotate('+rot+'deg) scale('+zoom+')');
-    if(t>=6470&&t<=8600){
-      const bw=widthOfArt*zoom,bh=ah*zoom;
-      selection(cx-bw/2,cy-bh/2,bw,bh,hold(6470,8430,119),'',rot);
+    if(state.at<artAt){
+      if(t>1820)draft(t,artAt);
+      put(guide,dragX,dragY,hold(copy?725:1400,artAt-340,210),'rotate('+turn+'deg)');
+      el.style.setProperty('--proof',phase(artAt-340,340));
     }
-    const captionAlpha=hold(7570,8290,160);
-    const pct=Math.round(zoom*100)+'%';
-    if(caption.textContent!==pct)caption.textContent=pct;
-    put(caption,w*.5,ah*.06,captionAlpha,'translateX(-50%)');
-    show(cross,hold(7670,8470,158));show(rule,hold(3100,3430)+hold(4500,4840));
-    rule.style.left=(pad-1)+'px';
-    if(t>=8900&&t<10810){
-      const v=lerp(lerp(start,finish,phase(9100,660)),tx,phase(10020,560));
-      pose(card,lerp(tx,v,phase(8900,164)));
+    if(state.at<done+490)el.style.setProperty('--track',phase(done-90,485));
+    if(state.at<done&&t>artAt)develop(card,progress);
+    if(state.at<5400){
+      show(box,0);show(caption,0);
+      if(t<1960){
+        const glow=hold(copy?690:430,1530,161);
+        selection(dragX-1,dragY-1,w*cut+2,h*cut+2,glow,turn);
+        if(cut>.2&&(!copy||shape>.27)){
+          caption.textContent=copy?'× '+(i+1):Math.round(w*cut)+' × '+Math.round(h*cut);
+          put(caption,dragX+w*cut-(copy?64:102),dragY+h*cut-36,glow);
+        }
+      }
+      const placeText=(n,begin,len,target)=>{
+        const k=phase(begin,len),alpha=phase(begin,138),[top,ht,tw]=text[n];
+        const left=n?0:1-phase(3540,350);
+        const scl=lerp(.35,n?1:1-(1-firstSize)*left,k)+.05*Math.sin(k*Math.PI);
+        const r=(n?-4:4)*Math.sin(k*Math.PI);
+        const dx=k<1?mx-pad-(target[0]-pad)*scl:offX*left,dy=k<1?my-top-ht*.5*scl:offY*left;
+        put(words[n],dx,dy,alpha,'rotate('+r+'deg) scale('+scl+')');
+        const selected=hold(begin,begin+len+90,180)+(n?0:hold(3360,4010,160));
+        if(selected>0)selection(pad+dx-3,top+dy-3,tw*scl+6,ht*scl+6,selected,r);
+      };
+      placeText(0,2220,660,head);placeText(1,4410,480,body);
+      show(rule,hold(3490,4050)+hold(4670,5000));
+      if(t>=5400)el.classList.remove('placing-copy');
+    }
+    if(state.at<5530){
+      const l=phase(4950,485);
+      put(words[2],0,(1-l)*13,l);
+    }
+    if(t>done+330&&state.at<done+2700){
+      const v=lerp(lerp(start,finish,phase(done+680,880)),tx,phase(done+1800,710));
+      pose(card,lerp(tx,v,phase(done+330,160)));
     }
     for(const [at,name] of events)if(state.at<at&&at<=t&&t-at<180)tone(name,i);
     state.at=t;
   };
-  pose(card,tx);
-  state.render(state.start);
+  pose(card,tx);develop(card,0);
+  state.render(state.start-delay);
   if(!frame)frame=requestAnimationFrame(tick);
 }
 function tick(now){
@@ -230,7 +262,7 @@ function play(card,force=false){
   if(!force&&seen.has(card))return;
   if(stopped()||document.querySelector('dialog[open]'))return;
   if(stack.matches){build(card);return}
-  for(const c of cards)if(force||!seen.has(c))build(c,[0,395,815][c.i]);
+  for(const c of cards)if(force||!seen.has(c))build(c,[0,785,1580][c.i]);
 }
 // Reserve the exact final height before the first wheel step. The reader
 // should never see a finished card disappear as the playhead starts.

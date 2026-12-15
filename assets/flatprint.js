@@ -35,9 +35,40 @@
    [[177,92,6],[255,241,102],[255,249,179]]
  ];
  const opacities=[.39,.68,.78,.90];
+ // The three visible panes fold the same ribbon of light at their
+ // shared edges. Inset each pane to preserve the bevel in the exposure.
+ function refraction(ctx,data,sweep,strength){
+   const {corners,radius:r}=data;
+   for(let j=1;j<=5;j+=2){
+     const face=[corners[0],corners[j],corners[j+1],corners[j===5?1:j+2]];
+     const x=(face[0][0]+face[2][0])*.5,y=(face[0][1]+face[2][1])*.5;
+     const dx=face[1][0]-face[0][0],dy=face[1][1]-face[0][1];
+     const area=Math.abs(dx*(face[3][1]-face[0][1])-dy*(face[3][0]-face[0][0]));
+     if(area<r*r*.06)continue;
+     const bend=x/r*.37-y/r*.22;
+     const axis=.68+bend*.55;
+     const band=(sweep*.98-bend*.58)*r;
+     const sx=band*Math.cos(axis),sy=band*Math.sin(axis);
+     const width=1.12*r;
+     const ux=width*Math.cos(axis),uy=width*Math.sin(axis);
+     const wet=ctx.createLinearGradient(sx-ux,sy-uy,sx+ux,sy+uy);
+     wet.addColorStop(0,'#9b295400');
+     wet.addColorStop(.23,'#a82c6744');
+     wet.addColorStop(.46,'#e4408d99');
+     wet.addColorStop(.63,'#fb699c75');
+     wet.addColorStop(.69,'#ffc5998b');
+     wet.addColorStop(.77,'#f48d7135');
+     wet.addColorStop(1,'#ffca8a00');
+     ctx.beginPath();
+     for(const [u,v] of face)ctx.lineTo(x+.947*(u-x),y+.947*(v-y));
+     ctx.closePath();
+     ctx.globalAlpha=strength*(.52+.48*ease(area/(r*r*1.8)))*(.84-.14*y/r);
+     ctx.fillStyle=wet;ctx.fill();
+   }
+ }
  // Rebuild the three projected axes from the camera-facing corner. Each
  // axis has two antipodal tips. Only facets facing the viewer are painted.
- function jewel(ctx,data,scan,gold,wash){
+ function jewel(ctx,data,scan,gold,wash,shift){
    const {radius:r,corners}=data;
    if(!r)return;
    const [a,b,c]=[1,3,5].map(i=>corners[0].map((u,j)=>(u-corners[i][j])/(1.94*r)));
@@ -55,8 +86,9 @@
      const len=Math.hypot(...normal)||1;
      const key=(-normal[0]*.48-normal[1]*.76+normal[2]*.45)/len;
      const light=unit(.32+.7*key+.1*wash);
+     const glint=unit(.35+(.82*normal[0]-.25*normal[1]+.46*normal[2])/len);
      const points=axes.map((v,i)=>[r*scale[i]*sign[i]*v[0],r*scale[i]*sign[i]*v[1]]);
-     faces.push({points,light,depth:normal[2]});
+     faces.push({points,light,glint,depth:normal[2]});
    }
    ctx.save();
    if(!scan&&data.shadow.length){
@@ -70,14 +102,18 @@
    const amber=ease(gold-1)-ease(gold-2);
    const density=opacities[tier]+(opacities[tier+1]-opacities[tier])*t;
    ctx.lineJoin='round';ctx.lineWidth=.7;
-   for(const {points,light:f} of faces.sort((l,h)=>l.depth-h.depth)){
+   for(const {points,light:f,glint} of faces.sort((l,h)=>l.depth-h.depth)){
      ctx.beginPath();
      for(const xy of points)ctx.lineTo(...xy);
      ctx.closePath();
      const gradient=ctx.createLinearGradient(0,-r*.53,0,r*.53);
-     gradient.addColorStop(0,color(shadow,light,unit(f+.17)));
+     const flare=shift*(.16+.84*glint)*(1-.43*ease(gold)+.31*ease(gold-1));
+     const lit=mix(shadow,light,unit(f+.17));
+     gradient.addColorStop(0,color(lit,[255,188,169],flare*.56));
+     gradient.addColorStop(.36,color(mix(shadow,light,unit(f+.04)),[255,187,153],flare*.47));
+     gradient.addColorStop(.60,color(mix(shadow,light,unit(f-.03)),[246,80,146],flare*.68));
      const base=mix(shadow,light,unit(f-.15));
-     gradient.addColorStop(1,color(base,[255,173,79],amber*(1-f)*.28));
+     gradient.addColorStop(1,color(mix(base,[177,50,99],flare*.88),[255,173,79],amber*(1-f)*.28));
      ctx.globalAlpha=density;
      ctx.fillStyle=gradient;ctx.fill();
      ctx.globalAlpha=density*(.36+.17*wash);
@@ -126,7 +162,7 @@
    let latest=null,last='';
    function paint(){
      if(!latest||!back.complete||!back.naturalWidth)return;
-     const {frame,m,k,gold,wash,key}=latest;
+     const {frame,m,k,gold,wash,step,key}=latest;
      if(last===key||back.currentSrc!==frame.src)return;
      last=key;
      const data=maps[m]?.[k],scan=m==='xray'||m.endsWith('Scan');
@@ -134,7 +170,15 @@
      if(!data||frame.cy<-.16||frame.cy>1.16)return;
      ctx.save();
      ctx.setTransform(1.5,0,0,1.5,1215*frame.cx,1140*frame.cy);
-     jewel(ctx,data,scan,gold,wash);
+     // Fade the wide reflection before any fingers cross the glass.
+     // Win and spill stills already carry their own outcome colours.
+     const free=m==='orbit'||m==='xray';
+     const yaw=free?k/(maps[m].length-1)*2-1:0;
+     const pass=free?1:m==='capture'||m==='holdScan'?1-ease(k/6):0;
+     const sweep=Math.sin(step/24*.95-.95+yaw*1.72);
+     const shift=pass*ease(1.22-Math.abs(sweep)*1.21)*(1-.81*ease(gold-2));
+     if(shift>.004&&!data.gaps.length)refraction(ctx,data,sweep,shift);
+     jewel(ctx,data,scan,gold,wash,shift);
      edging(ctx,data,scan,gold,wash);
      ctx.restore();
    }
@@ -142,9 +186,11 @@
    return (frame,m,k,state)=>{
      const gold=state.gold||0,t=state.wave??-1;
      const wash=t<0?0:Math.exp(-(((t-.32)/.115)**2));
-     const key=m+k+'/'+Math.round(gold*255)+'/'+Math.round(wash*60);
+     const changing=m==='orbit'||m==='xray'||((m==='capture'||m==='holdScan')&&k<6);
+     const step=changing&&!state.still?Math.floor((state.poseTime||0)*24):0;
+     const key=m+k+'/'+step+'/'+Math.round(gold*255)+'/'+Math.round(wash*60);
      if(latest?.key===key)return;
-     latest={frame,m,k,gold,wash,key};
+     latest={frame,m,k,gold,wash,step,key};
      paint();
    };
  }

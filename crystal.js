@@ -56,7 +56,17 @@ window.makeCrystal = function makeCrystal(T, size) {
       }
       // Trace refracted rays inside the solid. Total internal reflection at
       // the side faces creates the clipped triangular secondary highlights.
-      vec3 transport(vec3 pos,vec3 rd) {
+      // A rose strip light turns up behind alternate facets. Radiance is
+      // integrated along the refracted path, never painted over the shell.
+      float roseKey(vec3 sight){
+        float iris=.52+.39*sin(clock*.87-.95)+.15*sin(clock*1.43-.32);
+        float facing=abs(sight.x);
+        float tilt=basis[1].x+.58*basis[2].y;
+        float show=smoothstep(.34,1.,iris+.22*tilt+.092*facing);
+        float tier=1.-.05*smoothstep(1.,2.,award)-.62*smoothstep(2.,3.,award);
+        return show*tier*(1.-step(.5,abs(stamp))*(1.-step(1.5,stamp)));
+      }
+      vec3 transport(vec3 pos,vec3 rd,float rose) {
         const float ior=1.49;
         vec3 sum=vec3(0.);
         vec3 throughput=vec3(1.);
@@ -67,7 +77,13 @@ window.makeCrystal = function makeCrystal(T, size) {
           pos=clamp(pos+rd*distanceToWall,-1.,1.);
           vec3 n=dir*step(t,vec3(distanceToWall));
           float incidence=sat(dot(rd,n));
-          vec3 halfTone=exp(-vec3(.588,.977,2.26)*distanceToWall);
+          vec3 world=basis*pos;
+          float latitude=dot(world,vec3(.52,.83,-.24))-.68*sin(.74*clock-.63);
+          float ribbon=fine(latitude,.38)+.24*fine(latitude-.35,.15);
+          float lobe=.63+.37*dot(basis*n,vec3(-.62,.59,-.49));
+          float stain=sat(rose*(.018+1.14*ribbon)*lobe);
+          vec3 absorption=mix(vec3(.588,.977,2.26),vec3(.63,1.22,.782),stain);
+          vec3 halfTone=exp(-absorption*distanceToWall);
           float bevel=edge(pos);
           float caustic=hairline(bevel,.015)+.15*fine(bevel,.11);
           float streak=hairline(bevel-.055,.006);
@@ -75,7 +91,6 @@ window.makeCrystal = function makeCrystal(T, size) {
           throughput*=halfTone;
           vec3 exitRay=refract(rd,-n,ior);
           float transmission=step(.4,dot(exitRay,exitRay))*(.96-.96*pow5(1.-incidence));
-          vec3 world=basis*pos;
           float hot=sat(.48-.56*world.y+.26*world.x);
           float band=fine(.78*world.x-.35*world.z+.53*world.y-.38*sin(.47*clock),.35);
           // A darker field makes room for focused paths and trapped light.
@@ -90,7 +105,11 @@ window.makeCrystal = function makeCrystal(T, size) {
           // A refracted rim from the blue-black environment on the upper half.
           light+=vec3(.26,.59,.94)*fine(world.y+world.x*.39-.42,.032)*.31;
           light+=vec3(1.,.79,.2)*studio(basis*exitRay,world)*.74;
-          sum+=throughput*(transmission*light+gold*(caustic*2.2+streak*.64)*(.34+hot));
+          vec3 ruby=vec3(.82,.048,.425);
+          light*=mix(vec3(1.),vec3(.95,.61,1.12),stain);
+          light+=ruby*stain*(.83+1.24*band+.56*lightwell);
+          vec3 tint=mix(gold,ruby,stain*.86);
+          sum+=throughput*(transmission*light+tint*(caustic*2.2+streak*.64)*(.34+hot));
           throughput*=1.-transmission;
           rd=reflect(rd,n);
         }
@@ -116,7 +135,7 @@ window.makeCrystal = function makeCrystal(T, size) {
       vec4 cuts(vec3 p){
         return vec4(p.x+p.y+p.z,p.x+p.y-p.z,p.x-p.y+p.z,-p.x+p.y+p.z);
       }
-      vec3 inclusion(vec3 glass,vec3 origin,vec3 ray,float wash,out float coverage){
+      vec3 inclusion(vec3 glass,vec3 origin,vec3 ray,float wash,float keyLight,out float coverage){
         vec3 viewRay=basis*ray;
         // Tip the long axis off the block's axes so the jewel cuts
         // diagonally across them as the assembly turns.
@@ -176,6 +195,17 @@ window.makeCrystal = function makeCrystal(T, size) {
         float bounce=sat(.16-.61*n.y-.36*hit.y);
         body+=gold*(stepMix.y-stepMix.z)*bounce*(.089+.15*backlight);
         body*=1.-.24*depth*(1.-density);
+        // The far side of the stone picks up the same light as the
+        // inner wall. An opposing facet catches a moving pearl highlight.
+        vec3 reflected=reflect(viewRay,n);
+        float plane=dot(reflected,vec3(.76,-.35,.54));
+        float streak=fine(plane-.58*cos(clock*.87),.32);
+        float gleam=fine(dot(reflected,vec3(-.47,.65,.59))-.4*sin(clock*1.16),.155);
+        float blush=keyLight*(.26+.57*streak+.27*sat(.5+.5*n.y));
+        vec3 berry=mix(vec3(.33,.014,.086),vec3(1.68,.22,.58),.28+.72*shade);
+        body=mix(body,berry,blush*(1.-.55*stepMix.x+.35*stepMix.y-.64*stepMix.z));
+        body+=vec3(1.,.46,.35)*blush*backlight*.21;
+        body+=mix(pearl,vec3(1.,.61,.7),blush)*gleam*(.072+.155*streak);
         vec3 gloss=mix(accent,pearl,.48);
         body+=gloss*(.18*ridge+.106*fine(chord,.052)+.32*flash+.12*wash);
         body*=.77+.23*exp(-.72*max(enter,0.));
@@ -192,7 +222,8 @@ window.makeCrystal = function makeCrystal(T, size) {
         float cosine=sat(dot(-rd,n));
         float fresnel=.039+.961*pow5(1.-cosine);
         vec3 glassRay=refract(rd,n,1./1.49);
-        vec3 transmitted=transport(p,glassRay);
+        float rose=roseKey(rd);
+        vec3 transmitted=transport(p,glassRay,rose);
         vec3 reflected=studio(basis*reflect(rd,n),world);
         float height=sat(.5+.38*world.y);
         float rim=edge(p);
@@ -209,7 +240,7 @@ window.makeCrystal = function makeCrystal(T, size) {
         // cavity. The tiny lateral displacement changes from face to face.
         float sleeve=.093/max(.35,-dot(glassRay,n));
         float coverage;
-        c=inclusion(c,p+glassRay*sleeve,rd,wash,coverage);
+        c=inclusion(c,p+glassRay*sleeve,rd,wash,rose,coverage);
         c=mix(c,reflected*(.24+sink*.82),fresnel*.40);
         c+=gold*(.13+energy*.22)*fine(rim,.062);
         c+=pearl*sq(sat(.56+.58*lightAngle))*(.089+.28*energy)*bevel;

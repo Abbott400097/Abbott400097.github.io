@@ -26,42 +26,34 @@
  #more-work .spindle-repeat{min-height:38px}
  #more-work .spindle-repeat.busy{opacity:.95}
 }
+#more-work .ed-row:has(>.in-press){overflow-x:clip;overflow-clip-margin:4vw}
+#more-work .print-stage{z-index:6}
+#more-work .print-rail{z-index:1}
 /* Real artwork / text remain the interactive targets throughout assembly.
    The ephemeral tools and handles are outside the hit-testing tree. */
-#more-work .in-press:before{clip-path:inset(0 var(--side-cut,100%) var(--bottom-cut,100%) 0)}
+#more-work .in-press:before{transform:var(--carry);opacity:var(--ink,1);clip-path:inset(0 var(--side-cut,100%) var(--bottom-cut,100%) 0)}
 #more-work .in-press .ed-scene canvas{opacity:var(--proof,0)}
 #more-work .in-press .print-rail{opacity:var(--track,0)}
-#more-work .in-press>:is(h4,p,.ed-links){transform-origin:0 0}
+#more-work .in-press>:is(h4,p,.ed-links){position:relative;z-index:1;transform-origin:0 0}
 #more-work :is(.print-stage,.print-mouse){position:absolute;top:0;left:0;pointer-events:none;user-select:none}
 #more-work .print-stage>span,#more-work .print-stage>canvas{position:absolute;display:block;top:0;left:0;pointer-events:none;opacity:0}
-#more-work .print-stage :is(.print-ground,.print-asset,.print-guide,.print-axis){width:100%}
-#more-work .print-guide{background:linear-gradient(to bottom right,transparent 49.8%,var(--pr-outline) 50%,transparent 50.2%),linear-gradient(to top right,transparent 49.8%,var(--pr-outline) 50%,transparent 50.2%),var(--pr-outline);border:1px dashed var(--pr-rule)}
-#more-work .print-ground{z-index:2}
-#more-work .print-asset{z-index:5;filter:drop-shadow(0 3px 5px #09102033)}
+#more-work .print-guide{position:absolute;inset:0;pointer-events:none;width:100%;opacity:0}
+#more-work .print-guide{background:radial-gradient(circle at 1px 1px,var(--pr-outline) 1px,transparent 1.2px) 0 0/14px 14px,linear-gradient(to bottom right,transparent 49.8%,var(--pr-outline) 50%,transparent 50.2%),linear-gradient(to top right,transparent 49.8%,var(--pr-outline) 50%,transparent 50.2%),var(--pr-paper);border:1px dashed var(--pr-rule)}
 #more-work .print-stage .print-box{z-index:6;border:1px solid var(--guide);box-shadow:0 0 0 1px #12212e55}
 #more-work .print-box i{background:#fdfbf6;border:1px solid #172446;width:8px;height:8px;position:absolute;left:-5px;top:-5px}
 #more-work .print-box i:nth-child(even){left:calc(100% - 3px)}
 #more-work .print-box i:nth-child(n+3){top:calc(100% - 3px)}
-#more-work .print-stage .print-tools{z-index:4;display:flex;align-items:center;padding:6px;border-radius:12px;background:#151f2d;color:#d1dae4;box-shadow:0 4px 16px #0003,0 0 0 1px #fff3}
-#more-work .print-tools i{display:grid;place-items:center;align-self:stretch;width:var(--slot);height:var(--slot);border-radius:7px}
-#more-work .print-tools .chosen{background:var(--guide);color:#152330}
-#more-work .print-tools svg{stroke-width:1.65;stroke-linejoin:round;fill:none;stroke:currentColor;width:54%;height:54%}
 #more-work .print-mouse{z-index:12;filter:drop-shadow(0 2px 2px #0a163040)}
 #more-work .print-mouse svg{position:absolute;width:29px;height:32px;top:-2px;left:-2px}
 #more-work .print-mouse span{position:absolute;top:26px;left:18px;font:550 clamp(12px,1vw,16px)/1.25 var(--sans);background:var(--guide);color:#101d2a;letter-spacing:-.01em;padding:.31em .7em;border-radius:2px 12px 12px;white-space:nowrap}
 #more-work .print-mouse span.right{right:8px;left:auto;border-radius:12px 2px 12px 12px}
 #more-work .print-mouse span.above{top:-32px;border-radius:12px 12px 12px 2px}
 #more-work .print-mouse span.right.above{border-radius:12px 12px 2px 12px}
-#more-work .print-stage .print-axis{z-index:7;background:linear-gradient(var(--guide),var(--guide)) center/1px 100% no-repeat,linear-gradient(var(--guide),var(--guide)) center/100% 1px no-repeat}
 #more-work .print-stage .print-rule{width:1px;height:100%;z-index:4;border-left:1px dashed var(--guide)}
-#more-work .print-stage :is(.print-caption,.print-file){padding:4px 8px;min-width:52px;text-align:center;border-radius:5px;z-index:7;font:400 12px/1.3 var(--mono);white-space:nowrap;letter-spacing:0;color:#121d2b;background:var(--guide)}
-#more-work .print-stage .print-source{padding:5px;background:#152030;color:#edf0f3;border-radius:9px;border:1px solid #c1c6cf75;box-shadow:0 6px 24px #09111d44;z-index:4;overflow:hidden}
-#more-work .print-stage .print-source.selected{box-shadow:0 0 0 2px var(--guide),0 8px 18px #0004;border-color:#152030}
-#more-work .print-thumb{display:block;width:100%;aspect-ratio:8/5;background:repeating-conic-gradient(#ccd1d0 0 25%,#ebebea 0 50%) 50%/12px 12px;border-radius:4px}
-#more-work .print-title{display:block;color:inherit;font:400 12px/1 var(--mono);text-align:center;letter-spacing:0;padding:7px 0 3px}
+#more-work .print-stage .print-caption{padding:4px 8px;min-width:52px;text-align:center;border-radius:5px;z-index:7;font:400 12px/1.3 var(--mono);white-space:nowrap;letter-spacing:0;color:#121d2b;background:var(--guide)}
 #more-work .print-stage .print-halo{width:34px;height:34px;border-radius:50%;border:2px solid var(--guide);z-index:11}
 @media (prefers-reduced-motion:reduce),(forced-colors:active),print{
- #more-work :is(.spindle-repeat,.print-stage,.print-mouse){display:none!important}
+ #more-work :is(.spindle-repeat,.print-stage,.print-mouse,.print-guide){display:none!important}
  #more-work .in-press:before,#more-work .in-press>*,#more-work .ed-scene canvas{opacity:1!important;clip-path:none!important;transform:none!important}
  #more-work .in-press .print-rail{opacity:1!important}
 }
