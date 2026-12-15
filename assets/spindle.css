@@ -44,7 +44,7 @@
 #more-work .print-box i:nth-child(even){left:calc(100% - 3px)}
 #more-work .print-box i:nth-child(n+3){top:calc(100% - 3px)}
 #more-work .print-mouse{z-index:12;filter:drop-shadow(0 2px 2px #0a163040)}
-#more-work .print-mouse svg{position:absolute;width:29px;height:32px;top:-2px;left:-2px}
+#more-work .print-mouse svg{position:absolute;width:31px;height:34px;top:-2px;left:-2px}
 #more-work .print-mouse span{position:absolute;top:26px;left:18px;font:550 clamp(12px,1vw,16px)/1.25 var(--sans);background:var(--guide);color:#101d2a;letter-spacing:-.01em;padding:.31em .7em;border-radius:2px 12px 12px;white-space:nowrap}
 #more-work .print-mouse span.right{right:8px;left:auto;border-radius:12px 2px 12px 12px}
 #more-work .print-mouse span.above{top:-32px;border-radius:12px 12px 12px 2px}

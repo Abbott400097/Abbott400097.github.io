@@ -240,9 +240,8 @@ window.portfolioSound=function(){
     last.set(name,t);
     if(name.startsWith('map-')){mapTone(name,level,pan);return}
     if(name==='draft'){tap(0,.17,1+level*.12,pan);return}
-    if(name==='assemble'){
-      tap(0,.22,.91,pan);tap(.072,.18,1.13,pan);tap(.159,.14,1.42,pan);
-      bell(69,.021,.28,.01,pan);return;
+    if(name==='seat'){
+      tap(0,.14,1.32,pan);tap(.026,.07,.87,pan);return;
     }
     if(name==='type-set'){
       tap(0,.19,1.23,pan);tap(.045,.16,1.43,pan);tap(.082,.13,.96,pan);return;

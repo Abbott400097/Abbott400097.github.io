@@ -5,16 +5,14 @@ function sky(g,stops){
   stops.forEach((stop,n)=>gradient.addColorStop(n/(stops.length-1),stop));
   g.fillStyle=gradient;g.fillRect(0,0,600,375);
 }
-function drawHand(g,u,t,px,py,layer){
+function handPaper(g,u,t,px,py){
   const B='#16202d',W='#f7ead3',R='#ca825e',Y='#f6d49a',U='#73788a';
-  const {cos,sin,atan2,hypot,PI}=Math;
+  const {cos,sin,PI}=Math;
   const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
   const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*PI);g.fill()};
-  const line=(x,y,X,Z,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Z);g.stroke()};
   const shape=(s,c)=>{g.fillStyle=c;g.fill(new Path2D(s))};
   const star=(x,y,r,c)=>{g.save();g.translate(x,y);g.scale(r,r);shape('M0 -1 Q.08 -.06 .75 0 Q.08 .05 0 1 Q-.08 .06 -.75 0 Q-.08 -.05 0 -1',c);g.restore()};
   g.save();g.lineJoin='round';g.lineCap='butt';
-  if(layer!=='subject'){
   sky(g,['#453544','#a86350','#de996b']);
   g.save();g.translate(306-px*9,193-py*7);g.rotate(-.36);
   dot(0,0,152+24*u,Y);
@@ -35,74 +33,8 @@ function drawHand(g,u,t,px,py,layer){
   }
   g.restore();
   star(478+10*px,97,27-4*u,W);star(505,72,13,Y);star(86,272,19,Y);
-  }
-  if(layer==='paper'){g.restore();return}
-  g.translate(289+px*6,257+py*4-u*47);
-  g.rotate(.28+px*.07+.035*sin(t*.7)+u*.085);
-  g.scale(1+u*.18,1+u*.18);
-  // Cuff, actuator rods and segmented palm.
-  shape('M-46 43L39 41L51 119L72 255H-82L-58 120Z',B);
-  rect(-34,69,5,45,W);rect(14,67,12,40,U);rect(24,67,3,40,W);
-  for(let k=0;k<6;k++)rect(-23,77+4*k,30,1,W);
-  shape('M-54 92L46 93L59 111L82 238H-94L-69 116Z',B);
-  shape('M-52 98H38L48 111H-60ZM-63 116H18L3 213H-80Z',W);
-  shape('M31 116H41L51 216H20Z',U);
-  for(let j=0;j<6;j++)rect(-54,126+5*j,29,2.3,B);
-  const pin=(x,y,r)=>{
-    dot(x,y,r,B);dot(x,y,r*.69,W);dot(x,y,r*.52,B);dot(x,y,r*.2,Y);
-  };
-  shape('M-72 -53L-21 -78L38 -68L77 -41L72 26L41 70L-39 71L-79 27Z',B);
-  shape('M-66 -48L-18 -65L56 -45L69 -23L60 20L34 59L-32 59L-72 17Z',W);
-  shape('M-55 -39L-23 -53L35 -44L53 -21L39 -5L29 -19L-11 -27L-49 -8Z M56 -14L44 12L26 26L24 48L38 39L62 11Z',B);
-  for(let i=0;i<8;i++)line(-38+i*5,-35-i,-44+i*5,-23-i,W,1.5);
-  shape('M-48 -17L-22 -5L-9 25L-21 50L-42 43L-65 13Z',U);
-  pin(-1,13,23);dot(-1,13,10,R);star(-1,13,8,W);
-  pin(-18,63,13);pin(20,63,13);
-  function bone(p,q,r,tip,flip){
-    const dx=q[0]-p[0],dy=q[1]-p[1],d=hypot(dx,dy);
-    g.save();g.translate(...p);g.rotate(atan2(dy,dx));
-    g.lineCap='round';
-    line(0,0,d,0,B,r*2);dot(0,0,r,B);dot(d,0,r,B);
-    if(d>1)line(0,0,d,0,W,r*1.46);
-    g.lineCap='butt';
-    if(d>13){
-      rect(0,r*.28,d,r*.44,flip?U:B);
-      rect(d*.18,-r*.55,d*.57,r*.14,B);
-      for(let k=0;k<3;k++)rect(d*.32+k*3,-r*.18,1.2,r*.35,B);
-    }
-    if(tip){
-      dot(d,0,r*.93,B);dot(d,0,r*.67,W);dot(d,0,r*.36,R);
-      if(flip){
-        const opacity=g.globalAlpha;g.globalAlpha=opacity*flip;
-        dot(d,0,r*.67,Y);
-        for(let h=-1;h<2;h++)line(d+3*h,-r*.38,d+3*h,r*.38,B,1.4);
-        g.globalAlpha=opacity;
-      }
-    }
-    g.restore();
-    if(!tip)pin(...p,r*.8);
-    else{
-      dot(...p,r*.95,B);dot(...p,r*.60,W);dot(...p,r*.38,B);
-      line(p[0]-2,p[1]+2,p[0]+2,p[1]-2,W,1.4);
-    }
-  }
-  // Closing fingers rotate out of the image plane, then curl over the palm.
-  const f=[[-53,-55,59,41,29,-.36,17],[-17,-65,65,43,31,-.09,17],[21,-58,59,41,29,.19,17],[55,-39,49,33,24,.49,14]];
-  for(let j=3;j>=0;j--){
-    const [x,y,L,M,N,v,r]=f[j],a=[x,y];
-    const k=Math.min(1,u*(1+j*.043)),s=k*k*(3-2*k),h=v*(1-.9*s);
-    const b=[x+L*sin(h),y-L*cos(h)*cos(1.32*s)];
-    const c=[b[0]+M*sin(h)*(1-s),b[1]-M*cos(h)*cos(3.02*s)];
-    const d=[c[0]+N*sin(h)*(1-s),c[1]-N*cos(h)*cos(3.83*s)];
-    bone(a,b,r,false,false);bone(b,c,r*.94,false,s>.56);bone(c,d,r*.88,true,Math.min(1,Math.max(0,(s-.42)*5)));
-  }
-  const z=u*u*(3-2*u);
-  const a=[-45,35],b=[-92+34*z,7+3*z],c=[-109+94*z,-28+24*z],d=[-129+156*z,-57+29*z];
-  bone(a,b,25,false,true);bone(b,c,20,false,false);bone(c,d,17,true,Math.min(1,Math.max(0,(z-.41)*5)));
   g.restore();
 }
-// A positive and negative print share a single memory. Move the impulse
-// across the ribbon to shift the registration of the two profiles.
 function drawTwin(g,u,t,px,py,layer,build=1){
   const dark='#142432',cobalt='#397374',red='#c27855',cream='#eee6d5',lemon='#c4d8c6',lilac='#8aafa8';
   const {sin,cos,PI}=Math, tau=PI*2, dx=(u-.5)*24+px*6;
@@ -118,10 +50,7 @@ function drawTwin(g,u,t,px,py,layer,build=1){
   }
   if(layer==='paper')return;
   const composing=build<1&&layer==null;
-  const stage=(lo,hi)=>{
-    const x=Math.max(0,Math.min(1,(build-lo)/(hi-lo)));
-    return x*x*(3-2*x);
-  };
+  const stage=(lo,hi)=>ease(build,lo,hi);
   const profile=drawTwin.shape||(drawTwin.shape=new Path2D('M-368 240L-368 172Q-246 154 -232 86C-226 48 -271 8 -261 -46C-243 -148 -134 -159 -85 -115C-65 -98 -61 -74 -56 -61Q-54 -53 -58 -43L-28 -2Q-23 6 -35 8L-49 11L-45 24L-57 30L-46 34Q-47 43 -55 48C-49 75 -53 87 -87 84Q-139 76 -125 121C-116 168 -62 174 -36 240Z'));
   // Trace the pen stroke before laying down the first ink. The duplicate
   // turns like a page about the crease between the profiles.
@@ -139,20 +68,28 @@ function drawTwin(g,u,t,px,py,layer,build=1){
     for(const y of [-152,152]){dot(0,y,6,dark);dot(0,y,3,cream)}
     g.restore();
   }
+  // The duplicate starts exactly on the source. Its ear is the handle.
+  const flip=composing?stage(.36,.585):1;
+  let grabX,grabY;
   for(const sign of [1,-1]){
     const fg=sign===1?dark:cream,bg=sign===1?cream:dark,shade=sign===1?lilac:cobalt;
-    if(composing&&build<(sign===1?.21:.36))continue;
+    if(composing&&build<.21)continue;
     g.save();g.translate(dx*.3,0);
     if(composing&&sign===1&&build<.37){
       const y=414*stage(.21,.37);
       g.beginPath();g.rect(-370,-185,366,y);g.clip();
     }
-    if(composing&&sign===-1&&build<.62){
-      const k=stage(.36,.585),settle=stage(.55,.62);
+    let ox=4*sin(t*.79+sign)+sign*px*2,oy=sign*py*3;
+    if(composing&&sign===-1){
+      const mx=cos(flip*PI)-.047*sin(PI*stage(.55,.62)),my=1+.047*sin(flip*PI);
+      ox=ox*flip+(4*sin(t*.79+1)+px*2)*(1-flip);
+      oy=oy*flip+py*3*(1-flip);
+      grabX=dx*.3+mx*(ox-172);grabY=my*(oy-20);
+      if(!flip){g.restore();continue}
       g.globalAlpha=stage(.36,.43);
-      g.scale(cos(k*PI)-.047*sin(settle*PI),1+.047*sin(k*PI));
+      g.scale(mx,my);
     }else g.scale(sign,1);
-    g.translate(4*sin(t*.79+sign)+sign*px*2,sign*py*3);
+    g.translate(ox,oy);
     g.save();g.translate(-15,6);g.fillStyle=red;g.fill(profile);g.restore();
     g.fillStyle=bg;g.fill(profile);
     g.save();g.clip(profile);
@@ -167,35 +104,54 @@ function drawTwin(g,u,t,px,py,layer,build=1){
     dot(-172,-20,35,fg);dot(-172,-20,30,bg);dot(-172,-20,24,fg);dot(-172,-20,19,bg);
     g.restore()
   }
-  if(composing&&build<.595)return;
-  const write=composing?stage(.61,.84):1;
-  const flare=composing?stage(.61,.73):1;
-  const back=composing?stage(.84,.98):1;
-  const phasePos=composing?write*(1-back)+u*back:u;
-  const sx=(phasePos-.5)*340+px*7*back;
-  for(let i=-4;i<=4;i++){
-    g.beginPath();
-    const end=composing?100*stage(.61+Math.abs(i)*.009,.84+Math.abs(i)*.009):100;
-    for(let k=0;k<=end;k++){
-      const x=-172+344*k/100;
-      const y=-20+i*2+sin(PI*k/100)*(24+i*2.8)*sin(k*.103+t*1.1+i*.42-u*4);
-      g.lineTo(x+dx*.3,y);
+  if(composing){
+    const hold=stage(.312,.36)-stage(.615,.645);
+    const alpha=stage(.288,.318)*(1-stage(.649,.691));
+    if(alpha){
+      g.save();g.globalAlpha=alpha;
+      dot(grabX,grabY,7,cream);dot(grabX,grabY,4,red);
+      arrow(g,grabX,grabY,2,1,1-.11*hold,stage(.312,.39),-.14);
+      g.restore();
     }
+    if(build<.565)return;
+  }
+  const write=composing?stage(.655,.83):1;
+  const back=composing?stage(.891,.989):1;
+  const phasePos=composing?write*(1-back)+u*back:u;
+  // The lead cable ends at the pen, even between sampled vertices.
+  const wave=(s,i)=>-20+i*2+sin(PI*s)*(24+i*2.8)*sin(s*10.3+t*1.1+i*.42-u*4);
+  const penX=-172+344*write+dx*.3,penY=wave(write,0);
+  for(let i=-4;i<=4;i++){
+    const lag=Math.abs(i)*.01,end=composing?stage(.655+lag,.83+lag):1;
+    if(!end)continue;
+    g.beginPath();
+    for(let k=0;k<100*end;k++)g.lineTo(-172+344*k/100+dx*.3,wave(k/100,i));
+    g.lineTo(-172+344*end+dx*.3,wave(end,i));
     g.lineWidth=i===0?4:1.65;g.strokeStyle=i===0?red:i%2?cobalt:'#d5905f';g.stroke()
   }
   for(const sign of [-1,1]){
-    const touch=sign===1?.76:.595;
+    const touch=sign===1?.79:.565;
     const pulse=composing?stage(touch,touch+.07)+.36*sin(PI*stage(touch+.025,touch+.13)):1;
     dot(sign*172+dx*.3,-20,12*pulse,red);dot(sign*172+dx*.3,-20,5*pulse,cream);
   }
-  g.translate(sx+dx*.3,-20+sin(PI*phasePos)*24*sin(6.3*phasePos+t*1.1));
+  g.save();
   if(composing){
-    const size=flare+.27*sin(PI*stage(.78,.88))+.31*sin(PI*stage(.91,1));
-    g.rotate(PI*(1-write)*.65-PI*(1-back)*.5);g.scale(size,size);
-  }
+    // Release at the receiver, then let the star return to the live value.
+    const offset=((1-2*phasePos)*2+px*7)*back;
+    g.translate(-172+344*phasePos+dx*.3+offset,wave(phasePos,0));
+    const size=stage(.803,.894)+.23*sin(PI*stage(.855,.937))+.12*sin(PI*stage(.94,1));
+    g.rotate(-PI*(1-back)*.5);g.scale(size,size);
+  }else g.translate((u-.5)*340+px*7+dx*.3,-20+sin(PI*u)*24*sin(6.3*u+t*1.1));
   g.rotate(.2*sin(t)+u*1.3);
   const sparkle=drawTwin.star||(drawTwin.star=new Path2D('M0 -32Q1 -3 28 0Q1 3 0 32Q-2 3 -28 0Q-2 -3 0 -32Z'));
   g.strokeStyle=red;g.lineWidth=5;g.stroke(sparkle);g.fillStyle=cream;g.fill(sparkle);
+  g.restore();
+  if(composing&&build<.915){
+    const hold=stage(.608,.655)-stage(.83,.86);
+    const alpha=stage(.565,.608)*(1-stage(.872,.915));
+    dot(penX,penY,7*hold,cream);dot(penX,penY,4*hold,red);
+    arrow(g,penX,penY,0,alpha,.99-.1*hold,stage(.608,.685),-.16);
+  }
 }
 function drawBird(g,u,t,px=0,py=0,layer,build=1){
   // A swallow seen from below. Rotation at the shoulder foreshortens
@@ -215,17 +171,14 @@ function drawBird(g,u,t,px=0,py=0,layer,build=1){
   fill('M-4 110H126Q180 109 233 113H51L33 117H-4ZM-4 120H103L124 122H-4ZM430 262H600V273H520L548 269H390ZM348 274H466L421 276H339Z',cream);
   }
   const composing=build<1&&layer==null;
-  const stage=(lo,hi)=>{
-    const x=Math.max(0,Math.min(1,(build-lo)/(hi-lo)));
-    return x*x*(3-2*x);
-  };
+  const stage=(lo,hi)=>ease(build,lo,hi);
   // The feathered in-between follows the actual editable cubic, then
   // settles on the frame chosen with the range control.
   const cubic=(a,b,c,d,s)=>a*(1-s)**3+3*b*s*(1-s)**2+3*c*s*s*(1-s)+d*s**3;
-  const b1=46+68*(1-stage(.18,.34)),b2=295-66*(1-stage(.35,.52));
+  const ink=stage(.068,.261);
+  const b1=46+141*(1-stage(.304,.466)),b2=295-136*(1-stage(.396,.565));
   const X=s=>cubic(45,202,365,543,s),Y=s=>cubic(252,b1,b2,116,s);
   if(composing&&build<.88){
-    const ink=stage(0,.24);
     g.save();g.globalAlpha=1-stage(.60,.88);
     // Subdivide at the current pen position so the tip remains attached.
     g.beginPath();g.moveTo(45,252);
@@ -236,12 +189,13 @@ function drawBird(g,u,t,px=0,py=0,layer,build=1){
       if(!on)return;
       const x=X(s),y=Y(s),mx=x+(cx-x)*on,my=y+(cy-y)*on;
       g.beginPath();g.moveTo(x,y);g.lineTo(mx,my);
+      g.lineWidth=3.8;g.strokeStyle="#18203585";g.stroke();
       g.lineWidth=1.5;g.strokeStyle=cream;g.stroke();
       disc(mx,my,5,navy);disc(mx,my,3.3,cream);
       g.fillStyle=navy;g.fillRect(x-6,y-6,12,12);
       g.fillStyle=cream;g.fillRect(x-3.7,y-3.7,7.4,7.4);
     };
-    handle(0,202,b1,stage(0,.1));handle(1,365,b2,stage(.205,.3));
+    handle(0,202,b1,stage(.152,.236));handle(1,365,b2,stage(.263,.327));
     disc(X(ink),Y(ink),6,navy);disc(X(ink),Y(ink),3,cream);
     g.restore();
   }
@@ -307,7 +261,7 @@ function drawBird(g,u,t,px=0,py=0,layer,build=1){
     const d=Math.abs(v-u);if(d<.11)continue;
     g.globalAlpha=Math.min(1,(d-.11)*4)*.83;
     if(composing){
-      const start=v<0?.235:v>1?.35:.46;
+      const start=v<0?.321:v>1?.429:.54;
       if(build<=start)continue;
       const stamp=stage(start,start+.14)+.12*sin(PI*stage(start+.08,start+.204));
       bird(v,.71*stamp,red,false,0,stamp);
@@ -319,6 +273,18 @@ function drawBird(g,u,t,px=0,py=0,layer,build=1){
   if(growth>0){
     bird(u,.99*growth,red,false,4.3);
     bird(u,.97*growth,navy,true);
+  }
+  if(composing&&build<.65){
+    // Each cursor is pinned to the same point used by the cubic above.
+    // No motion on approach or release, only the actual editing stroke.
+    const drag=(x,y,id,start,end,tilt)=>{
+      const alpha=stage(start-.067,start-.037)*(1-stage(end+.04,end+.085));
+      const held=stage(start-.034,start)-stage(end,end+.026);
+      arrow(g,x,y,id,alpha,.98-.1*held,stage(start-.034,start+.039),tilt);
+    };
+    drag(X(ink),Y(ink),0,.068,.261,.14);
+    drag(202,b1,4,.304,.466,-.2);
+    drag(365,b2,2,.396,.565,.17);
   }
   g.restore();
 }
@@ -339,96 +305,6 @@ const prints=[drawHand,drawTwin,drawBird];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const root=document.documentElement;
 const isStill=()=>reduce.matches||root.classList.contains('frozen');
-// Four contact sheets from the site's articulated rig. Fetch only near
-// this section. A slow connection gets a continuous vector ink reveal.
-const plates=['assets/assembly-0.webp','assets/assembly-1.webp','assets/assembly-2.webp','assets/assembly-3.webp'];
-const sheets=[];
-function preloadRig(){
-  if(sheets.length||isStill()||matchMedia('(forced-colors:active)').matches)return;
-  for(const src of plates){
-    const img=new Image();
-    sheets.push(img);img.decoding='async';img.src=src;
-    img.decode?.().catch(()=>{});
-  }
-}
-if(window.IntersectionObserver){
-  const near=new IntersectionObserver(entries=>{
-    if(entries.some(e=>e.isIntersecting)){
-      preloadRig();
-      if(sheets.length)near.disconnect();
-    }
-  },{rootMargin:'800px 0px'});
-  const book=document.getElementById('more-work');
-  if(book)near.observe(book);
-}
-// Projected fingertips, middle joints and wrist for each of the 64 rendered frames.
-const tracks=[
-  [[212,115],[211,98],[229,102],[255,124],[203,224],[256,147],[262,133],[276,135],[294,149],[262,247],[331,288]],
-  [[213,114],[213,97],[231,101],[256,123],[202,223],[257,146],[262,133],[276,135],[295,149],[261,247],[330,288]],
-  [[213,113],[214,96],[232,100],[257,122],[201,222],[257,146],[263,133],[277,134],[296,148],[260,246],[328,289]],
-  [[214,112],[215,95],[233,99],[259,121],[200,221],[257,146],[263,132],[278,134],[297,148],[259,246],[327,289]],
-  [[214,111],[216,94],[235,98],[261,120],[199,220],[257,146],[264,132],[279,133],[298,147],[257,246],[326,289]],
-  [[215,110],[217,92],[237,97],[264,119],[197,220],[257,145],[265,131],[280,133],[300,147],[256,246],[325,290]],
-  [[215,109],[219,91],[239,96],[267,118],[196,219],[256,145],[265,131],[282,132],[302,146],[254,246],[324,290]],
-  [[215,108],[220,90],[242,95],[270,116],[194,218],[256,145],[265,131],[283,132],[304,146],[253,246],[323,290]],
-  [[215,107],[222,89],[244,93],[273,115],[193,218],[255,145],[266,130],[284,131],[306,145],[251,246],[321,291]],
-  [[215,106],[223,88],[247,92],[277,114],[191,217],[254,145],[266,130],[286,131],[309,144],[249,246],[321,291]],
-  [[215,105],[225,86],[250,91],[281,112],[190,216],[253,145],[267,130],[287,131],[311,144],[248,246],[320,291]],
-  [[214,105],[226,85],[253,90],[285,111],[189,215],[252,145],[267,129],[289,130],[314,143],[246,246],[319,291]],
-  [[214,104],[228,84],[256,88],[289,110],[188,215],[251,145],[267,129],[290,130],[316,142],[245,246],[318,292]],
-  [[214,103],[230,83],[259,87],[294,108],[187,214],[250,145],[268,129],[292,129],[319,142],[244,246],[318,292]],
-  [[214,103],[231,82],[263,86],[298,107],[187,213],[249,145],[268,129],[293,129],[321,141],[243,246],[318,292]],
-  [[213,102],[233,80],[266,85],[303,106],[187,212],[248,145],[268,128],[295,128],[324,140],[242,246],[318,292]],
-  [[213,101],[235,79],[269,83],[307,104],[187,210],[247,145],[269,128],[296,128],[326,140],[242,245],[317,292]],
-  [[213,100],[237,77],[273,82],[312,103],[188,209],[246,145],[269,128],[298,127],[329,139],[241,245],[317,292]],
-  [[213,98],[239,76],[277,80],[317,102],[189,207],[245,145],[270,127],[300,127],[331,139],[241,245],[317,293]],
-  [[213,97],[242,74],[281,79],[322,101],[190,205],[244,144],[270,127],[301,126],[334,138],[241,244],[317,293]],
-  [[214,95],[244,72],[285,77],[326,100],[192,203],[243,144],[270,126],[303,126],[336,138],[241,243],[317,293]],
-  [[214,93],[247,70],[289,76],[331,99],[194,201],[243,143],[271,125],[304,125],[338,138],[242,243],[317,294]],
-  [[215,91],[250,68],[293,74],[336,98],[197,199],[242,142],[272,125],[306,125],[340,138],[242,242],[317,294]],
-  [[216,89],[252,66],[297,73],[340,97],[200,196],[242,141],[272,124],[307,124],[342,138],[243,241],[317,295]],
-  [[216,87],[255,64],[301,72],[345,97],[203,194],[241,140],[273,123],[309,124],[344,138],[244,240],[318,296]],
-  [[218,85],[258,62],[305,70],[349,96],[207,191],[241,139],[274,122],[310,124],[346,138],[246,240],[318,296]],
-  [[219,82],[261,60],[309,69],[353,96],[211,189],[241,138],[274,121],[311,123],[347,138],[247,239],[318,297]],
-  [[220,80],[264,58],[313,68],[357,96],[216,186],[241,137],[275,121],[313,123],[349,139],[249,238],[317,298]],
-  [[222,77],[267,56],[316,68],[360,97],[221,184],[242,135],[276,120],[314,123],[350,139],[250,237],[317,299]],
-  [[224,75],[271,54],[320,67],[364,97],[226,181],[242,134],[277,119],[315,123],[351,140],[252,236],[317,300]],
-  [[226,72],[274,53],[324,66],[367,98],[231,179],[243,132],[278,118],[316,122],[352,140],[254,236],[317,301]],
-  [[228,70],[277,51],[327,66],[370,98],[236,177],[243,131],[279,117],[318,122],[353,141],[256,235],[316,302]],
-  [[230,67],[280,49],[331,65],[373,99],[241,176],[244,129],[280,116],[319,122],[354,142],[258,234],[315,303]],
-  [[233,65],[284,48],[334,65],[376,100],[246,174],[245,128],[282,115],[320,122],[355,142],[259,234],[314,304]],
-  [[235,62],[287,46],[338,65],[379,101],[250,173],[246,126],[283,114],[321,122],[356,143],[261,234],[313,305]],
-  [[238,60],[290,45],[341,65],[382,102],[254,172],[247,125],[284,113],[322,122],[357,144],[262,233],[312,306]],
-  [[240,58],[294,44],[344,65],[384,104],[258,172],[248,124],[286,113],[324,122],[358,145],[263,233],[311,307]],
-  [[243,56],[297,43],[347,65],[386,105],[261,171],[249,122],[287,112],[325,122],[358,146],[263,233],[309,308]],
-  [[245,54],[300,42],[350,66],[389,106],[264,171],[250,121],[288,111],[326,122],[359,147],[263,233],[307,309]],
-  [[248,52],[303,41],[353,66],[391,108],[266,171],[251,120],[290,111],[328,122],[360,147],[263,233],[305,310]],
-  [[250,51],[306,40],[356,67],[393,110],[267,171],[253,118],[291,110],[329,123],[361,148],[263,233],[303,311]],
-  [[252,49],[309,39],[359,68],[394,110],[267,169],[254,117],[293,109],[330,122],[362,149],[262,231],[300,310]],
-  [[257,46],[316,40],[363,70],[396,113],[267,166],[255,113],[296,107],[332,121],[363,148],[260,228],[298,308]],
-  [[270,45],[325,43],[368,75],[396,118],[278,161],[260,109],[299,104],[334,119],[363,146],[262,223],[296,305]],
-  [[284,49],[334,50],[371,83],[395,127],[295,159],[265,106],[302,101],[336,117],[363,145],[266,217],[293,301]],
-  [[297,61],[340,63],[372,95],[391,138],[314,161],[270,103],[305,99],[337,116],[363,143],[270,211],[291,297]],
-  [[305,77],[344,79],[371,109],[386,150],[331,169],[274,101],[308,98],[338,115],[362,142],[274,206],[289,292]],
-  [[307,93],[343,94],[367,121],[381,160],[342,179],[277,100],[309,97],[338,114],[361,142],[277,203],[286,289]],
-  [[306,105],[341,104],[363,130],[376,167],[346,187],[278,99],[310,96],[338,113],[361,141],[278,201],[284,286]],
-  [[303,108],[338,108],[361,133],[373,170],[344,190],[278,99],[311,97],[338,114],[361,142],[277,200],[282,285]],
-  [[301,109],[335,109],[358,134],[371,171],[339,191],[278,99],[311,97],[339,115],[361,143],[274,200],[279,284]],
-  [[297,109],[332,110],[355,135],[369,172],[334,192],[278,99],[311,98],[339,116],[361,144],[271,199],[277,283]],
-  [[294,107],[329,108],[353,134],[367,172],[326,190],[277,100],[310,99],[339,117],[361,145],[267,199],[275,283]],
-  [[291,99],[327,101],[352,129],[367,169],[315,184],[276,101],[310,100],[339,118],[361,147],[261,200],[274,284]],
-  [[288,86],[326,90],[352,122],[368,163],[298,176],[275,102],[309,102],[339,121],[362,150],[255,202],[272,285]],
-  [[284,72],[324,78],[353,112],[371,156],[279,168],[273,103],[309,104],[339,123],[363,153],[248,204],[271,288]],
-  [[280,60],[322,66],[354,103],[374,148],[258,163],[271,105],[308,106],[339,125],[364,155],[241,208],[270,290]],
-  [[276,53],[321,58],[355,96],[378,143],[238,162],[270,107],[307,108],[339,128],[365,158],[234,211],[270,293]],
-  [[272,50],[320,53],[356,91],[381,139],[222,163],[269,110],[307,110],[340,130],[366,161],[229,215],[270,296]],
-  [[270,50],[319,51],[356,88],[383,137],[213,167],[268,113],[307,112],[340,132],[367,163],[227,218],[270,298]],
-  [[270,52],[318,51],[356,87],[383,137],[210,170],[269,115],[307,114],[340,133],[367,165],[226,220],[270,299]],
-  [[269,53],[317,52],[355,87],[381,139],[208,172],[269,116],[307,115],[340,134],[366,166],[225,221],[270,299]],
-  [[269,54],[316,52],[354,87],[380,139],[207,173],[269,116],[306,115],[339,134],[366,166],[225,222],[271,299]],
-  [[269,54],[316,52],[353,88],[379,140],[206,174],[269,116],[306,115],[339,134],[366,166],[225,222],[271,298]]];
-// The little collaborators attach to actual joints, profile curves and
-// Bézier controls. A pointer tip is the origin of each transform.
 const pointer=new Path2D('M0 0 7 24 12 17 19 26 23 23 16 14 25 12Z');
 const inks=['#ff796a','#49b7dc','#ffbe4e','#7b78ec','#39c9a5','#f28ca3','#ad8af2'];
 const ease=(x,a,b)=>{
@@ -448,94 +324,184 @@ function arrow(g,x,y,id,alpha,scale=.95,tap=0,tilt=0){
   g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#12203296';g.stroke(pointer);
   g.lineWidth=3;g.strokeStyle='#fff9ee';g.stroke(pointer);g.fillStyle=col;g.fill(pointer);g.restore();
 }
-function swarm(g,build,n,z){
-  const phase=(a,b)=>ease(build,a,b);
-  // The first wave picks up the wrist, the next splits into fingers.
-  for(let j=0;j<15;j++){
-    const offset=(j*13%17)/17;
-    const a=-2.93+j*2.4,side=Math.cos(a),up=Math.sin(a);
-    const pickup=.092+offset*.206,click=pickup+.1;
-    const land=phase(pickup-.115,pickup+.047);
-    const go=phase(.39+offset*.18,.62+offset*.13);
-    const alpha=phase(pickup-.12,pickup-.044)*(1-go);
-    if(!alpha)continue;
-    const jnt=j<10?j:10;
-    const [X,Y]=tracks[n][jnt];
-    const gap=j<10?1:62;
-    const s=phase(click-.03,click+.046),arc=Math.sin(Math.PI*land);
-    const dx=side*(gap+(1-land)*299+go*272+9*(1-s))-42*up*arc;
-    const dy=up*(gap+(1-land)*183+go*205+12*(1-s))+43*side*arc;
-    const drift=phase(click+.052,click+.149)*(1-phase(.46,.54));
-    const x=300+(X-300)*z+dx+drift*(side*21+7*Math.sin(34*build+j));
-    const y=375+(Y-375)*z+dy+drift*up*23;
-    arrow(g,x,y,j,alpha,.81+.26*offset,phase(click,click+.094),side*.31+arc*.35);
+// Exploded mechanical drawing. The wrist, palm and two modules per
+// finger use one orthographic camera, at rest and throughout the grip.
+const plates=['assets/assembly-0.webp?v=orbit-21','assets/assembly-1.webp?v=orbit-21','assets/assembly-2.webp?v=orbit-21','assets/assembly-3.webp?v=orbit-21'];
+const sheets=[];
+function preloadRig(){
+  if(sheets.length||isStill()||matchMedia('(forced-colors:active)').matches)return;
+  for(const src of plates){
+    const sheet=new Image();
+    sheets.push(sheet);sheet.decoding='async';sheet.src=src;
+    sheet.decode?.().catch(()=>{});
   }
 }
-function fitHand(g,k,z){
-  const a=ease(k,.39,.443)*(1-ease(k,.615,.673));
-  if(!a)return;
-  const x=300-129*z,y=375-335*z,w=258*z,h=335*z;
-  g.save();g.globalAlpha=a;g.strokeStyle='#18285366';g.lineWidth=4;g.strokeRect(x,y,w,h);
-  g.strokeStyle='#fff8d3';g.lineWidth=2;g.strokeRect(x,y,w,h);
-  for(const cx of [x,x+w])for(const cy of [y,y+h/2]){
-    g.fillStyle='#f9fcff';g.fillRect(cx-5,cy-5,10,10);
-    g.strokeStyle='#253452';g.strokeRect(cx-5,cy-5,10,10);
+const loaded=()=>sheets.length===4&&sheets.every(s=>s.complete&&s.naturalWidth===2400&&s.naturalHeight===2500);
+if(window.IntersectionObserver){
+  const near=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting)){
+      preloadRig();
+      if(sheets.length)near.disconnect();
+    }
+  },{rootMargin:'850px 0px'});
+  const book=document.getElementById('more-work');
+  if(book)near.observe(book);
+}
+// Each handle is a point ON the part, not a point on the skeleton behind
+// it. The tool, component and pressed ring all use that same pivot.
+const sockets=[[299.67, 335.32], [307.76, 239.31], [272, 148], [308, 142], [343, 151], [373, 171], [245, 253], [265, 94], [312, 81], [360, 95], [397, 126], [210, 230]];
+const links=[[[275.92, 175.26], [267.83, 117.07], [264.27, 84.26], [261.75, 56.23]], [[305.98, 172.24], [310.21, 106.6], [313.47, 69.38], [316.8, 36.83]], [[334.88, 179], [352.13, 118.49], [362.88, 84.61], [372.79, 55.45]], [[362.25, 192.69], [386.6, 144.79], [401.5, 118.17], [415.36, 94.83]], [[267.2, 269.14], [230.63, 242.72], [201.62, 224.18], [181.21, 212.46]]];
+const bench=[
+  // part, pick time, seat time, start x/y, angle, cursor, bow
+  [0,  260, 890, 461,335.32,0,2,0],
+  [1,  510,1720, 108,232,-12,1, 17],
+  [2, 1460,2190, 160,103,-32,0,  8],
+  [5, 1550,2330, 475,166, 28,3,-16],
+  [3, 1850,2540, 278, 62,-16,4, 17],
+  [4, 1980,2720, 405, 60,-20,5, 20],
+  [6, 2110,2930, 191,322,-20,2, 21],
+  [7, 2540,3400,  52, 80,-42,0, 20],
+  [10,2660,3550, 548,119, 40,3,-15],
+  [8, 3120,3920, 332, 31, 80,4,  0],
+  [9, 3240,4080, 510, 47, 46,5, 22],
+  [11,3510,4430,  74,335, 14,2,  9]
+];
+function dragPose(job,ms){
+  const [part,down,seat,x0,y0,angle,id,bow]=job,[x1,y1]=sockets[part];
+  let u=ease(ms,down,seat),a=0;
+  if(part===1){
+    // Set the chassis down a little high, let go, then push it home.
+    u=.89*ease(ms,down,1190)+.11*ease(ms,1450,seat);
+    a=ease(ms,down,1190)-ease(ms,1450,seat);
   }
-  const l=x+w+14;
-  g.fillStyle='#142537';g.fillRect(l,y,69,34);
-  g.fillStyle='#fff4d4';g.font='bold 21px monospace';g.fillText(Math.round(z*100)+'%',l+9,y+24);
+  const x=x1+(x0-x1)*(1-u),y=y1+(y0-y1)*(1-u)-bow*Math.sin(u*Math.PI)-8*a;
+  return {part,id,x,y,rotation:angle*(1-u)*Math.PI/180,down,seat,u};
+}
+function partImage(g,page,frame){
+  g.drawImage(sheets[page],frame%5*480,Math.floor(frame/5)*500,480,500,120,0,360,375);
+}
+function handPose(g,v,film){
+  const p=Math.min(1,Math.max(0,v));
+  if(!film){inkHand(g,p);return}
+  const frame=Math.round(p*74);
+  partImage(g,1+Math.floor(frame/25),frame%25);
+}
+function placed(g,n,film){
+  if(!n)return;
+  if(n===12){handPose(g,0,film);return}
+  // Depth-tested snapshots preserve the occlusion of the joints already
+  // seated. The last placement is literally frame zero of the live pose.
+  if(film)partImage(g,0,n===1?0:10+n);
+  else for(let j=0;j<n;j++)inkHand(g,0,bench[j][0]);
+}
+function inTool(g,q,film){
+  const [cx,cy]=sockets[q.part];
+  g.save();g.translate(q.x,q.y);g.rotate(q.rotation);g.translate(-cx,-cy);
+  if(film)partImage(g,0,q.part);
+  else inkHand(g,0,q.part);
   g.restore();
-  const enter=1-ease(k,.382,.456),release=ease(k,.615,.716);
-  arrow(g,x-103*enter-91*release,y+85*enter+19*release,1,ease(k,.365,.418)*(1-release),1.4,ease(k,.455,.53),.04);
 }
-function helpers(g,i,k){
-  const q=(a,b)=>ease(k,a,b);
-  const fly=(id,X,Y,start,end,dx,dy,side=1)=>{
-    const u=q(start,start+.16),v=q(end,end+.18);
-    const arc=Math.sin(u*Math.PI);
-    arrow(g,X+dx*(1-u-v)+side*37*arc,Y+dy*(1-u+v)-24*arc,id,
-      q(start,start+.068)*(1-v),.97+.12*Math.sin(id),q(start+.16,start+.24),.28*side*arc);
-  };
-  if(i===1){
-    // Anchor the flip on a pair of pivots, then transfer the signal.
-    fly(1,300,29,.118,.43,151,86);
-    fly(3,300,333,.17,.483,-175,-11,-1);
-    fly(2,49,112,.03,.21,93,-103);
-    fly(5,261,199,.12,.29,-144,49);
-    fly(6,300+153*q(.36,.59),84,.21,.61,-185,125);
-    fly(4,133+338*q(.616,.846),172,.443,.759,35,-118);
-    fly(0,466,164,.464,.77,111,120);
-  }else if(i===2){
-    fly(4,202,46+68*(1-q(.18,.34)),.005,.4,-143,88,-1);
-    fly(2,365,295-66*(1-q(.35,.52)),.162,.537,155,-102);
-    fly(3,45,252,.073,.325,108,102);
-    fly(5,543,116,.215,.43,-30,118);
-    for(let j=0;j<4;j++)fly(j,77+j*145,224-j*34,.284+.052*j,.56+.045*j,j%2?48:-53,j%2?125:-127);
+function assembly(g,progress,film){
+  const ms=progress*4880;
+  const jobs=bench.map(b=>dragPose(b,ms));
+  let n=0;
+  while(n<jobs.length&&ms>=jobs[n].seat)n++;
+  if(n===12&&ms>4780){handPose(g,0,film);return}
+  // Only show the unoccupied sockets. The marks are in the very same
+  // projection as the finished hand, including the path of the thumb.
+  g.save();g.lineCap='round';g.lineJoin='round';g.globalAlpha=.55*(1-ease(ms,3910,4410));
+  g.strokeStyle='#442c2c';g.lineWidth=1.7;
+  g.setLineDash([5,6]);
+  for(const points of links){
+    g.beginPath();g.moveTo(304,310);
+    for(const [x,y] of points)g.lineTo(x,y);
+    g.stroke();
   }
-}
-function assembleHand(g,p,t,build,film){
-  drawHand(g,p,t,0,0,'paper');
-  if(film){
-    // Let the frame sit for a second adjustment before the flex.
-    const pose=build<.465?build*.61/.465:build<.608?.61:.61+.39*Math.min(1,(build-.608)/.267);
-    const n=Math.round(pose*63);
-    const z=.85+.207*ease(build,.455,.526)-.057*ease(build,.56,.614);
-    g.save();g.translate(300,375);g.scale(z,z);
-    g.drawImage(sheets[n>>4],(n%4)*608,((n>>2)%4)*380,608,380,-300,-375,600,375);
+  g.setLineDash([]);
+  for(const {part} of jobs.slice(n)){
+    const [x,y]=sockets[part];
+    g.beginPath();g.arc(x,y,6,0,2*Math.PI);g.stroke();
+    g.beginPath();g.moveTo(x-9,y);g.lineTo(x+9,y);g.moveTo(x,y-9);g.lineTo(x,y+9);g.stroke();
+  }
+  g.restore();
+  placed(g,n,film);
+  // Idle pieces wait on the bench. Held pieces pass in front of them.
+  for(const held of [false,true])for(let j=n;j<jobs.length;j++){
+    const q=jobs[j];
+    if((ms>=q.down)!==held)continue;
+    inTool(g,q,film);
+  }
+  for(const q of jobs){
+    const {part,id,x,y,down,seat}=q;
+    const alpha=ease(ms,down-234,down-86)*(1-ease(ms,seat+113,seat+304));
+    if(alpha<=0)continue;
+    const again=part===1&&ms>1310;
+    const start=again?1450:down,stop=part===1&&!again?1190:seat;
+    const held=ease(ms,start-65,start)-ease(ms,stop,stop+83);
+    const release=ease(ms,stop,stop+254);
+    const tilt=[2.72,.25,1.68,-2.38,-2.14,-.74,1.68,2.7,.12,-1.8,-.35,1.4][part];
+    g.save();g.globalAlpha=alpha;
+    if(ms>=stop&&release<1){
+      g.beginPath();g.arc(x,y,8+21*release,0,2*Math.PI);
+      g.lineWidth=3*(1-release);g.strokeStyle='#fff5cd';g.stroke();
+    }
     g.restore();
-    if(build<.76)swarm(g,build,n,z);
-    fitHand(g,build,z);
+    arrow(g,x,y,id,alpha,1.18-.16*held,ease(ms,start-45,start+155),tilt);
   }
-  const k=film?Math.max(0,(build-.875)/.125):build;
-  if(!k)return;
-  const edge=535*(1-k*k*(3-2*k))-85;
-  g.save();
-  g.beginPath();g.moveTo(0,edge+60);g.lineTo(600,edge-60);g.lineTo(600,520);g.lineTo(0,520);
-  g.closePath();g.clip();
-  drawHand(g,p,t,0,0);
+}
+function drawHand(g,p,t,px,py,build=1,film=false){
+  const v=build<1?0:Math.min(1,Math.max(0,p));
+  handPaper(g,v,t,px,py);
+  if(build<1)assembly(g,build,film);
+  else handPose(g,v,film);
+}
+// With no image sheets, use the same projected joints in a line drawing.
+// A pass stays in either ink or shaded mode, including its interactive end.
+const samples=[
+  [[275.9,175.3],[267.8,117.1],[264.3,84.3],[261.8,56.2],[306.0,172.2],[310.2,106.6],[313.5,69.4],[316.8,36.8],[334.9,179],[352.1,118.5],[362.9,84.6],[372.8,55.5],[362.2,192.7],[386.6,144.8],[401.5,118.2],[415.4,94.8],[267.2,269.1],[230.6,242.7],[201.6,224.2],[181.2,212.5],[304.0,310.5]],
+  [[276.3,172.8],[267.9,111.8],[262.9,75.6],[258.4,43.5],[306.6,170.0],[309.9,101.8],[311.4,61.8],[312.5,26.0],[335.6,177.0],[351.2,114.4],[360.0,78.0],[367.6,45.9],[363.1,191.1],[385.4,141.3],[398.4,112.5],[410.3,86.4],[266.1,268.0],[231.1,239.0],[202.8,218.8],[182.6,206.1],[303.3,310.1]],
+  [[276.7,169.0],[267.8,105.5],[260.9,68.4],[254.0,36.2],[307.3,166.3],[308.9,96.3],[307.4,56.3],[304.9,21.8],[336.6,173.7],[349.3,109.6],[354.1,73.5],[357.1,42.6],[364.1,188.2],[383.0,137.1],[392.1,108.1],[399.3,82.4],[264.9,265.7],[231.7,231.9],[203.3,206.9],[182.1,190.1],[302.6,308.7]],
+  [[277.3,162.5],[267.2,98.3],[257.6,65.6],[247.9,41.3],[308.3,160.1],[306.7,90.1],[300.4,56.1],[292.5,32.0],[337.7,167.9],[345.4,104.2],[343.8,73.8],[339.2,52.5],[365.3,183.0],[378.6,132.0],[380.8,107.1],[379.6,88.4],[263.3,261.2],[234.1,219.2],[207.7,183.8],[186.9,157.4],[301.6,305.3]],
+  [[277.9,154.7],[265.9,92.2],[253.8,69.5],[242.1,59.7],[309.2,152.5],[303.5,85.3],[292.5,62.6],[280.1,55.2],[338.8,160.8],[340.7,99.8],[332.3,80.0],[320.9,74.2],[366.4,176.5],[373.3,127.4],[368.1,110.7],[358.9,104.2],[261.8,255.3],[240,205.7],[221.3,161.2],[206.7,126.3],[300.6,300.5]],
+  [[278.6,145.2],[263.9,87],[249.5,78.4],[237.4,86.7],[310.1,143.3],[299.5,81.3],[284.0,74.2],[269.5,86.5],[339.8,152.0],[334.9,96.2],[320.4,90.7],[305.1,102.9],[367.5,168.2],[367.1,123.2],[355.1,117.9],[340.5,126.3],[260.4,247.6],[249.9,193.2],[245.1,145.4],[242.7,108.7],[299.6,294.0]],
+  [[279.3,134.2],[261.3,82.6],[245.6,89.9],[235.3,114.4],[311.0,132.6],[294.8,78.3],[276.7,88],[263.5,116.9],[340.8,141.8],[328.7,93.2],[310.4,103.2],[295.8,130.4],[368.4,158.5],[360.6,119.3],[344.1,126.7],[328.8,148.2],[258.9,238.5],[262.1,183.9],[273.6,142.2],[285.2,113.0],[298.7,286.0]],
+  [[280.1,121.1],[257.8,78.6],[242.5,101.6],[236.8,136.8],[312.0,119.7],[289.4,75.7],[271.1,101.8],[263.6,140.7],[341.8,129.3],[322.0,90.5],[303.1,115.5],[294.3,151.2],[369.3,146.7],[353.8,115.3],[336.0,135.2],[325.1,165.2],[257.5,227.2],[275.4,177.9],[301.4,150.9],[323.9,137.7],[297.6,275.9]],
+  [[280.8,109.6],[254.8,75.4],[241.2,108.5],[240.9,145.5],[312.7,108.4],[285,73.7],[268.8,110.1],[268.0,149.5],[342.5,118.4],[316.9,88.3],[300.1,122.5],[298.6,157.9],[369.9,136.2],[348.8,112],[332.7,139.9],[328.2,170.9],[256.3,217.2],[284.3,174.4],[317.5,161.0],[343.8,161.0],[296.9,266.8]],
+  [[281.3,99.4],[252.2,72.5],[241.0,111.4],[245.8,145.4],[313.3,98.3],[281.5,71.7],[268.4,114.0],[273.9,149.2],[343.1,108.6],[313.1,86.1],[299.6,125.5],[304.7,156.3],[370.4,126.7],[345.2,108.9],[331.9,141.4],[333.6,169.7],[255.4,208.1],[289.7,170.1],[326.3,164.4],[353.9,171.3],[296.2,258.4]]
+];
+function inkHand(g,p,part=-1){
+  const t=p*(samples.length-1),j=Math.min(samples.length-2,Math.floor(t)),q=t-j;
+  const points=samples[j].map(([x,y],k)=>{
+    const [X,Y]=samples[j+1][k];return [x+(X-x)*q,y+(Y-y)*q];
+  });
+  const navy='#132236',ivory='#faedcf',bronze='#ca795a',gray='#7c8191';
+  const rod=(a,b,w,c)=>{g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=c;g.lineWidth=w;g.stroke()};
+  const dot=([x,y],r,c)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=c;g.fill()};
+  const rivet=(a,r)=>{dot(a,r,navy);dot(a,r*.72,ivory);dot(a,r*.47,navy);dot(a,r*.2,bronze)};
+  const arm=points[20];
+  g.save();g.lineCap='round';g.lineJoin='round';
+  if(part===-1||part===0){
+    const other=[arm[0]-16,arm[1]+133];
+    rod(arm,other,80,navy);rod(arm,other,62,ivory);rod(arm,other,43,gray);
+    for(let h=0;h<3;h++)rod([arm[0]-37,arm[1]+24+h*12],[arm[0]+30,arm[1]+31+h*12],8,navy);
+  }
+  if(part===-1||part===1){
+    const hull=[arm,points[16],points[0],points[4],points[8],points[12],[arm[0]+36,arm[1]-28]];
+    g.beginPath();for(const v of hull)g.lineTo(...v);
+    g.closePath();g.fillStyle=ivory;g.fill();g.strokeStyle=navy;g.lineWidth=13;g.stroke();
+    for(let i=0;i<4;i++){
+      const a=points[i*4],b=[(a[0]+arm[0])*.5,a[1]+49];
+      rod(a,b,24,navy);rod(a,b,16,gray);rod(a,b,10,navy);
+    }
+    rivet([arm[0]+4,arm[1]-59],24);rivet(arm,14);
+  }
+  for(let i=0;i<5;i++)for(let h=0;h<3;h++){
+    if(part!==-1&&part!==(h?7:2)+i)continue;
+    const a=points[i*4+h],b=points[i*4+h+1],r=(i===4?17:13)-h;
+    rod(a,b,r*2,navy);rod(a,b,r*1.53,ivory);rod(a,b,r*.85,navy);
+    rivet(a,r*.86);if(h===2){rivet(b,r);dot(b,r*.37,bronze)}
+  }
   g.restore();
-  g.beginPath();g.moveTo(0,edge+60);g.lineTo(600,edge-60);
-  g.lineWidth=2;g.strokeStyle='#fff6d7';g.stroke();
 }
 const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)=>{
   const art=prints[i],canvas=el.querySelector('canvas'),g=canvas.getContext('2d',{alpha:false}),slider=el.querySelector('input');
@@ -556,18 +522,17 @@ const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)
     if(!i){
       if(e.detail===0)preloadRig();
       // Stick with one rendering path throughout each pass.
-      if(build===0&&e.detail>0)film=sheets.length===4&&sheets.every(img=>img.complete&&img.naturalWidth===2432);
+      if(build===0&&e.detail>0)film=loaded();
     }
     if(e.detail!==build){build=e.detail;dirty=true;wake()}
   });
   function render(p){
     g.setTransform(canvas.width/600,0,0,canvas.height/375,0,0);
     g.save();
-    if(build>=1||isStill())art(g,p,t,x,y);
-    else if(i===0)assembleHand(g,p,t,build,film);
+    if(i===0)drawHand(g,p,t,x,y,isStill()?1:build,film);
+    else if(build>=1||isStill())art(g,p,t,x,y);
     else art(g,p,t,0,0,undefined,build);
     g.restore();
-    if(i&&build<1&&!isStill())helpers(g,i,build);
     g.drawImage(grain,0,0,600,375);
     rail.style.setProperty('--needle',(p*100).toFixed(2)+'%');
   }
@@ -582,7 +547,7 @@ const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)
     then=now;dirty=false;x+=(px-x)*k;y+=(py-y)*k;u+=(value()-u)*k;
     if(play)t+=dt*(over?1.5:1);
     let p=demo??u;
-    if(play&&!changed&&!over){
+    if(i&&play&&!changed&&!over){
       const wave=[.08,.18,.12][i]*Math.sin(t*[1,1.22,1.5][i]);
       p+=wave;
     }
@@ -590,7 +555,10 @@ const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)
     if(moving||play)wake();
   }
   el.addEventListener('sample-print',e=>{
-    demo=e.detail;dirty=true;wake();
+    demo=e.detail;dirty=true;
+    // During a trim, commit artwork and its slider on the same paint.
+    if(on&&demo!==null&&!blocked()){render(demo);dirty=false}
+    else wake();
   });
   slider.addEventListener('pointermove',e=>{
     if(isStill()||e.pointerType==='touch')return;

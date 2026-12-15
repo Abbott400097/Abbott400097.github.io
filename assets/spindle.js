@@ -56,98 +56,126 @@ function reset(){cards.forEach(end)}
 // Position the working layer over the real cards, leaving sliders and links live.
 function measure(card){
   const {el,words,art}=card;
+  const range=document.createRange();range.selectNodeContents(words[0]);
+  const titleWidth=Math.ceil(range.getBoundingClientRect().width);
+  const needle=el.querySelector('.print-rail');
   return {w:el.offsetWidth,h:el.offsetHeight,ah:art.offsetHeight,pad:words[0].offsetLeft,
-    x:el.offsetLeft,y:el.offsetTop,text:words.map(n=>[n.offsetTop,n.offsetHeight,n.offsetWidth])};
+    needleY:needle.offsetTop+needle.offsetHeight/2,needleW:needle.clientWidth,
+    x:el.offsetLeft,y:el.offsetTop,text:words.map((n,j)=>[n.offsetTop,n.offsetHeight,j===0?titleWidth:n.offsetWidth])};
 }
 const develop=(card,u)=>card.scene.dispatchEvent(new CustomEvent('develop-print',{detail:u}));
 const pointerHTML='<svg viewBox="0 0 31 34"><path d="M2 2L9 27L14 20L21 30L26 27L19 17L29 16Z" fill="var(--guide)" stroke="#101c38" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>';
 // Two editors pull the registration marks apart, centre the disc and
 // nudge it back to fit. These discs line up with the live artwork.
 function draftingSurface(canvas,i,tx){
-  canvas.width=900;canvas.height=563;
+  canvas.width=960;canvas.height=600;
   const c=canvas.getContext('2d');
   const arrow=new Path2D('M0 0L7 24 12 17 19 26 23 23 16 14 25 12Z');
   const color=swatches[i],paint=['#efbb80','#a7cebd','#f0cfac'][i];
-  const cx=[306,300+24*(tx-.5),324][i],cy=[193,181,183][i],r=[152+24*tx,149,134][i];
+  const cx=[306,300+24*(tx-.5),324][i],cy=[193,181,183][i],r=[152,149,134][i];
+  const side=i===1?-1:1,dx=[44,-46,36][i],dy=[-15,16,-12][i];
+  const inks=[['#9388df','#ed855d'],['#e9a76e','#49b9b8'],['#6d9de8','#c383ce']][i];
+  const line=(x,y,u,v)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()};
+  const ring=(x,y,q)=>{c.beginPath();c.arc(x,y,q,0,Math.PI*2)};
   return (t,finish)=>{
-    const k=(a,len)=>smooth((t-a)/len);
-    const sweep=k(2450+i*125,710),adjust=k(3470+i*85,420),fix=k(4020+i*75,337);
-    const a=k(2270,200)*(1-k(finish-490,260));
-    if(!a&&t<2200)return;
-    c.setTransform(1.5,0,0,1.5,0,0);
-    c.clearRect(0,0,600,375);
-    const side=i===1?-1:1,X=cx+side*45*(1-adjust),Y=cy-18*(1-adjust);
-    const R=r*(.77*sweep+.30*adjust-.07*fix);
-    const line=(x,y,u,v)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()};
-    c.strokeStyle=color;c.lineWidth=1.6;
-    if(R>0){
-      c.globalAlpha=.45*a;c.setLineDash([6,6]);line(0,Y,600,Y);line(X,0,X,375);c.setLineDash([]);
-      c.globalAlpha=.67*a;c.strokeRect(X-R,Y-R,R*2,R*2);
-      c.beginPath();c.arc(X,Y,R,0,Math.PI*2);
-      c.fillStyle=paint;c.globalAlpha=(.14+.36*adjust)*a;c.fill();
-      c.globalAlpha=a;c.stroke();
-      for(const x of [X-R,X+R])for(const y of [Y-R,Y+R]){
-        c.fillStyle='#faf8f2';c.fillRect(x-5,y-5,10,10);c.strokeStyle='#283445';c.strokeRect(x-5,y-5,10,10);
+    const now=t-1880-85*i;
+    const k=(at,span)=>smooth((now-at)/span);
+    const alpha=k(0,175)*(1-smooth((t-finish+425)/180));
+    c.setTransform(1.6,0,0,1.6,0,0);c.clearRect(0,0,600,375);
+    if(alpha<=0)return;
+    // Each editor owns one diagonal corner. The square derives from their
+    // two grabs, including the short time that only one corner is moving.
+    const seed=23;
+    const left=seed+(.79*r-seed)*k(395,730);
+    const right=seed+(.79*r-seed)*k(530,720);
+    const correction=k(1755,555);
+    const spare=(right-left)*.5;
+    const X=cx+(1-correction)*(dx+spare);
+    const Y=cy+(1-correction)*(dy+side*spare);
+    const R=lerp(.5*(left+right),r,correction);
+    c.save();c.lineWidth=1.5;c.strokeStyle=color;
+    c.globalAlpha=.44*alpha*k(340,240);
+    c.setLineDash([6,6]);line(0,Y,600,Y);line(X,0,X,375);c.setLineDash([]);
+    c.globalAlpha=.73*alpha;c.strokeRect(X-R,Y-R,R*2,R*2);
+    // The initial two handles enclose an empty selection until the first drag.
+    const ink=k(395,310);
+    ring(X,Y,R);
+    c.fillStyle=paint;c.globalAlpha=ink*(.17+.33*correction)*alpha;c.fill();
+    c.globalAlpha=alpha*ink;c.stroke();
+    line(X-10,Y,X+10,Y);line(X,Y-10,X,Y+10);
+    c.globalAlpha=alpha;
+    for(const x of [X-R,X+R])for(const y of [Y-R,Y+R]){
+      c.fillStyle='#faf8f2';c.fillRect(x-5,y-5,10,10);
+      c.strokeStyle='#283445';c.strokeRect(x-5,y-5,10,10);
+    }
+    for(let j=0;j<2;j++){
+      const dir=j*2-1;
+      const x=X+dir*R,y=Y+side*dir*R;
+      const first=275+135*j,second=1550+94*j;
+      const down=k(first,75)-k(1140+j*132,90)+k(second,74)-k(2360+j*92,94);
+      const visible=alpha*k(70+185*j,165)*(1-k(2535+j*157,185));
+      if(visible<=0)continue;
+      c.save();
+      c.translate(x,y);
+      // Pressure changes scale around the tip. Its position never deviates
+      // from the actual handle, even while waiting or releasing.
+      const pulse=now<second?first:second;
+      const wave=k(pulse,260);
+      if(wave>0&&wave<1){
+        c.globalAlpha=visible*(1-wave)*k(pulse,40);
+        c.strokeStyle=inks[j];c.lineWidth=3;ring(0,0,8+17*wave);c.stroke();
       }
-      c.strokeStyle=color;line(X-10,Y,X+10,Y);line(X,Y-10,X,Y+10);
+      c.globalAlpha=visible;
+      c.rotate(Math.atan2(side*dir*.48,dir)-.92);
+      const scale=1.22-.19*down;
+      c.scale(scale,scale);c.lineJoin='round';
+      c.strokeStyle='#0b1627a3';c.lineWidth=5;c.stroke(arrow);
+      c.strokeStyle='#fff7eb';c.lineWidth=2.5;c.stroke(arrow);
+      c.fillStyle=inks[j];c.fill(arrow);
+      c.restore();
     }
-    for(const dir of [-1,1]){
-      const start=1-k(2040+dir*75,497);
-      const leave=k(finish-770+dir*66,437);
-      const dx=dir*R+(start+leave)*dir*222;
-      const dy=side*dir*R+(start-leave)*dir*112+9*Math.sin(Math.PI*sweep);
-      c.save();c.globalAlpha=k(1930,300)*(1-leave);
-      c.translate(X+dx,Y+dy);c.rotate(dir*.15-.35*start+.49*leave);
-      c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#0b162780';c.stroke(arrow);
-      c.lineWidth=2.7;c.strokeStyle='#fff7eb';c.stroke(arrow);
-      c.fillStyle=dir>0?['#ed855d','#49b9b8','#c383ce'][i]:['#9391e3','#e9a76e','#6d9de8'][i];
-      c.fill(arrow);c.restore();
-    }
+    c.restore();
   };
 }
 function build(card,delay=0){
   if(stopped()||document.hidden)return;
   end(card);seen.add(card);card.el.classList.remove('print-wait');
   const {el,i,words,input}=card;
-  const {x,y,w,h,ah,pad,text}=measure(card);
+  const {x,y,w,h,ah,pad,text,needleY,needleW}=measure(card);
   const solo=stack.matches,tx=input.valueAsNumber/100,copy=i>0&&!solo;
   const panel=mark(row,'stage'),mouse=mark(row,'mouse');
   for(const n of [panel,mouse])n.style.setProperty('--guide',swatches[i]);
   Object.assign(panel.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   mouse.innerHTML=pointerHTML;
   const label=mouse.lastElementChild;
-  label.textContent=[T('Rig','骨架'),T('Mirror','镜像'),T('Motion','运动')][i];
+  label.textContent=[T('Grip','抓握'),T('Mirror','镜像'),T('Motion','运动')][i];
   const guide=mark(el,'guide','canvas'),draft=draftingSurface(guide,i,tx);
   const box=mark(panel,'box'),rule=mark(panel,'rule');
   const caption=mark(panel,'caption'),dot=mark(panel,'halo');
   box.innerHTML='<i></i><i></i><i></i><i></i>';
   guide.style.height=ah+'px';rule.style.left=pad+'px';
   const from=copy?cards[i-1].el.offsetLeft-x:0;
-  const rail=val=>[pad+(w-2*pad)*val,ah+16];
+  const rail=val=>[pad+needleW*val,needleY];
   const corner=[w,h],lip=[w*.62,ah*.42];
-  const start=[.12,.91,.08][i],finish=[.93,.13,.88][i];
-  const head=[pad+w*.18,text[0][0]+text[0][1]*.5];
+  const start=i?tx:0,finish=[1,.1,.91][i];
+  const head=[pad+Math.min(w*.18,text[0][2]*.53),text[0][0]+text[0][1]*.5];
   const body=[pad+w*.26,text[1][0]+text[1][1]*.5];
   const here=(a,b)=>[a*w,b*ah];
   // Each cursor follows the part it places. Times are relative to pickup,
   // so a phone can play each scene independently as it comes into view.
   const artAt=solo?5290:[5210,5780,6230][i];
-  const duration=[4360,3790,3720][i],done=artAt+duration;
+  const duration=[4880,3790,3720][i],done=artAt+duration;
+  const sweep=i?940:1310;
+  const gripAt=done+460,hitLimit=gripAt+sweep,restore=hitLimit+240,settled=restore+1060;
   const framePath=copy?[
-    [0,here(.57,-.12),0,25],[570,[from+lip[0],lip[1]],-22,-9],[720,[from+lip[0],lip[1]]],
+    [0,[from+lip[0],lip[1]]],[570,[from+lip[0],lip[1]]],[720,[from+lip[0],lip[1]]],
     [1460,lip,i===1?34:65,-8],[1680,lip]
   ]:[
-    [0,here(.69,-.18),0,-25],[410,[0,0],18,3],[590,[0,0]],
-    [1460,corner,14,-12],[1610,corner]
+    [0,[0,0]],[410,[0,0]],[590,[0,0]],
+    [1460,corner,0,-12],[1610,corner]
   ];
   const pickup=here([.47,.26,.53][i],.16);
   const pickupBody=here([.71,.61,.34][i],.76);
-  const seed=[here(.48,.8),here(.03,.87),here(.075,.672)][i];
-  const paths=[
-    [[.08,.41,.67],[.19,.25,.56],[.32,.24,.24],[.43,.73,.32],[.55,.8,.44],[.69,.78,.6],[.82,.72,.73],[1,.41,.87]],
-    [[.06,.105,.63],[.12,.08,.32],[.18,.264,.14],[.24,.39,.31],[.29,.45,.53],[.36,.28,.43],[.59,.72,.43],[.64,.78,.436],[.84,.81,.47],[1,.53,.49]],
-    [[.24,.905,.309],[.33,.61,.79],[.49,.21,.51],[.58,.25,.57],[.73,.63,.39],[.88,.81,.44],[1,.66,.66]]
-  ];
   // First drop is provisional. Leave the selection, then come back
   // to align it to the copy margin with a second, much shorter drag.
   const offX=[.072,.043,.059][i]*w,offY=[-13,10,-9][i],firstSize=[.86,.94,.88][i];
@@ -155,16 +183,20 @@ function build(card,delay=0){
   const points=framePath.concat([
     [2100,pickup,42,10],[2220,pickup],[2880,rough,28,-6],[3000,rough],
     [3230,[rough[0]+w*.15,rough[1]-31],7,12],[3460,rough,0,1],[3540,rough],
-    [3890,head,2,-3],[4020,head],[4300,pickupBody,12,4],[4410,pickupBody],
-    [4890,body,-23,-5],[5000,body],[artAt,seed,15,5]
-  ],paths[i].map(([f,a,b],n)=>[artAt+duration*f,here(a,b),n%2===0?6:-6,n%2===0?5:-8]),[
-    [done+490,rail(start),-13,5],[done+680,rail(start)],
-    [done+1560,rail(finish),0,-6],[done+1800,rail(finish)],
-    [done+2510,rail(tx)],[done+2700,rail(tx)],[done+3330,here(.78,.33),24,-22]
+    [3890,head,0,-3],[4020,head],[4300,pickupBody,12,4],[4410,pickupBody],
+    [4890,body,-23,-5],[5190,body],
+    [done,rail(start)],[gripAt,rail(start)],[hitLimit,rail(finish)],[restore,rail(finish)],
+    [settled,rail(tx)],[settled+550,rail(tx)]
   ]);
-  const clicks=[copy?720:590,1460,2220,2880,3510,3900,4410,4890,artAt,artAt+duration*.36,done-100,done+680,done+2510];
-  const events=[[clicks[0],'draft'],[1460,'print'],[2880,'type-set'],[3890,'draft'],[4890,'type-set'],[artAt,'drop-print'],
-    [artAt+duration*.37,i===0?'assemble':'draft'],[artAt+duration*.598,'draft'],[done-110,'snap-print'],[done+1560,'proof']];
+  const clicks=[copy?720:590,1460,2220,2880,3510,3900,4410,4890,gripAt,settled];
+  const events=[[clicks[0],'draft'],[1460,'print'],[2880,'type-set'],[3890,'draft'],[4890,'type-set'],
+    [artAt,'drop-print'],[hitLimit,'proof']];
+  if(i===0){
+    for(const ms of [890,1190,1720,2190,2330,2540,2720,2930,3400,3550,3920,4080])events.push([artAt+ms,'seat']);
+    events.push([artAt+4430,'snap-print']);
+  }else{
+    events.push([artAt+duration*(i===1?.585:.261),'draft'],[artAt+duration*(i===1?.83:.565),'snap-print']);
+  }
   const state={panel,mouse,guide,start:performance.now()+delay,at:-1};
   active.set(card,state);replay.classList.add('busy');skip.hidden=false;el.classList.add('in-press','placing-copy');
   function selection(l,top,width,height,opacity,angle=0){
@@ -173,7 +205,7 @@ function build(card,delay=0){
   }
   state.render=now=>{
     const t=now-state.start;
-    if(t>=done+3340){end(card);return}
+    if(t>=settled+545){end(card);return}
     const phase=(at,len)=>smooth((t-at)/len);
     const hold=(a,b,len=180)=>phase(a,len)*(1-phase(b,len));
     const tip=points.findIndex(q=>q[0]>t);
@@ -182,24 +214,21 @@ function build(card,delay=0){
     const travel=phase(time,arrive-time||1),arc=Math.sin(Math.PI*travel);
     let mx=lerp(last[0],dest[0],travel),my=lerp(last[1],dest[1],travel)-bow*arc;
     const progress=clamp((t-artAt)/duration);
-    if(i===2&&t>=artAt&&progress<.24){
-      const u=smooth(progress/.24),r=1-u,b1=114-68*smooth((progress-.18)/.16);
-      mx=w*(45*r**3+606*u*r*r+1095*u*u*r+543*u**3)/600;
-      my=ah*(252*r**3+3*b1*u*r*r+687*u*u*r+116*u**3)/375;
-    }
     const press=clicks.find(v=>t>=v-64&&t<v+203);
     const hit=press===undefined?0:1-phase(press,194);
     const angle=lerp(a,b,travel);
+    // During the illustration pass the only cursors live inside the
+    // art. A separate editor picks up the actual thumb after it settles.
+    const main=hold(copy?265:103,5020,164)+hold(done+70,settled+241,202);
     label.classList.toggle('right',mx>w*.68||x+mx>row.offsetWidth-105);
     label.classList.toggle('above',my>ah*.75);
-    show(label,hold(0,580,205)+hold(artAt-240,artAt+290,198)+hold(done+475,done+2560,235));
-    put(mouse,x+mx,y+my,hold(0,done+2860,440),'rotate('+angle+'deg) scale('+(1-.19*hit)+')');
+    show(label,hold(done,settled+104,203));
+    put(mouse,x+mx,y+my,main,'rotate('+angle+'deg) scale('+(1-.19*hit)+')');
     put(dot,mx,my,press&&t>=press?1-phase(press,215):0,'translate(-50%,-50%) scale('+(press?.32+phase(press,210)*.9:1)+')');
     const shape=phase(copy?720:590,copy?740:870);
     const lift=copy?Math.sin(Math.PI*shape):0;
     const dragX=from*(1-shape),dragY=-lift*(i===1?34:65);
-    const turn=lift*(i===1?3:-5);
-    const carry='translate('+dragX+'px,'+dragY+'px) rotate('+turn+'deg)';
+    const carry='translate('+dragX+'px,'+dragY+'px)';
     const cut=copy?1:shape;
     if(state.at<1730){
       el.style.setProperty('--side-cut',(1-cut)*100+'%');
@@ -209,16 +238,16 @@ function build(card,delay=0){
     }
     if(state.at<artAt){
       if(t>1820)draft(t,artAt);
-      put(guide,dragX,dragY,hold(copy?725:1400,artAt-340,210),'rotate('+turn+'deg)');
+      put(guide,dragX,dragY,hold(copy?725:1400,artAt-340,210));
       el.style.setProperty('--proof',phase(artAt-340,340));
     }
-    if(state.at<done+490)el.style.setProperty('--track',phase(done-90,485));
+    if(state.at<done+320)el.style.setProperty('--track',phase(done-152,347));
     if(state.at<done&&t>artAt)develop(card,progress);
     if(state.at<5400){
       show(box,0);show(caption,0);
       if(t<1960){
         const glow=hold(copy?690:430,1530,161);
-        selection(dragX-1,dragY-1,w*cut+2,h*cut+2,glow,turn);
+        selection(dragX-1,dragY-1,w*cut+2,h*cut+2,glow);
         if(cut>.2&&(!copy||shape>.27)){
           caption.textContent=copy?'× '+(i+1):Math.round(w*cut)+' × '+Math.round(h*cut);
           put(caption,dragX+w*cut-(copy?64:102),dragY+h*cut-36,glow);
@@ -228,7 +257,7 @@ function build(card,delay=0){
         const k=phase(begin,len),alpha=phase(begin,138),[top,ht,tw]=text[n];
         const left=n?0:1-phase(3540,350);
         const scl=lerp(.35,n?1:1-(1-firstSize)*left,k)+.05*Math.sin(k*Math.PI);
-        const r=(n?-4:4)*Math.sin(k*Math.PI);
+        const r=0;
         const dx=k<1?mx-pad-(target[0]-pad)*scl:offX*left,dy=k<1?my-top-ht*.5*scl:offY*left;
         put(words[n],dx,dy,alpha,'rotate('+r+'deg) scale('+scl+')');
         const selected=hold(begin,begin+len+90,180)+(n?0:hold(3360,4010,160));
@@ -242,14 +271,14 @@ function build(card,delay=0){
       const l=phase(4950,485);
       put(words[2],0,(1-l)*13,l);
     }
-    if(t>done+330&&state.at<done+2700){
-      const v=lerp(lerp(start,finish,phase(done+680,880)),tx,phase(done+1800,710));
-      pose(card,lerp(tx,v,phase(done+330,160)));
+    if(t>=done&&state.at<settled+1){
+      const val=lerp(lerp(start,finish,phase(gripAt,sweep)),tx,phase(restore,1060));
+      pose(card,val);
     }
     for(const [at,name] of events)if(state.at<at&&at<=t&&t-at<180)tone(name,i);
     state.at=t;
   };
-  pose(card,tx);develop(card,0);
+  develop(card,0);pose(card,start);
   state.render(state.start-delay);
   if(!frame)frame=requestAnimationFrame(tick);
 }
