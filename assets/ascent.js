@@ -29,7 +29,7 @@ function finish(land){
 function takeoff(event){
  if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
  if(flight){event.preventDefault();return}
- if(!window.drawFlightWings||!window.drawAscentPhoenix)return;
+ if(!window.drawFlightWings||!window.flightTips)return;
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
  if(!g)return;
  event.preventDefault();
@@ -38,8 +38,12 @@ function takeoff(event){
  const b=trigger.getBoundingClientRect(),source={};
  document.dispatchEvent(new CustomEvent('ascent-takeoff',{detail:source}));
  const origin=source.origin;
- const start=origin&&origin.x>=0&&origin.x<=w&&origin.y>=0&&origin.y<=h?origin:
-   {x:b.left+b.width/2,y:b.top+b.height/2,yaw:-PI/2,bank:0,tilt:0,clock:0,energy:.24,ink:1,size:b.width*.34};
+ // If the pointer glider is still arriving from offscreen, launch from
+ // the pressed arrow. Otherwise take over its current pose in-place.
+ const launchX=b.left+b.width/2,launchY=b.top+b.height/2;
+ const nearby=origin&&Math.hypot(origin.x-launchX,origin.y-launchY)<min(215,.29*w);
+ const start=nearby&&origin.x>=0&&origin.x<=w&&origin.y>=0&&origin.y<=h?origin:
+   {x:launchX,y:launchY,yaw:-PI/2,bank:0,tilt:0,clock:0,energy:.24,ink:1,size:b.width*.34};
  const rank=Number(root.dataset.gold)||0;
  const dpr=min(devicePixelRatio||1,2,Math.sqrt(1440000/(w*h)));
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
@@ -58,155 +62,301 @@ function takeoff(event){
  const f=flight={canvas,listeners,frame:0};
  const began=performance.now();
  let last=0;
- const flares=Array.from({length:w<650?62:108},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
- const span=min(w*.918,h*.936)/1000;
- const side=start.x>w*.5?1:-1,turn=atan2(sin(-PI/2-start.yaw),cos(-PI/2-start.yaw));
- const night=root.dataset.theme==='dark';
- const power=rank/3;
- const field=g.createLinearGradient(0,0,w*.15,h);
- field.addColorStop(0,'#071124');field.addColorStop(.6,'#0c1223');field.addColorStop(1,'#2b131d');
- function star(x,y,r,ink){
-   g.beginPath();g.moveTo(x,y-r*1.38);g.quadraticCurveTo(x,y,x+r,y);
-   g.quadraticCurveTo(x,y,x,y+r*1.38);g.quadraticCurveTo(x,y,x-r,y);
-   g.quadraticCurveTo(x,y,x,y-r*1.38);g.fillStyle=ink;g.fill();
+ // All clocks run in seconds. Sample the same path for the aircraft, orbit
+ // crossings and trailing edges, irrespective of display refresh rate.
+ const unit=min(h,w*.91),scale=min(w*.153,h*.189),TAU=PI*2;
+ const gold=rank===3;
+ const ice=gold?'#ffb437':'#359aff',mist=gold?'#fff193':'#98e6ff';
+ const fire=gold?'#ff831e':'#ff742e',honey=gold?'#ffdf58':'#ffb149';
+ const timings=[.63,1.09,1.52],end=1.92;
+ const sky=g.createLinearGradient(0,0,w*.24,h);
+ sky.addColorStop(0,'#040f23');sky.addColorStop(.6,'#071322');sky.addColorStop(1,'#0c101c');
+ const target={x:w*(w>760?.74:.51),y:h*(w>760?.32:.46)};
+ function locate(){
+   const r=hero.getBoundingClientRect(),x=parseFloat(hero.style.getPropertyValue('--gx')),y=parseFloat(hero.style.getPropertyValue('--gy'));
+   if(Number.isFinite(x)&&Number.isFinite(y)){
+     target.x=x+r.x;target.y=y+r.y+scrollY;
+   }
  }
- function light(x,y,r,rgb,a){
-   const grad=g.createRadialGradient(x,y,0,x,y,r);
-   grad.addColorStop(0,'rgba('+rgb+','+a+')');grad.addColorStop(.33,'rgba('+rgb+','+a*.42+')');
-   grad.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=grad;g.fillRect(x-r,y-r,2*r,2*r);
+ locate();
+ // A little steering is available during the pass. Letting go requires no
+ // input: the final approach is always registered to the live cube.
+ let aimX=0,aimY=0,windX=0,windY=0;
+ window.addEventListener('pointermove',e=>{
+   if(e.pointerType==='touch')return;
+   aimX=clamp(e.clientX/w)*2-1;aimY=clamp(e.clientY/h)*2-1;
+ },cfg);
+ const pts=[
+   [0,start.x/w,start.y/h,0,0],
+   [.24,mix(start.x/w,.61,.56),mix(start.y/h,.46,.79),-.97,-.79],
+   [.63,.309,.484,.078,.42],
+   [.844,.485,.563,1.26,-.08],
+   [1.09,.689,.43,-.038,-.52],
+   [1.298,.531,.369,-1.21,.054],
+   [1.52,.337,.471,.076,.66],
+   [1.704,.493,.568,1.39,-.22],
+   [end,target.x/w,target.y/h,0,0]
+ ];
+ const lastPoint=pts[pts.length-1];
+ // The palm is much lower on a phone. Lead into its orbit from below.
+ if(w<=760){
+   pts[pts.length-2]=[1.709,.357,min(.77,max(.555,target.y/h+.104)),.83,-.05];
  }
- const dest=w>760?.735:.54;
- function track(t){
-   const pull=smooth(0,.645,t),drift=smooth(.55,1.83,t),lift=smooth(.75,1.94,t);
-   const x=mix(start.x,w*.501,pull)+side*w*.035*sin(pull*PI)
-      +w*((dest-.501)*smooth(.99,1.65,t)+.027*sin(drift*PI*1.7));
-   const y=mix(start.y,h*.392,pull)-h*.065*sin(pull*PI)-h*.135*drift-h*.114*lift-h*.91*climb(t);
-   return {x,y};
+ const hermite=(a,b,da,db,u,d)=>mix(a,b,u*u*(3-2*u))+u*(1-u)*d*(da*(1-u)-db*u);
+ function course(t){
+   let i=1;while(i<pts.length-1&&pts[i][0]<t)i++;
+   const a=pts[i-1],b=pts[i],d=b[0]-a[0],u=clamp((t-a[0])/d);
+   const steer=smooth(.08,.51,t)*(1-smooth(1.47,1.83,t));
+   return {x:w*hermite(a[1],b[1],a[3],b[3],u,d)+windX*steer,
+     y:h*hermite(a[2],b[2],a[4],b[4],u,d)+windY*steer};
  }
- function climb(t){const v=clamp((t-1.25)/.66);return v*v}
- function currents(t,k,x,y){
-   const surge=smooth(.39,1.23,t),d=h*(t*.24+surge*.97+t*t*.59);
-   const van=track(t+.28);
-   g.save();g.globalCompositeOperation='lighter';
-   // Successive planes of dust move past the wings at their own depth.
-   for(const [u,v,z,q] of flares){
-     const py=((v*h+d*(.41+z*.51))%(h*1.1))-.05*h;
-     const px=u*w+(x-w/2)*(.07+.11*z)+sin(2*t+u*32)*12;
-     const len=1+surge*z*z*min(h*.12,107);
-     g.globalAlpha=k*(.17+.55*q)*(.7+.3*cos(t*8+q*72));
-     const ink=q<.22&&rank<3?'#84d6ff':z>.7?'#fff2bf':'#ffab47';
-     if(z<.45)star(px,py,.6+q*2.65,ink);
-     else{
-       g.strokeStyle=ink;g.lineWidth=.45+.95*q;
-       g.beginPath();g.moveTo(px,py);g.lineTo(px+(px-van.x)*len/h*.23,py+len);g.stroke();
+ const wrap=x=>atan2(sin(x),cos(x));
+ function sample(t){
+   const p=course(t),a=course(t-.026),b=course(t+.026);
+   const speed=smooth(0,.45,t),pull=smooth(1.495,1.92,t);
+   const vx=(b.x-a.x)/w,vy=(b.y-a.y)/h-.061*speed*(1-.92*pull);
+   const heading=atan2(vy,vx),turn=smooth(0,.19,t);
+   const yaw=heading-(1-turn)*wrap(heading-start.yaw);
+   const close=smooth(.15,.539,t)-smooth(.548,.843,t);
+   const bank=.68*sin((t-.51)*6.94)+.23*cos(11*t)-.27*close;
+   // One complete axial roll, changing the near wing halfway around.
+   const roll=mix(.81+start.bank*.45,PI*.5+bank,turn)+TAU*glide(.723,1.307,t);
+   const tilt=mix(start.tilt,-.42-.23*speed+.25*close-.19*pull+.092*sin(13*t),turn);
+   const growth=smooth(.015,.52,t);
+   const zoom=.46+.61*close+.37*(smooth(.776,1.03,t)-smooth(1.058,1.29,t))+
+     .27*(smooth(1.22,1.45,t)-smooth(1.47,1.65,t));
+   const size=mix(start.size,scale*zoom,growth)*(1-.983*smooth(1.56,1.935,t));
+   return {plane:p,size,clock:start.clock+t,energy:speed,ink:mix(start.ink,1,turn)*(1-smooth(1.898,1.95,t)),
+     bank,yaw,roll,tilt,gold:rank};
+ }
+ function star(x,y,r,color){
+   g.beginPath();g.moveTo(x,y-r*1.45);g.quadraticCurveTo(x,y,x+r,y);
+   g.quadraticCurveTo(x,y,x,y+r*1.45);g.quadraticCurveTo(x,y,x-r,y);
+   g.quadraticCurveTo(x,y,x,y-r*1.45);g.fillStyle=color;g.fill();
+ }
+ function haze(x,y,r,color,amount){
+   if(amount<=0||r<1)return;
+   const a=g.createRadialGradient(x,y,0,x,y,r);
+   a.addColorStop(0,color);a.addColorStop(1,color+'00');
+   g.save();g.globalAlpha*=amount;g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2);g.restore();
+ }
+ function line(points,color,width,alpha){
+   if(alpha<=0)return;
+   g.globalAlpha=alpha;g.beginPath();
+   for(const p of points)g.lineTo(p.x,p.y);
+   g.strokeStyle=color;g.lineWidth=width;g.stroke();
+ }
+ function ribbon(points,color,half,alpha){
+   g.beginPath();
+   for(const side of [-1,1]){
+     for(let i=0;i<points.length;i++){
+       const j=side===1?i:points.length-1-i;
+       const p=points[j];
+       g.lineTo(p.x+p.nx*half*side,p.y+p.ny*half*side);
      }
    }
-   // Tapered slipstreams follow past positions along the curve.
-   for(const s of [-1,1])for(let n=0;n<7;n++){
-     const a=.017+n*.013,life=(t*1.26+n*.379)%1;
-     g.lineWidth=n%3===0?1.4:.7;
-     g.strokeStyle=s===-1&&rank<3&&n%2?'#75bfff':'#ffbc62';
-     g.globalAlpha=k*(.04+.14*sin(life*PI)**2);
-     g.beginPath();
-     for(let j=0;j<=18;j++){
-       const u=j/18,p=track(max(0,t-(.05+.45*u)));
-       const offset=(.025+.6*u)*span*(100+47*n+52*sin(u*5+t*6+n*.3));
-       const xx=p.x+s*offset,yy=p.y+h*(.01+u*.96)+a*h;
-       if(!j)g.moveTo(xx,yy);else g.lineTo(xx,yy);
-     }
-     g.stroke();
-   }
-   g.restore();
+   g.closePath();g.globalAlpha=alpha;g.fillStyle=color;g.fill();
  }
- function land(t){
-   // The orbit can be at any angle, including in the non-WebGL renderer.
-   const progress=clamp((t-1.68)/.54),r=hero.getBoundingClientRect();
-   const cx=parseFloat(hero.style.getPropertyValue('--gx')),cy=parseFloat(hero.style.getPropertyValue('--gy'));
-   if(!Number.isFinite(cx)||!Number.isFinite(cy))return;
-   const x=r.x+cx,y=r.y+cy,flash=sin(PI*Math.sqrt(progress))**2;
-   const unit=min(w,h);
-   g.save();g.globalAlpha=flash;
-   light(x,y,unit*.23,'255,174,56',.46);
-   star(x,y,unit*.036,'#fff7c8');
-   for(let i=0;i<22+rank*4;i++){
-     const a=i*2.4,rad=unit*(.046+(.055+.12*((i*.623)%1))*(1-(1-progress)**3));
-     star(x+rad*cos(a),y+.84*rad*sin(a),1.5+i%5,night?'#ffdf97':'#cf7722');
+ function wake(t,k){
+   if(t<=0||k<=0)return;
+   const age=min(t,.536),n=78,curves=[[],[]];
+   const flow=smooth(.18,.69,t);
+   for(let j=0;j<=n;j++){
+     const u=j/n,d=u*age,pose=sample(t-d),tips=window.flightTips(pose);
+     for(let i=0;i<2;i++){
+       const v=tips[i],q=pose.plane;
+       const x=q.x+v.x+d*windX*1.7+sin(u*6+t*9+i)*d*unit*.031;
+       const y=q.y+v.y+d*h*(.46+flow*1.22)+d*d*h*.74;
+       curves[i].push({x,y});
+     }
    }
-   g.restore();
+   for(let i=0;i<2;i++){
+     const c=curves[i],tint=i?fire:ice,inner=i?honey:mist;
+     for(let j=0;j<=n;j++){
+       const a=c[max(0,j-1)],b=c[min(n,j+1)],dx=b.x-a.x,dy=b.y-a.y;
+       const f=(1-j/n)**1.48/max(.1,Math.hypot(dx,dy));
+       c[j].nx=dy*f;c[j].ny=-dx*f;
+     }
+     const width=(.9+unit*.008*flow)*(1-.82*smooth(1.61,1.943,t));
+     ribbon(c,tint,width*3.9,k*.087);
+     ribbon(c,tint,width*1.82,k*.255);
+     ribbon(c,tint,width*.98,k*.94);
+     ribbon(c,inner,width*.61,k*.97);
+     ribbon(c,'#fffdfa',width*.216,k);
+     // Air slides away from the wing in thin, slightly delayed filaments.
+     for(let z=1;z<6;z++){
+       const dist=unit*(.012+z*z*.0068)*(i?1:-1);
+       const q=c.map((p,j)=>{
+         const offset=dist*sin(j/n*PI*.86)*(1+.14*sin(t*7+j*.14+z));
+         return {x:p.x+p.nx*offset,y:p.y+p.ny*offset};
+       });
+       line(q,z%2?inner:tint,z===2?1.5:.76,k*(.53-z*.064));
+     }
+     const head=c[0];g.globalAlpha=k;
+     haze(head.x,head.y,unit*.039,inner,.66);star(head.x,head.y,unit*.005+1,'#fff9dd');
+   }
+ }
+ // Intersections with the three slanted orbital planes. Perspective projects
+ // the far and near halves separately, with an expanding wave at contact.
+ function gate(t,index,fog,front){
+   const when=timings[index],age=t-when,z=1-3.28*age;
+   if(age<-.692||z<.168)return;
+   const delta=1/z,swing=[-.36,.34,-.22][index],phase=t*(index%2?-3.8:4.1)+index*1.86;
+   const k=fog*smooth(-.69,-.28,age)*(1-smooth(.142,.246,age));
+   if(k<=0)return;
+   const hit=smooth(-.063,.027,age)*(1-smooth(.037,.221,age));
+   const focus=course(when),x=mix(w*.502,focus.x,delta),y=mix(h*.195,focus.y,delta)+age*.11*h;
+   const bend=[-.49,.61,-.36][index],cs=cos(swing),sn=sin(swing),r=unit*[.295,.264,.235][index];
+   const left=index!==1;
+   const col=left?honey:mist,accent=left?fire:ice;
+   function project(a,f=1){
+     const A=cos(a),B=sin(a),depth=z-.105*B;
+     const scale=f*r/max(.103,depth),bx=A*scale,by=B*scale*cos(bend);
+     return {x:x+cs*bx-sn*by,y:y+sn*bx+cs*by};
+   }
+   function arc(a,b,f,colour,pen,opacity,steps){
+     const pts=[];
+     for(let j=0;j<=steps;j++)pts.push(project(a+(b-a)*j/steps,f));
+     line(pts,colour,pen,k*opacity);
+   }
+   const start=front?0:PI,stop=start+PI;
+   const weight=min(3,delta**.79)*(1+hit*.74),ink=hit>.42?'#fff5d4':col;
+   if(hit>.01){
+     g.globalAlpha=k*hit;
+     haze(x,y,r*1.75,accent,.21);
+   }
+   arc(start,stop,1,accent,21*weight,.095,86);
+   arc(start,stop,1,accent,7*weight,.45,86);
+   arc(start,stop,1,ink,2.3*weight,1,86);
+   arc(start,stop,.971,ink,.91*weight,.82,86);
+   arc(start,stop,1.096+hit*.18,col,.93*weight,.43,86);
+   for(let j=0;j<36;j++){
+     const a=start+j*PI/36;
+     const m=j%6===0;
+     line([project(a,1.017),project(a,m?1.085:1.04)],ink,(m?1.9:.83)*weight,k*(m?.95:.56));
+   }
+   for(let j=0;j<3;j++){
+     const a=(phase+TAU*(3+j/3))%TAU;
+     if(a<start||a>=stop)continue;
+     const p=project(a);
+     arc(a-.31,a,1.035,'#fff7e0',weight*2,.95,14);
+     g.globalAlpha=k;
+     haze(p.x,p.y,weight*23,accent,.92);star(p.x,p.y,weight*6.3,'#fff8dc');
+   }
+   if(age>0){
+     const u=age/.26;
+     for(let j=0;j<22;j++){
+       const a=start+PI*(j+.46)/22;
+       const length=1+u*(.15+.31*sin(j*12.35)**2);
+       line([project(a,length),project(a,length+u*(j%3===0?.16:.047))],j%3?ink:accent,weight*1.13,k*(1-u)*.92);
+     }
+   }
+ }
+ const particles=Array.from({length:w<600?88:166},(_,i)=>[i*2.399963,.04+(i*17%47)/49,.2+(i*11%34)/42]);
+ function skyway(t,fog,p){
+   const x=w*.5+.3*(p.x-w*.5),y=h*.22;
+   const velocity=smooth(.22,.87,t)*(1-smooth(1.46,1.83,t));
+   g.globalAlpha=fog*.79;g.fillStyle=sky;g.fillRect(0,0,w,h);
+   g.globalAlpha=fog;
+   haze(x,y,unit*.79,gold?'#bc5212':'#0954b9',.31);
+   haze(p.x,p.y,unit*.525,'#4286f7',.166);
+   // The fine contour lines recede toward the vanishing point and
+   // sweep past the camera, with a narrow highlight following each bank.
+   const slope=sin(t*6.9)*.19;
+   for(const side of [-1,1]){
+     const base=side<0?mist:honey;
+     g.save();g.translate(x,y);g.rotate(slope);
+     for(let n=0;n<14;n++){
+       const bias=(n/13)**1.24,depth=.13+.53*bias;
+       const offset=side*depth*w;
+       const bend=sin(4.1*t-bias*1.8)*unit*.16;
+       g.beginPath();g.moveTo(side*(.032+.046*bias)*w,h*.013);
+       g.bezierCurveTo(offset*.29+bend*.16,h*.17,
+         offset*.89-bend*1.2,h*.19+unit*(.29-depth*.4),offset*2.53+bend,h*1.09);
+       g.globalAlpha=fog*(.038+.082*sin(t*4.4-bias*4)**4);
+       g.lineWidth=n%4?.76:1.62;g.strokeStyle=base;g.stroke();
+     }
+     g.restore();
+   }
+   const travel=.19*t+.34*smooth(.19,1.53,t)+.32*t*t;
+   for(let i=0;i<particles.length;i++){
+     const [angle,bias,dist]=particles[i];
+     const d=(bias+travel*dist)%1,r=.061+d*d*.93;
+     const u=angle+.045*sin(t*4+angle*6);
+     const dx=cos(u)*w,dy=(sin(u)+.32)*h;
+     const len=(.002+velocity*(.004+.094*dist**4))*r;
+     const alpha=fog*min(1,d*3)*(1-smooth(.77,1,d));
+     const col=i%4===0?honey:i%3?mist:'#fff9e4';
+     if(i%6===0){
+       g.globalAlpha=alpha*.92;star(x+dx*r,y+dy*r,1+dist*2.5,col);
+     }else line([{x:x+dx*r,y:y+dy*r},{x:x+dx*(r+len),y:y+dy*(r+len)}],col,.5+dist,alpha*.6);
+   }
+ }
+ function arrive(t){
+   const u=clamp((t-end+.045)/.48),pulse=sin(PI*Math.sqrt(u))**2;
+   if(pulse<=0)return;
+   const {x,y}=target;
+   // The two wakes wind up on opposite sides of the cube and fade along
+   // the same ellipse as the fine orbit lines in the playable scene.
+   for(const s of [-1,1]){
+     const points=[],radius=unit*(.045+.138*(1-(1-u)**3));
+     const spin=s*.56,angle=4.35*u+s*1.57;
+     for(let j=0;j<=32;j++){
+       const a=angle-1.72*(1-j/32),A=cos(a)*radius,B=sin(a)*radius*.56;
+       points.push({x:x+A*cos(spin)-B*sin(spin),y:y+B*cos(spin)+A*sin(spin)});
+     }
+     line(points,s<0?mist:honey,1.7,pulse*.92);
+     const head=points[points.length-1];
+     star(head.x,head.y,unit*.009,'#fff9eb');
+   }
+   g.globalAlpha=pulse;
+   haze(x,y,unit*.19,'#ffc354',.75);
+   star(x,y,unit*.045,'#fff7d9');
+   for(let i=0;i<24;i++){
+     const a=TAU*i/24+.37*u,r=unit*(.025+(.071+.056*sin(i*17)**2)*(1-(1-u)**3));
+     const tail=r+unit*.023*(1-u);
+     line([{x:x+cos(a)*r,y:y+sin(a)*r},{x:x+cos(a)*tail,y:y+sin(a)*tail}],i%2?mist:honey,1.25,pulse);
+   }
  }
  function scene(t){
    g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
    g.clearRect(0,0,w,h);
-   const {x,y}=track(t),unfold=smooth(.27,.358,t),dash=smooth(1.22,1.78,t);
-   const sky=smooth(.06,.54,t)*(1-smooth(1.31,1.84,t));
-   const glow=smooth(.07,.5,t)*(1-smooth(1.37,1.96,t));
-   const bank=-side*.43*(1-smooth(.19,.78,t))+.28*sin(PI*smooth(.72,1.61,t));
-   const angle=bank*.28-.14*smooth(.52,1.21,t)+.17*dash;
-   if(sky>.001){
-     g.globalAlpha=sky*(night?.91:.94);g.fillStyle=field;g.fillRect(0,0,w,h);
-     g.globalAlpha=sky;
-     light(x,y,span*653,'223,89,32',.23+.08*power);
-     if(rank<3)light(x-w*.28,y+h*.2,span*471,'38,126,166',.18);
-     g.globalAlpha=1;
+   if(t>1.4)locate();
+   lastPoint[1]=target.x/w;lastPoint[2]=target.y/h;
+   const ease=1-Math.exp(-max(0,t-last)*8.4);
+   windX+=(unit*.109*aimX-windX)*ease;
+   windY+=(unit*.084*aimY-windY)*ease;
+   const pose=sample(t),fog=smooth(.054,.465,t)*(1-smooth(1.46,1.9,t));
+   g.save();g.lineCap='round';g.lineJoin='round';
+   if(fog>0)skyway(t,fog,pose.plane);
+   for(let i=2;i>=0;i--){
+     gate(t,i,fog,false);
+     if(t<timings[i])gate(t,i,fog,true);
    }
-   if(glow>.001)currents(t,glow,x,y);
-   if(t>.32&&t<.98){
-     // The initial fold releases a ring of little paper fragments.
-     const u=(t-.32)/.66;
-     g.save();g.translate(x,y);g.globalAlpha=sin(PI*u)**1.5;
-     for(let j=0;j<39;j++){
-       const [q,v,z]=flares[j],a=q*PI*2,r=span*(1-(1-u)**2)*(270+408*v);
-       const dx=cos(a)*r,dy=sin(a)*r*.62+u*69;
-       g.save();g.translate(dx,dy);g.rotate(a+u*4*z);
-       star(0,0,(1.5+4*z)*min(1,span),z>.22||rank===3?'#ffdb88':'#94ddff');
-       g.restore();
-     }
-     g.restore();
-   }
-   if(t<.358){
-     const u=smooth(0,.219,t),tuck=smooth(.225,.35,t);
-     // Close the paper wings edge-on against the central keel. The new
-     // primaries fan out from the same narrow two folds.
-     g.save();g.translate(x,y);g.rotate(angle);g.scale(1-.91*tuck,1-.18*tuck);
-     g.rotate(-angle);g.translate(-x,-y);
-     window.drawFlightWings(g,{...start,plane:{x,y},clock:start.clock+t,energy:start.energy+u*.4,
-       yaw:start.yaw+turn*u+angle*u,bank:mix(start.bank,bank,u),gold:rank,
-       tilt:mix(start.tilt,-.1,u),size:mix(start.size,span*80,smooth(.08,.35,t)),ink:mix(start.ink,1,u)*(1-unfold)});
-     g.restore();
-   }
-   if(unfold>0&&t<1.95){
-     g.save();g.translate(x,y);g.rotate(angle);
-     const size=span*(.235+.765*glide(.245,.825,t))*(1+.086*sin(PI*smooth(.61,1.45,t))-.27*dash);
-     g.scale(size,size);g.globalAlpha=unfold*(1-smooth(1.49,1.94,t));
-     if(window.drawAscentPhoenix(g,t,rank,bank)===false){
-       // An unready image never blocks navigation. The same paper glider
-       // continues up the ink trail on an interrupted connection.
-       window.drawFlightWings(g,{...start,plane:{x:0,y:0},clock:start.clock+t,
-         energy:1,yaw:-PI/2,bank,gold:rank,tilt:0,size:112,ink:1});
-     }
-     g.restore();
-   }
-   // A moving glint bridges the original keel and its larger folded crest.
-   const ignition=sin(PI*smooth(.18,.455,t));
-   if(ignition>.005){
-     light(x,y,span*230,'255,184,50',.68*ignition);
-     star(x,y,span*55*ignition,'#fffae1');
-   }
-   if(t>1.68)land(t);
+   const intensity=smooth(0,.19,t)*(1-smooth(1.838,2.16,t));
+   if(intensity>0)wake(t,intensity);
+   g.globalAlpha=1;
+   if(t<1.95)window.drawFlightWings(g,pose);
+   for(let i=2;i>=0;i--)if(t>=timings[i])gate(t,i,fog,true);
+   if(t>1.875)arrive(t);
+   g.restore();
  }
  function tick(now){
    if(flight!==f)return;
    if(quiet()){finish(true);return}
    if(document.querySelector('dialog[open]')){cancel();return}
    const t=max(0,(now-began)/1000);
-   if(last<.58&&t>=.58)sound('lift');
-   if(last<1.76&&t>=1.76)sound('land');
-   // Slow first wingbeat, rapid traversal, then zero velocity at the top.
-   const y=(y0-min(.185*h,.095*y0)*smooth(.04,.65,t))*(1-glide(.44,1.77,t));
-   if(last<1.77)window.scrollTo({top:y,behavior:'instant'});
-   if(t>=2.22){finish(true);return}
+   if(last<.55&&t>=.55)sound('lift');
+   const landing=last<end&&t>=end;
+   if(landing)sound('land');
+   // Ease into the first bend, accelerate through the course, then coast home.
+   const y=(y0-min(.185*h,.095*y0)*smooth(.04,.65,t))*(1-glide(.285,1.741,t));
+   if(last<1.741)window.scrollTo({top:y,behavior:'instant'});
+   if(t>=2.38&&!landing){finish(true);return}
+   // Preserve the one frame when paper and cube meet even when a cold
+   // WebGL frame straddles the exact landing time.
+   try{scene(landing?end:t)}catch(error){finish(true);console.warn('Flight ended early',error);return}
    last=t;
-   try{scene(t)}catch(error){finish(true);console.warn('Flight ended early',error);return}
    f.frame=requestAnimationFrame(tick);
  }
  sound('wing');tick(began);

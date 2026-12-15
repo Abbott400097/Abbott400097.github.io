@@ -1,4 +1,4 @@
-/* One sheet, chased edges, split vanes, then an articulated phoenix.
+/* One folded sheet, blue and orange or gold after three catches.
    The survey satellite folds out of the same keel. X runs along the
    spine, Z out to the near wing. One unit is the glider's radius. */
 (()=>{
@@ -17,15 +17,105 @@
    const f=max(0,min(1,(x-a)/(b-a)));
    return f*f*(3-2*f);
  }
- window.drawFlightWings=function(ctx,{plane,clock=0,size,energy=0,bank=0,yaw=0,tilt=-.13,ink=1,day=false,gold=0,still=false,probe=0,depth=0}){
-   const rank=max(0,min(3,Math.floor(gold))),bird=rank===3;
+  // The travelling sheet uses the same perspective as the pointer glider.
+ // A single projection supplies both the paper folds and the two wake origins.
+ function glider({size,roll,yaw,tilt,clock,gold}){
+   const sr=sin(roll),cr=cos(roll),st=sin(tilt),ct=cos(tilt),sy=sin(yaw),cy=cos(yaw);
+   const project=(x,y,z)=>{
+     const b=z*sr+y*cr,d=z*cr-y*sr,c=x*st+d*ct;
+     const a=x*ct-d*st,f=size/(1-c*.19);
+     return {x:(a*cy-b*sy)*f,y:(a*sy+b*cy)*f,z:c};
+   };
+   const tip=side=>project(-1.03,-.14+.034*sin(16*clock+side),1.13*side);
+   return {project,tip,light:sr,bank:cr,prize:gold===3};
+ }
+ window.flightTips=options=>{
+   const {tip}=glider(options);
+   return [tip(-1),tip(1)];
+ };
+ function drawSheet(ctx,o){
+   const {project:p,tip,light,bank,prize}=glider(o);
+   const {size,plane,ink=1,gold=0}=o;
+   const nose=p(1.2,0,0),spine=p(-.60,.14,0),fin=p(-.72,.40,0);
+   const faces=[],top=light>=0;
+   const paper=prize?['#fffbe4','#fff0b7','#efd275']:top?['#fffdfa','#f4f5ed','#bad8f8']:['#effbff','#c6e1ff','#75a6e1'];
+   const cold=prize?['#ffec8e','#ffba36','#e67720']:['#94eaff','#499eff','#2357c6'];
+   const warm=prize?['#fff8b1','#ffc234','#e58312']:['#ffdc9a','#ff9542','#fa5526'];
+   const deep=prize?'#a14a09':'#132e6c',edge=prize?'#fff1b2':'#eefaff';
+   const fine=max(.47,min(size*.005,1.15));
+   function line(points,color,width=fine){
+     ctx.beginPath();
+     for(const a of points)ctx.lineTo(a.x,a.y);
+     ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+   }
+   function fill(q,color){
+     ctx.beginPath();for(const a of q)ctx.lineTo(a.x,a.y);
+     ctx.closePath();
+     if(Array.isArray(color)){
+       const [a,b]=q,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+       color.forEach((x,i)=>g.addColorStop(i/(color.length-1),x));
+       ctx.fillStyle=g;
+     }else ctx.fillStyle=color;
+     ctx.fill();
+   }
+   function face(q,color,work){
+     faces.push({q,color,work,z:q.reduce((s,a)=>s+a.z,0)/q.length});
+   }
+   face([nose,fin,spine],prize?['#ffeb91','#ca580d','#86350d']:['#71b9ed','#163c7c','#092451']);
+   for(const s of [-1,1]){
+     const outer=tip(s),inner=p(-.66,-.085,.155*s),tint=s<0?cold:warm;
+     face([nose,inner,spine],s<0?[tint[0],deep,'#131f39']:warm,()=>{
+       line([nose,inner],edge);
+     });
+     // Coordinates on the triangular wing, from the nose towards its hem.
+     const at=(u,v)=>mix(nose,mix(inner,outer,v),u);
+     face([nose,outer,inner],paper,()=>{
+       fill([nose,outer,at(1,.40)],tint);
+       fill([nose,at(1,.37),at(1,.32)],s<0?deep:tint[2]);
+       fill([at(1,0),at(.92,.044),at(.82,.40),at(1,.40)],s<0?(prize?'#e89d2e':'#dae9f5'):'#ffd39d');
+       fill([at(1,.40),at(.82,.40),at(.98,.66),outer],s<0?tint[2]:tint[1]);
+       fill([at(.97,.17),at(.86,.40),at(.89,.40),at(1,.17)],tint[2]);
+       line([at(.96,.019),at(.19,.027)],prize?'#ca811d':'#6896c3');
+       line([at(.051,.99),at(.987,.99)],edge,fine*1.4);
+       if(size>22){
+         // A tiny three-faced cube printed on the port wing.
+         if(s<0){
+           const A=at(.68,.62),B=at(.68,.82),C=at(.78,.62),D=at(.78,.82);
+           const uv=(x,y)=>mix(mix(A,C,x),mix(B,D,x),y);
+           const face=(...pairs)=>pairs.map(([x,y])=>uv(x,y));
+           fill(face([.01,.5],[.235,.09],[.47,.5],[.235,.91]),'#fffdf5');
+           fill(face([.28,.04],[.77,.04],[1,.46],[.52,.46]),'#fffdf5');
+           fill(face([.28,.96],[.77,.96],[1,.54],[.52,.54]),prize?'#fffdd9':'#c8edff');
+         }else{
+           for(let i=0;i<3;i++){
+             const a=.75+i*.045;
+             fill([at(a,.45),at(a+.018,.45),at(a-.036,.93),at(a-.054,.93)],i<gold?'#fff087':edge);
+           }
+         }
+       }
+       // A shifting wash of blue in the shadow of the outer fold.
+       const shadow=.13*(1-light)+.085*(1-bank*s);
+       ctx.save();ctx.globalAlpha*=shadow;fill([nose,outer,inner],prize?'#b55512':'#102d64');ctx.restore();
+     });
+   }
+   ctx.save();ctx.translate(plane.x,plane.y);ctx.globalAlpha*=ink;ctx.lineJoin='round';
+   faces.sort((a,b)=>a.z-b.z);
+   for(const {q,color,work} of faces){
+     fill(q,color);if(work)work();line([...q,q[0]],'#ffffef96',fine*.85);
+   }
+   ctx.restore();
+ }
+ window.drawFlightWings=function(ctx,o){
+   if(o.roll!=null)return drawSheet(ctx,o);
+   const {plane,clock=0,size,energy=0,bank=0,yaw=0,tilt:pitch=-.13,ink=1,day=false,gold=0,still=false,probe=0,depth=0}=o;
+   const rank=max(0,min(3,Math.floor(gold))),gilded=rank===3;
    const t=still?0:clock,boost=still?0:energy;
    const fold=ease(0,.62,probe),lock=ease(.105,.55,probe);
    const hinge=fold*1.47,flat=cos(hinge),lift=sin(hinge);
    const scale=size*(1+(.036*cos(t*2)+.076*boost)*(1-fold));
-   const turn=bird?1.04+bank*.24+.044*sin(t*3.4):.81+bank*.45+sin(t*3.4)*.095;
+   const turn=gilded?1.04+bank*.24+.044*sin(t*3.4):.81+bank*.45+sin(t*3.4)*.095;
    const roll=turn*(1-fold)+fold*(1.37+.045*sin(t*2.2)+.088*depth);
-   tilt=tilt*(1-fold)+fold*(-.32+.11*depth+.03*cos(t*2.9));
+   const tilt=pitch*(1-fold)+fold*(-.32+.11*depth+.03*cos(t*2.9));
    const cr=cos(roll),sr=sin(roll),ct=cos(tilt),st=sin(tilt),cy=cos(yaw),sy=sin(yaw);
    const beat=sin(t*5.6)*(.12+.16*boost),glint=.5+.5*sin(t*3.1+bank*2.5);
    const stroke=max(.46,min(.9,size*.021));
@@ -108,7 +198,7 @@
          facet([ridge,end,project([-.77,-.1,.88*side])],enamel);
          facet([root,notch,project([-.83,-.07,.34*side])],far?bronze:sun,goldEdge);
        }
-       const paper=far?silver:pearl;
+       const paper=gilded?(far?sun:['#fff9d1','#ffdf6f','#ffaf26']):far?silver:pearl;
        face([tip,wing,fold],rank===2?(far?enamel:['#8dfaff','#56afff','#164391']):paper,paperEdge,([a,b,c])=>{
          const at=(u,v)=>mix(mix(b,c,v),a,u);
          // Gilded leading edge, bevel and a small exposed paper return.
@@ -123,57 +213,11 @@
      faces.sort((a,b)=>a.depth-b.depth);
      for(const {v,paint,edge,detail} of faces){facet(v,paint,edge);if(detail)detail(v)}
    }
-   function phoenix(){
-     // A shoulder hinge drives the fan. Outer vanes lag the inner crease.
-     const wingTip=[];
-     for(const side of [-1,1]){
-       const near=side>0;
-       const fold=(x,z,j=0,lift=0)=>{
-         const flap=beat+(.06+.08*boost)*sin(5.6*t-.6*j);
-         return project([x,lift+(z-.14)*flap,side*z*(1-.23*flap*flap)]);
-       };
-       const collar=fold(.53,.12),joint=fold(.49,.81,0,-.11),heel=fold(-.5,.16);
-       const feathers=[
-         [.44,1.62,.04,1.01],[-.08,1.54,-.25,.9],
-         [-.54,1.32,-.45,.68],[-.87,.99,-.56,.37]
-       ];
-       facet([joint,fold(.04,1.01),fold(-.28,.89),fold(-.53,.63),heel],bronze);
-       for(let j=3;j>=0;j--){
-         const [x,z,sx,sz]=feathers[j];
-         const end=fold(x,z,j,-.06),notch=fold(sx,sz,j,.02);
-         const base=mix(joint,heel,j*.217);
-         const ridge=mix(mix(base,notch,.54),end,.22);
-         facet([base,end,notch],near?sun:bronze,goldEdge);
-         facet([ridge,end,notch],j%2?'#a83414':'#ce4913');
-         facet([base,end,ridge],foil);
-         line([base,end],near?'#ffffd7':'#ffde75',stroke);
-         if(!j)wingTip.push(end);
-       }
-       facet([collar,joint,heel],foil,goldEdge);
-       facet([collar,heel,mix(joint,heel,.48)],bronze);
-       line([heel,collar,joint],'#fff6c6',stroke*1.2);
-     }
-     // Swept tail plumes and the central fold of the head.
-     const root=project([-.24,0,0]),tail=project([-1.53,.06*sin(5*t),0]);
-     for(const side of [-1,1]){
-       const outer=project([-1.31,beat*.55,side*.46]),bone=project([-.73,.02,side*.22]);
-       facet([root,outer,bone],foil,goldEdge);
-       facet([root,tail,bone],side<0?bronze:sun,goldEdge);
-     }
-     const nose=project([1.36,.04,.06]),head=project([1.06,-.035,-.136]),throat=project([.95,.06,.138]);
-     const crown=project([.52,-.13,-.39]),aft=project([-.82,0,0]);
-     facet([nose,head,throat],sun,goldEdge);
-     facet([head,crown,aft,throat],foil,goldEdge);
-     facet([head,throat,aft],bronze);
-     facet([project([.77,0,-.2]),project([1.13,0,-.063]),project([1.01,0,.014])],'#3b1c21');
-     line([crown,head,nose],'#ffefaa',stroke*1.5);
-     for(let i=0;i<2;i++)star(wingTip[i],size*(1-fold)*(.05+.09*(i?glint:1-glint)),day?'#bf6310':'#fff9bd');
-   }
    // Sapphire insets are laid along the ridge in screen space so their count
    // remains readable even when a wing turns almost edge-on.
    function inlay(){
      const p=(x,y)=>({x:scale*(1-.87*fold)*(x*cy-y*sy),y:scale*(1-.87*fold)*(x*sy+y*cy)});
-     const a=p(bird?.93:.86,0),b=p(-.75,0),c=p(-.14,-.157),d=p(-.14,.157);
+     const a=p(gilded?.93:.86,0),b=p(-.75,0),c=p(-.14,-.157),d=p(-.14,.157);
      facet([a,b,c],foil,goldEdge);facet([a,b,d],bronze,goldEdge);
      facet([p(.71,0),p(-.12,-.114),p(-.65,0),p(-.12,.114)],'#122c50');
      for(let i=0;i<rank;i++){
@@ -187,16 +231,16 @@
      star(spot,size*(1-fold)*(.035+.078*glint),day?'#fca426':'#fffdea');
    }
    function sparks(){
-     for(let i=0;i<(bird?12:4);i++){
+     for(let i=0;i<(gilded?12:4);i++){
        const age=(i*.618034+t*.82)%1,side=i%2?1:-1;
-       const z=side*((bird?1.19:.75)+.27*sin(i*5)+age*.25);
+       const z=side*((gilded?1.19:.75)+.27*sin(i*5)+age*.25);
        const p=project([-.46-1.75*age,.1*sin(7*age+i),z]);
        const r=(.027+.045*(i%3===0)+boost*.025)*scale*sin(age*PI)*(1-fold);
        star(p,r,day?'#b55314':i%3?'#ffc34c':'#fff8ab');
      }
    }
    function satellite(){
-     const paper=bird?'#fff2b6':'#f7fcff',edge=day?'#163260':'#e5f5ff';
+     const paper=gilded?'#fff2b6':'#f7fcff',edge=day?'#163260':'#e5f5ff';
      const seam=rank?'#ffc54b':'#ff8e30';
      const cel=rank===3?'#854024':rank===2?'#1566a9':'#23549b';
      const cellLight=rank===3?'#d37029':'#3485d3';
@@ -233,8 +277,8 @@
              const rise=ease(.68,1,probe);
              const tip=p(-.275-.26*rise,y+dy-.1*rise,side*(z+dz+.02*rise));
              const spine=point(.87,.1);
-             facet([point(.09,0),tip,b],bird?'#ffae34':'#ffcf51',goldEdge);
-             facet([b,tip,spine],bird?'#c43e18':'#fc771c');
+             facet([point(.09,0),tip,b],gilded?'#ffae34':'#ffcf51',goldEdge);
+             facet([b,tip,spine],gilded?'#c43e18':'#fc771c');
            }
          }
          z+=dz;y+=dy;
@@ -260,7 +304,7 @@
        });
        for(let i=0;i<10;i++){
          if(i===5)line([root,feed],edge,lw*1.2);
-         const swatch=i<5?(i%2?cel:cellLight):i%2?paper:bird?'#ffcb65':'#afdcff';
+         const swatch=i<5?(i%2?cel:cellLight):i%2?paper:gilded?'#ffcb65':'#afdcff';
          facet([lip[i],root,lip[i+1]],swatch);
        }
        line(lip,day?'#435784':paper,lw);
@@ -294,12 +338,12 @@
    ctx.save();ctx.globalAlpha*=ink;ctx.translate(plane.x,plane.y);
    ctx.lineJoin='round';ctx.lineCap='round';
    const aura=ctx.createRadialGradient(0,0,0,0,0,scale*1.58);
-   aura.addColorStop(0,bird?(day?'#ff8b2457':'#ff8c1f84'):(day?'#2863be28':'#589bff4a'));
-   aura.addColorStop(1,bird?'#ef530000':'#5da5ff00');
+   aura.addColorStop(0,gilded?(day?'#ff8b2457':'#ff8c1f84'):(day?'#2863be28':'#589bff4a'));
+   aura.addColorStop(1,gilded?'#ef530000':'#5da5ff00');
    ctx.fillStyle=aura;ctx.fillRect(-2*scale,-2*scale,4*scale,4*scale);
    if(fold<1){
      if(rank>=2)sparks();
-     if(bird)phoenix();else if(rank)sheet();else paper();
+     if(rank)sheet();else paper();
      if(rank)inlay();
    }
    if(lock>0)satellite();

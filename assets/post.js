@@ -248,7 +248,7 @@
  function paint(){
    ctx.clearRect(0,0,w,h);
    if(game.active()||!flying)return;
-   const phoenix=gold()===3;
+   const gilded=gold()===3;
    ctx.save();ctx.lineJoin=ctx.lineCap='round';
    if(route.length){
      ctx.beginPath();ctx.moveTo(plane.x,plane.y);
@@ -260,12 +260,12 @@
      const p=trail[i-1],q=trail[i],t=unit(1-(clock-q.t)/1.66)*(1-.9*probe)*near*q.ink;
      const day=light&&p.y<neck-65;
      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
-     ctx.strokeStyle=phoenix?(day?'#c35909':'#ffba34'):day?'#4676c2':'#57aaff';
+     ctx.strokeStyle=gilded?(day?'#c35909':'#ffba34'):day?'#4676c2':'#57aaff';
      ctx.globalAlpha=.069*t;ctx.lineWidth=5*t;ctx.stroke();
      ctx.globalAlpha=.72*t*t;
-     ctx.strokeStyle=phoenix?(day?'#a04800':'#ffe58a'):day?'#295fa1':t>.87&&blue<.5?'#ffc275':'#95ccff';
+     ctx.strokeStyle=gilded?(day?'#a04800':'#ffe58a'):day?'#295fa1':t>.87&&blue<.5?'#ffc275':'#95ccff';
      ctx.lineWidth=.36+.86*t;ctx.stroke();
-     if(phoenix){
+     if(gilded){
        const j=(1-t)*size*.72,angle=q.t*6+clock*2.3;
        for(const side of [-1,1]){
          ctx.globalAlpha=t*t*.54;ctx.lineWidth=.95;ctx.strokeStyle=side>0?'#fe8435':'#ffbf22';
@@ -276,7 +276,7 @@
      if(i%5===0){
        const y=q.y+sin(q.t*9.4+clock*1.7)*(1-t)*18;
        ctx.fillStyle=ctx.strokeStyle;ctx.globalAlpha=.62*t;
-       if(phoenix){
+       if(gilded){
          ctx.save();ctx.translate(q.x,y);ctx.rotate(clock+q.t*4);
          ctx.beginPath();for(let j=0;j<8;j++){ctx.lineTo((j%2?.8:3.9)*t,0);ctx.rotate(PI/4)}ctx.fill();ctx.restore();
        }else{ctx.beginPath();ctx.arc(q.x,y,.45+t*.8,0,TAU);ctx.fill()}

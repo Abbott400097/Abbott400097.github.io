@@ -269,29 +269,38 @@ window.portfolioSound=function(){
       ramp(duck,.36,.026);duck.gain.linearRampToValueAtTime(1,t+((name==='gold'||name==='final')?1.45:.56));
     }
     switch(name){
-      // Stage cues come from the animation, so aborting a return never
-      // schedules its arrival chord. The wings open outwards in stereo.
+      // Two short folds, then a rush of air from the footer towards the left.
+      // All scheduled crossings stay on the same interruptible effects bus.
       case 'ascent-wing':
         ramp(wing,1,.009);
-        bell(62,.077,.78,.006,.11,wing);
-        air(2100,.106,.18,0,.38,.18,.012,wing);
-        air(370,.19,.55,.052,5.3,-.56,.279,wing);
-        air(480,.16,.54,.091,4.3,.56,.295,wing);
-        bell(69,.056,.61,.397,-.16,wing);
+        air(3800,.118,.106,0,.42,.33,.002,wing);
+        air(1800,.134,.128,.043,2.1,.26,.007,wing);
+        note(416,.047,.096,.002,.48,.26,'triangle',.002,wing);
+        note(freq(62),.093,.84,.009,.999,.22,'sine',.009,wing);
+        air(540,.144,.48,.067,3,.16,.134,wing);
+        air(310,.195,.59,.152,5.4,-.34,.272,wing);
+        note(freq(69),.047,.68,.316,1,-.23,'sine',.016,wing);
         break;
-      case 'ascent-lift':
-        note(freq(38),.106,.61,0,1.04,0,'sine',.045,wing);
-        air(250,.19,.94,0,8.6,.32,.43,wing);
-        air(610,.131,.85,.154,6.3,-.41,.488,wing);
-        note(freq(57),.039,.97,0,2.04,0,'sine',.43,wing);
-        bell(74,.054,.71,.48,.14,wing);
-        bell(78,.045,.65,.731,-.18,wing);
+      case 'ascent-lift':{
+        // Lift starts at .55 s. The lead-in ends at each gate and the
+        // descending noise behind the short pluck follows the opposite wing.
+        const gates=[[.08,74,-.52],[.54,78,.54],[.97,81,-.43]];
+        for(const [at,key,side] of gates){
+          const pre=Math.min(at,.23),hz=freq(key),strike=at-.012;
+          air(430,.162,pre+.26,at-pre,7.8,side,pre-.019,wing);
+          air(2180,.102,.34,at,.18,-side*.5,.013,wing);
+          note(hz,.084,.99,strike,.998,side,'sine',.006,wing);
+          note(hz*2.004,.022,.44,strike,.996,side*.72,'sine',.003,wing);
+          note(hz*3.02,.01,.16,strike,.993,side*.47,'sine',.002,wing);
+        }
+        air(340,.14,.69,1,5.4,.32,.241,wing);
         break;
+      }
       case 'ascent-land':
-        note(freq(50),.081,.97,0,1,0,'sine',.016,wing);
-        bell(81,.072,1.09,.008,-.21,wing);
-        bell(86,.059,1.17,.087,.24,wing);
-        air(2150,.063,.54,.032,1.48,.12,.075,wing);
+        note(freq(62),.081,1.15,0,1,.12,'sine',.012,wing);
+        bell(86,.064,1.32,0,.51,wing);
+        note(freq(81),.039,1.21,.068,1,.05,'sine',.013,wing);
+        air(2050,.062,.36,.013,.45,.42,.026,wing);
         break;
       case 'on':tap(0,.52);chime([69,76],.092,.91,.115);break;
       case 'tick':
