@@ -59,7 +59,7 @@ function takeoff(event){
  const began=performance.now();
  let last=0;
  const flares=Array.from({length:w<650?62:108},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
- const span=min(w*.823,h*1.072)/1000;
+ const span=min(w*.918,h*.936)/1000;
  const side=start.x>w*.5?1:-1,turn=atan2(sin(-PI/2-start.yaw),cos(-PI/2-start.yaw));
  const night=root.dataset.theme==='dark';
  const power=rank/3;
@@ -80,7 +80,7 @@ function takeoff(event){
    const pull=smooth(0,.645,t),drift=smooth(.55,1.83,t),lift=smooth(.75,1.94,t);
    const x=mix(start.x,w*.501,pull)+side*w*.035*sin(pull*PI)
       +w*((dest-.501)*smooth(.99,1.65,t)+.027*sin(drift*PI*1.7));
-   const y=mix(start.y,h*.565,pull)-h*.065*sin(pull*PI)-h*.19*drift-h*.13*lift-h*.91*climb(t);
+   const y=mix(start.y,h*.392,pull)-h*.065*sin(pull*PI)-h*.135*drift-h*.114*lift-h*.91*climb(t);
    return {x,y};
  }
  function climb(t){const v=clamp((t-1.25)/.66);return v*v}
@@ -106,7 +106,7 @@ function takeoff(event){
      const a=.017+n*.013,life=(t*1.26+n*.379)%1;
      g.lineWidth=n%3===0?1.4:.7;
      g.strokeStyle=s===-1&&rank<3&&n%2?'#75bfff':'#ffbc62';
-     g.globalAlpha=k*(.06+.27*sin(life*PI)**2);
+     g.globalAlpha=k*(.04+.14*sin(life*PI)**2);
      g.beginPath();
      for(let j=0;j<=18;j++){
        const u=j/18,p=track(max(0,t-(.05+.45*u)));
@@ -141,12 +141,12 @@ function takeoff(event){
    const sky=smooth(.06,.54,t)*(1-smooth(1.31,1.84,t));
    const glow=smooth(.07,.5,t)*(1-smooth(1.37,1.96,t));
    const bank=-side*.43*(1-smooth(.19,.78,t))+.28*sin(PI*smooth(.72,1.61,t));
-   const angle=bank*.58;
+   const angle=bank*.28-.14*smooth(.52,1.21,t)+.17*dash;
    if(sky>.001){
-     g.globalAlpha=sky*(night?.805:.89);g.fillStyle=field;g.fillRect(0,0,w,h);
+     g.globalAlpha=sky*(night?.91:.94);g.fillStyle=field;g.fillRect(0,0,w,h);
      g.globalAlpha=sky;
-     light(x,y,span*653,'255,100,19',.35+.05*power);
-     if(rank<3)light(x-w*.28,y+h*.2,span*471,'38,126,255',.16);
+     light(x,y,span*653,'223,89,32',.23+.08*power);
+     if(rank<3)light(x-w*.28,y+h*.2,span*471,'38,126,166',.18);
      g.globalAlpha=1;
    }
    if(glow>.001)currents(t,glow,x,y);
@@ -176,9 +176,14 @@ function takeoff(event){
    }
    if(unfold>0&&t<1.95){
      g.save();g.translate(x,y);g.rotate(angle);
-     const size=span*(.185+.815*glide(.235,.715,t))*(1+.042*sin(PI*smooth(.51,1.24,t))-.31*dash);
+     const size=span*(.235+.765*glide(.245,.825,t))*(1+.086*sin(PI*smooth(.61,1.45,t))-.27*dash);
      g.scale(size,size);g.globalAlpha=unfold*(1-smooth(1.49,1.94,t));
-     window.drawAscentPhoenix(g,t,rank,bank);
+     if(window.drawAscentPhoenix(g,t,rank,bank)===false){
+       // An unready image never blocks navigation. The same paper glider
+       // continues up the ink trail on an interrupted connection.
+       window.drawFlightWings(g,{...start,plane:{x:0,y:0},clock:start.clock+t,
+         energy:1,yaw:-PI/2,bank,gold:rank,tilt:0,size:112,ink:1});
+     }
      g.restore();
    }
    // A moving glint bridges the original keel and its larger folded crest.

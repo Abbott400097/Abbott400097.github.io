@@ -62,7 +62,8 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="motion.js?v=orbit-16"></script>
 <script defer src="projects.js?v=orbit-10"></script>
 <script defer src="atlas.js?v=orbit-15"></script>
-<script defer src="assets/editions.js?v=orbit-23"></script>
+<script defer src="assets/pixel-press.js?v=orbit-24"></script>
+<script defer src="assets/editions.js?v=orbit-24"></script>
 <script defer src="assets/retarget.js?v=orbit-12"></script>
 <script defer src="assets/preview-arm.js?v=orbit-17"></script>
 <script defer src="assets/palm-guide.js?v=orbit-18"></script>
@@ -73,8 +74,8 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/kinetic.js?v=orbit-22"></script>
 <script defer src="assets/cuts.js?v=orbit-23"></script>
 <script defer src="assets/field.js?v=orbit-23"></script>
-<link rel="stylesheet" href="assets/spindle.css?v=orbit-21">
-<script defer src="assets/spindle.js?v=orbit-23"></script>
+<link rel="stylesheet" href="assets/spindle.css?v=orbit-24">
+<script defer src="assets/spindle.js?v=orbit-24"></script>
 <link rel="stylesheet" href="assets/tide.css?v=orbit-11">
 <script defer src="assets/tide.js?v=orbit-10"></script>
 <link rel="stylesheet" href="assets/proofs.css?v=orbit-10">
@@ -96,9 +97,9 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/post.js?v=orbit-23"></script>
 <link rel="stylesheet" href="assets/articulation.css?v=orbit-22">
 <script defer src="assets/articulation.js?v=orbit-23"></script>
-<link rel="stylesheet" href="assets/ascent.css?v=orbit-23">
-<script defer src="assets/phoenix.js?v=orbit-23"></script>
-<script defer src="assets/ascent.js?v=orbit-23"></script>
+<link rel="stylesheet" href="assets/ascent.css?v=orbit-24">
+<script defer src="assets/phoenix.js?v=orbit-24"></script>
+<script defer src="assets/ascent.js?v=orbit-24"></script>
 </head>
 <body>
 <canvas id="flow-field" aria-hidden="true"></canvas>
@@ -271,7 +272,18 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
   <section id="more-work" aria-labelledby="builds-heading">
    <div class="ed-field" aria-hidden="true"><div></div></div>
    <div class="ed-head">
-    <h3 id="builds-heading" data-zh="独立作品">Independent <em>builds</em></h3>
+    <div class="ed-signature">
+     <h3 id="builds-heading" data-zh="独立作品">Independent <em>builds</em></h3>
+     <button class="pixel-switch" type="button" data-title="Pixel mode|像素模式" aria-controls="assembly" aria-pressed="false" hidden>
+      <svg class="pixel-mark" viewBox="0 0 20 20" aria-hidden="true" shape-rendering="crispEdges">
+       <path fill="currentColor" d="M9 1h2v4h1v2h2v1h2v1h3v2h-3v1h-2v1h-2v2h-1v4H9v-4H8v-2H6v-1H4v-1H1V9h3V8h2V7h2V5h1z"/>
+       <path fill="#ff9b4f" d="M10 5h1v3h2v1h3v1h-3v1h-2v3h-1v-3H8V9h2z"/>
+       <path fill="#fffae0" d="M9 8h2v1h1v2h-1v1H9v-1H8V9h1z"/>
+       <path fill="var(--chip)" d="M1 3h2V1h1v2h2v1H4v2H3V4H1zm13 13h2v-2h1v2h2v1h-2v2h-1v-2h-2z"/>
+      </svg>
+      <span aria-hidden="true" data-zh="像素模式">Pixel mode</span>
+     </button>
+    </div>
     <div class="ed-actions">
      <span class="ed-hint"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20m-15-5-5 5 5 5m10-10 5 5-5 5"/></svg><span data-zh="左右拖动画面">Drag the prints</span></span>
      <button class="spindle-repeat" type="button" aria-controls="assembly" data-title="Replay the build sequence|重播拼版动效" hidden>

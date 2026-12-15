@@ -1,201 +1,178 @@
-/* The glider in flight, seen from above. Local origin is the breast;
-   shoulder, wrist and tail are driven independently in the same space. */
+// An ink painting, drawn on by the flight of the folded glider. Coordinates
+// below refer to the 1254 px painting. The breast is the registration point.
 (()=>{
 'use strict';
-const {sin,cos,PI,pow,abs,min,max}=Math;
+const {sin,cos,PI,min,max,abs}=Math,TAU=2*PI;
 const sat=x=>max(0,min(1,x));
 const smooth=(a,b,x)=>{const u=sat((x-a)/(b-a));return u*u*(3-2*u)};
-const blend=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
-const gold=['#9e301f','#ff8c2b','#ffda75','#fff8d5'];
-const flame=['#701c29','#ce361a','#ff7923','#ffcd5e'];
-const ember=['#571829','#b7331b','#fb6d20','#ffab48'];
-const pearl=['#c98039','#ffe899','#fffef0'];
-const sapphire=['#101b46','#12539a','#46b0ee','#caf2fc'];
-const blue=['#21163f','#21477c','#428fc6'];
-const edge='#fff3c3',coral='#fd904a';
-const flights=[
- // Radial endpoints of the primary and secondary feathers.
- [484,-277],[491,-212],[488,-148],[472,-86],[441,-29],[403,22],
- [353,65],[301,99],[247,127],[195,148],[147,158],[99,141]
-];
+const painting=new Image();
+let gilt,dry,layer;
+function load(){
+  if(painting.src)return;
+  painting.decoding='async';
+  painting.src='assets/fenghuang.webp?v=orbit-24';
+  painting.decode?.().catch(()=>{});
+  if(!dry)makeWash();
+}
+function leaf(){
+  if(gilt)return gilt;
+  const c=document.createElement('canvas');
+  c.width=c.height=1254;
+  const k=c.getContext('2d');
+  if('filter' in k){
+    k.filter='sepia(.96) saturate(2.45) hue-rotate(-9deg) brightness(.995)';
+    k.drawImage(painting,0,0);
+  }else{
+    k.drawImage(painting,0,0);
+    k.globalCompositeOperation='source-atop';k.fillStyle='#ffbd38a1';k.fillRect(0,0,1254,1254);
+  }
+  gilt=c;
+  return gilt;
+}
+const foot=document.getElementById('contact');
+if(foot&&window.IntersectionObserver){
+  const near=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting)){load();near.disconnect()}
+  },{rootMargin:'1800px 0px'});
+  near.observe(foot);
+}else load();
+document.addEventListener('ascent-takeoff',load);
+const xy=(x,y)=>[x-644,y-420];
+// A bristle's travelled distance follows a cubic. Each set finishes along
+// a different feather, so the illuminated tips arrive in succession.
+const paths=[
+  [[622,429],[820,322],[547,220],[737,145]],
+  [[688,176],[403,210],[481,8],[348,120]],
+  [[652,404],[396,464],[83,230],[118,10]],
+  [[635,428],[431,550],[58,328],[40,158]],
+  [[647,450],[817,518],[1197,327],[1224,164]],
+  [[720,468],[982,456],[1155,554],[1234,415]],
+  [[612,491],[247,423],[306,790],[-4,642]],
+  [[618,457],[412,660],[-85,842],[165,1136]],
+  [[392,644],[44,1233],[742,1258],[870,1011]],
+  [[610,427],[387,220],[40,199],[279,-46]],
+  [[650,446],[913,573],[841,745],[1325,555]]
+].map(path=>path.map(v=>xy(...v)));
+const ranges=[[.299,.59],[.45,.81],[.34,.75],[.39,.84],[.356,.825],[.42,.91],[.39,.96],[.44,1.13],[.76,1.46],[.62,1.15],[.71,1.29]];
+function trace(g,t,rank){
+  const radiant=rank===3;
+  const cubic=(a,b,c,d,u)=>a*(1-u)**3+3*b*u*(1-u)**2+3*c*u*u*(1-u)+d*u**3;
+  g.save();g.lineCap='round';g.globalCompositeOperation='lighter';
+  for(let n=0;n<paths.length;n++){
+    const [start,finish]=ranges[n],p=(t-start)/(finish-start);
+    if(p<=0||p>=1.59)continue;
+    const [a,b,c,d]=paths[n],tip=smooth(0,1,p),end=smooth(.43,1.59,p);
+    const wave=sin(sat(p/1.59)*PI),alpha=g.globalAlpha;
+    const s=n%2?1:-1;
+    for(let h=0;h<3;h++){
+      const point=v=>{
+        const dx=s*v*v*(h*19+36*sin(p*2+n));
+        return [cubic(a[0],b[0],c[0],d[0],v)+dx,
+          cubic(a[1],b[1],c[1],d[1],v)+v*(h*13+16*cos(v*8+n+t*4))];
+      };
+      g.beginPath();
+      for(let k=0;k<=22;k++){
+        const u=end+(tip-end)*k/22,[x,y]=point(u);
+        if(!k)g.moveTo(x,y);else g.lineTo(x,y);
+      }
+      g.strokeStyle=radiant?'#ffd580':h===2?'#e86d24':'#ffb44c';
+      g.lineWidth=[1.8,1,.75][h];g.globalAlpha=alpha*wave*[.88,.48,.35][h];
+      g.stroke();g.globalAlpha=alpha;
+      if(!h){
+        const [x,y]=point(tip),r=wave*(radiant?9:6);
+        g.save();g.translate(x,y);g.rotate(n+p);
+        g.beginPath();g.moveTo(0,-r*2);
+        for(let j=0;j<4;j++){g.quadraticCurveTo(0,0,r*2,0);g.rotate(PI/2)}
+        g.fillStyle='#ffe2a2';g.fill();g.restore();
+      }
+    }
+  }
+  g.restore();
+}
+// The translucent boundary is a reusable ink wash. Angular noise and
+// short fibres vary the rate of absorption, with a longer stroke above
+// the breast than below it. No resampling or bending of individual feathers.
+function makeWash(){
+  dry=document.createElement('canvas');
+  const n=384;
+  dry.width=dry.height=n;
+  const c=dry.getContext('2d'),im=c.createImageData(n,n);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const dx=x/n-.5,dy=y/n-.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+    const grain=sin(18*a+35*r)+.42*sin(53*a-9*r)+.32*cos(103*a);
+    const w=.338+.018*grain+.012*sin(x*.71+y*.227)+.019*sin(7*a)-dy*.166;
+    im.data[4*(y*n+x)+3]=255*(1-smooth(w-.115,w+.04,r));
+  }
+  c.putImageData(im,0,0);
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=1000;
+  layer=canvas.getContext('2d');
+}
+function paint(g,t,art){
+  if(t>1.085){g.drawImage(art,-644,-420,1254,1254);return}
+  if(!dry)makeWash();
+  const span=480+5340*smooth(.295,1.18,t);
+  layer.setTransform(1000/1254,0,0,1000/1254,0,0);
+  layer.globalCompositeOperation='source-over';
+  layer.clearRect(0,0,1254,1254);
+  layer.drawImage(dry,644-span*.5,420-span*.5,span,span);
+  layer.globalCompositeOperation='source-in';
+  layer.drawImage(art,0,0);
+  g.drawImage(layer.canvas,-644,-420,1254,1254);
+}
+// A broken arc, gold dust and wisps of ink live on a slower, deeper plane.
+function wash(g,t,gold){
+  const ink=smooth(.29,.71,t)*(1-smooth(1.04,1.56,t));
+  if(ink<=0)return;
+  g.save();g.globalAlpha*=ink;
+  g.translate(-35,64);g.rotate(-.36*t);
+  const alpha=g.globalAlpha;
+  for(let i=0;i<19;i++){
+    const s=i%2===0?1:-1,r=483+3.7*i+sin(i*3)*6;
+    const start=-1.21+.8*sin(i*74.3);
+    const length=(3.85+.88*sin(i*2.34))*smooth(.32,.93+i*.008,t);
+    g.beginPath();g.arc(0,0,r,start,start+s*length,s===-1);
+    g.globalAlpha=alpha*(i===0?.57:i%4?.096:.195);
+    g.strokeStyle=gold?'#ffda7b':i%3?'#ffc276':'#f1783a';
+    g.lineWidth=i%6?1.4:4.6;g.stroke();
+  }
+  g.globalAlpha=alpha;
+  for(let i=0;i<213;i++){
+    const a=TAU*((i*.618)%1),r=507+63*sin(i*3.12)+59*sin(i*5)*sin(3*a+t);
+    const len=.6+2.2*(1+sin(3*i+4*t));
+    g.fillStyle=i%3?'#ffc174a0':'#fff1cbd9';
+    g.fillRect(cos(a)*r,sin(a)*r,len,len*.64);
+  }
+  g.restore();
+}
 window.drawAscentPhoenix=function(g,t,rank,bank){
- const spread=smooth(.23,.67,t);
- const wind=smooth(1.21,1.66,t);
-
- const heat=rank/3,phase=10*(t-.72);
- const flutter=i=>sin(phase-i*.9)*(.4+.6*spread);
- const line=(a,b,p,width=1,ink=edge)=>{
-   g.beginPath();g.moveTo(...a);
-   if(p)g.quadraticCurveTo(...p,...b);else g.lineTo(...b);
-   g.strokeStyle=ink;g.lineWidth=width;g.stroke();
- };
- function polygon(pts,ink,outline){
-   g.beginPath();g.moveTo(...pts[0]);
-   for(let i=1;i<pts.length;i++)g.lineTo(...pts[i]);
-   g.closePath();g.fillStyle=ink;g.fill();
-   if(outline){g.lineWidth=.8;g.strokeStyle=outline;g.stroke()}
- }
- function ramp(a,b,colors){
-   const r=g.createLinearGradient(...a,...b);
-   colors.forEach((v,i)=>r.addColorStop(i/(colors.length-1),v));
-   return r;
- }
- function glint(x,y,r,alpha){
-   g.save();g.translate(x,y);g.globalAlpha*=alpha;
-   const glow=g.createRadialGradient(0,0,0,0,0,3*r);
-   glow.addColorStop(0,'#fffbbcd9');glow.addColorStop(.34,'#ffbe4e44');glow.addColorStop(1,'#ff8e1600');
-   g.fillStyle=glow;g.fillRect(-3*r,-3*r,6*r,6*r);
-   g.beginPath();g.moveTo(0,-r*1.4);
-   for(let i=0;i<4;i++){g.quadraticCurveTo(0,0,r,0);g.rotate(PI/2)}
-   g.fillStyle='#fffde2';g.fill();g.restore();
- }
- g.save();g.lineCap='round';g.lineJoin='round';
- // Ribbons carry the turn down the tail, with a delay at each knot.
- const train=smooth(.24,.73,t);
- for(let i=4;i>=0;i--){
-   for(const side of i===0?[1]:[-1,1]){
-     const n=i/4;
-     function point(u,w=0){
-       const arc=sin(PI*u),length=[698,601,549,417,347][i];
-       const flow=sin(6.4*u-t*6+.34*i);
-       const splay=side*(n*(85*u+127*arc)+i*8*flow*u);
-       const sweep=u*(86*flow+bank*115*u-95*cos(3.1*u-t*2.7));
-       const taper=pow(max(0,sin(PI*pow(u,.72))),1.22);
-       return [(splay+sweep)*train+side*i*4+(w||0)*taper*(1-n*.41),
-          36+u*(88+(length-88)*train)*(1+wind*.39)];
-     }
-     const left=[],right=[],ridge=[];
-     for(let j=0;j<=30;j++){
-       const u=j/30,wide=(i===0?37:i%2?23:11)*(1-.47*u);
-       left.push(point(u,-wide));right.push(point(u,wide));ridge.push(point(u,wide*(.26+.38*sin(5*u))));
-     }
-     const paint=i===3&&rank<3?sapphire:i%2?gold:flame;
-     polygon([...left,...right.reverse()],ramp(left[0],left.at(-1),paint));
-     polygon([...ridge,...left.reverse()],i===3&&rank<3?'#0c3766a8':'#8c181c73');
-     g.beginPath();ridge.forEach(([x,y],j)=>j?g.lineTo(x,y):g.moveTo(x,y));
-     g.lineWidth=i%2?1.6:1;g.strokeStyle=i===3?'#b5e6ffac':'#ffdc83cc';g.stroke();
-     if(i%2===0)glint(...point(.38+.28*sin(t*5+i)),3+2*heat,.84);
-   }
- }
- // Each fan is hinged twice. The wrist starts to lift before the tips
- // follow. Project its sweep, pitch and depth onto the camera plane.
- for(const side of [-1,1]){
-   const near=side*bank,root=[side*22,-27];
-   function wing(x,y,z=0){
-     const u=sat((x-25)/455),outer=sat((x-176)/310);
-     const lag=(y+200)*.00015;
-     const load=smooth(.19+lag,.61+lag+.085*u,t);
-     const up=1-load;
-     const beat=flutter(u+.36*outer+side*.17);
-     const alpha=up*1.24+wind*.32+beat*.105+near*.095;
-     const wrist=outer*(beat*.25+.22*near+up*.42+wind*.23);
-     const sweep=alpha+wrist*.76;
-     const xx=x-22,yy=y+27;
-     const depth=(.24+.24*outer)*beat+.26*near;
-     const sx=(xx*cos(sweep)-yy*sin(sweep))*(1-.81*up);
-     const sy=xx*sin(sweep)+yy*cos(sweep);
-     const h=sx*sin(depth)+z;
-     const k=1/(1-h/2450);
-     return [root[0]+side*(sx*cos(depth)-z*sin(depth))*k,
-       root[1]+(sy-.24*h-27*u*spread)*k];
-   }
-   // A folded vane has a bright rachis and two opposed paper faces.
-   function vane(a,b,end,bow,colors,shade,light,filament=false){
-     const d=blend(a,b,.48),k=blend(d,end,.62);
-     const mid=[k[0]+side*bow,k[1]+bow*.51];
-     const vx=end[0]-d[0],vy=end[1]-d[1],len=Math.hypot(vx,vy)||1;
-     const depth=min(1,len/125)*(filament?40:23);
-     const nx=side*vy/len*depth,ny=-side*vx/len*depth;
-     const hi=[mid[0]+nx,mid[1]+ny],lo=[mid[0]-nx,mid[1]-ny];
-     const spine=[mid[0]+side*4,mid[1]+1];
-     const col=ramp(d,end,colors);
-     g.beginPath();g.moveTo(...a);g.quadraticCurveTo(...hi,...end);
-     g.quadraticCurveTo(...lo,...b);g.lineTo(...a);
-     g.fillStyle=col;g.fill();
-     g.beginPath();g.moveTo(...d);g.quadraticCurveTo(...spine,...end);
-     g.quadraticCurveTo(...lo,...b);g.lineTo(...d);
-     g.fillStyle=shade;g.fill();
-     line(a,end,hi,light?1.75:1,light?'#fff3b3de':'#ffe19799');
-     if(filament){
-       line(d,end,spine,1.1,'#fff7bfbb');
-       const f=blend(end,spine,.23),v=blend(end,lo,.23);
-       line(f,v,null,.9,'#fffce4aa');
-     }
-   }
-   const joint=wing(192,-109),elbow=wing(240,-123),heel=wing(30,63);
-   const shoulder=wing(22,-57),fold1=wing(154,-26,23);
-   // Backing plane keeps the primaries joined even on a steep downstroke.
-   const bed=[shoulder,elbow,wing(282,-108),wing(278,-31),wing(220,32),wing(125,72),heel];
-   polygon(bed,ramp(heel,elbow,['#5c1c23','#a33618','#f89527']));
-   for(let j=flights.length-1;j>=0;j--){
-     const [x,y]=flights[j],v=j/(flights.length-1);
-     const anchor=q=>wing(235-220*q,-125+205*q,14*sin(PI*q));
-     const a=anchor(max(-.07,v-.18)),b=anchor(min(1.07,v+.19));
-     const tip=wing(x,y,5+sin(phase-j*.41)*14);
-     // One cool line from the original glider survives under the fire.
-     const cold=rank!==3&&(j===7||j===10);
-     const paint=cold?sapphire:j%3===0||j<2||rank===3&&j%2===1?gold:j%2?flame:ember;
-     vane(a,b,tip,20-v*11,paint,cold?'#1b376e75':'#8f271956',j<4||rank===3,true);
-     if(j===0||j===4||j===8)glint(...tip,(j?4:10)+5*(1+sin(phase+j)),spread*.86);
-   }
-   // Shorter coverts slide over the fan. These ridges and the wrist keep
-   // their common hinge at all angles, including edge on.
-   for(let j=8;j>=0;j--){
-     const u=j/8;
-     const a=wing(170-171*u,-124+134*u,15);
-     const b=wing(141-139*u,-26+96*u,7);
-     const end=wing(344-230*u,-147+248*u+25*sin(u*PI),21);
-     const cold=(j===3||j===4||j===5)&&rank<3;
-     vane(a,b,end,12,cold?(j===4?sapphire:blue):j%2?gold:flame,cold?'#1024567b':'#82101d63',j%2===1);
-   }
-   const wrist=wing(262,-144,15),crest=wing(139,-87,26);
-   polygon([shoulder,joint,wrist,fold1,heel],ramp(shoulder,wrist,rank===3?gold:flame));
-   polygon([shoulder,crest,wrist,fold1],ramp(shoulder,wrist,gold),edge);
-   polygon([crest,fold1,wrist],ramp(fold1,wrist,pearl));
-   polygon([shoulder,fold1,heel],ramp(heel,fold1,ember));
-   for(let j=0;j<4;j++){
-     const a=wing(20,-39+j*12,22),b=wing(18,41+j*11,10);
-     const end=wing(174-j*24,-41+j*30,24);
-     vane(a,b,end,11,rank<3&&j===1?sapphire:j===3?flame:gold,'#79282254',true);
-   }
-   line(shoulder,wrist,crest,2.2,edge);
- }
- // A profile beak and swept crown, folded around the origami keel.
- const head=sin(4*t)*6;
- g.save();g.rotate(head*.003);
- const breast=[0,38],nape=[-24,-117],brow=[12,-163];
- for(const side of [-1,1]){
-   const reach=side<0?1:.7;
-   for(let j=2;j>=0;j--){
-     const tail=[side*(82+21*j+head)*reach,-213+52*j+head*side];
-     const foot=[7*side,-138+j*18];
-     g.beginPath();g.moveTo(...foot);
-     g.bezierCurveTo(side*60,-138,side*43,-177+49*j,...tail);
-     g.quadraticCurveTo(side*36,-132+j*40,side*15,-108+j*18);
-     g.fillStyle=ramp(foot,tail,j===1?flame:gold);g.fill();
-   }
- }
- polygon([[0,-132],[-54,-45],[-37,51],[1,155],[43,35],[47,-58]],ramp([0,132],[0,-100],gold));
- polygon([[0,154],[-48,8],[-36,-52],[5,-26]],ramp([0,143],[0,-64],ember));
- polygon([[-38,-46],nape,[-17,-151],brow,[25,-146],[16,-109],[38,-46],breast],ramp(breast,brow,gold),edge);
- polygon([nape,[6,-97],breast,[-38,-46]],ramp(nape,breast,ember));
- polygon([[16,-108],[37,-47],breast,[6,-97]],ramp(breast,[0,-124],pearl));
- polygon([[-33,-131],[-10,-158],brow,[39,-143],[50,-127],[28,-133],[8,-122]],ramp(brow,[24,-121],pearl));
- polygon([[18,-135],[38,-143],[50,-127],[31,-132],[18,-117]],'#df5623');
- polygon([[-19,-145],[21,-139],[12,-131],[2,-131]],'#281729');
- glint(10,-136,3.3,1);
- for(const side of [-1,1]){
-   const u=side*36;
-   polygon([[0,-55],[u,-32],[0,103]],side===1?'#fff0ad':'#ffb445');
-   polygon([[0,-39],[u*.74,-24],[0,76]],side===1?'#412238':'#141d42');
- }
- for(let i=0;i<3;i++){
-   const y=-21+i*25,w=i===1?12:8;
-   const color=i<rank?'#fff9ae':i===1?'#ccf5ff':'#64bfff';
-   polygon([[-w,y],[0,y-w],[w,y],[0,y+1.35*w]],color);
-   polygon([[-w,y],[0,y+w*1.35],[w,y]],i<rank?'#eb832e':'#207fd7');
- }
- glint(0,3,12+4*cos(phase),.54+.26*heat);
- g.restore();g.restore();
+  const ready=painting.complete&&painting.naturalWidth>0;
+  const fade=smooth(.31,.485,t);
+  g.save();
+  g.scale(.758,.758);
+  wash(g,t,rank===3);
+  if(ready){
+    g.save();
+    g.globalAlpha*=fade;
+    paint(g,t,rank===3?leaf():painting);
+    g.restore();
+  }
+  trace(g,t,rank);
+  // Light motes from the trailing tips continue on ballistic paths after
+  // the brush has cleared the painting.
+  const q=smooth(.54,.92,t);
+  g.globalCompositeOperation='lighter';
+  const alpha=g.globalAlpha;
+  for(let j=0;j<84;j++){
+    const u=(j*.35891+1.1*t)%1,s=j%2?1:-1;
+    const drift=sin(j*18.27),x=s*(375+220*drift+98*u)+bank*u*130;
+    const y=42+drift*101+(j%7)*21+490*u*u;
+    const d=2+2*sin(j*8.1);
+    g.globalAlpha=alpha*q*(1-u)*.81;
+    g.fillStyle=j%4||rank===3?'#ffb951':'#b4e4ff';
+    g.fillRect(x,y,d,d*(1+3*u));
+  }
+  g.restore();
+  return ready;
 };
 })();

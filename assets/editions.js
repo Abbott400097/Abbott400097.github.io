@@ -517,7 +517,23 @@ const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)
     const unit=root.lang.startsWith('zh')?['抓握','信号位置','插帧进度']:['Grip','Signal position','Frame position'];
     slider.removeAttribute('title');slider.setAttribute('aria-valuetext',unit[i]+' '+n+'%');
   };
-  let build=1,film=false;
+  let build=1,film=false,plate=null,mix=0,goal=0;
+  function pixels(ctx,p,sec,ox,oy,grow,erase){
+    if(!plate)plate=window.createPixelPrint(i,(c,v,time,a,b)=>{
+      if(i===0)inkHand(c,v);
+      else art(c,v,time,a,b,'subject');
+    });
+    plate(ctx,p,sec,ox,oy,grow,erase);
+  }
+  el.addEventListener('pixel-draft',e=>{
+    const {ctx,p,time,grow,erase}=e.detail;
+    pixels(ctx,p,time,0,0,grow,erase);
+  });
+  el.addEventListener('pixel-mode',e=>{
+    goal=+e.detail;
+    if(isStill()||!on)mix=goal;
+    dirty=true;wake();
+  });
   el.addEventListener('develop-print',e=>{
     if(!i){
       if(e.detail===0)preloadRig();
@@ -528,12 +544,15 @@ const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)
   });
   function render(p){
     g.setTransform(canvas.width/600,0,0,canvas.height/375,0,0);
-    g.save();
-    if(i===0)drawHand(g,p,t,x,y,isStill()?1:build,film);
-    else if(build>=1||isStill())art(g,p,t,x,y);
-    else art(g,p,t,0,0,undefined,build);
-    g.restore();
-    g.drawImage(grain,0,0,600,375);
+    if(mix<1){
+      g.save();
+      if(i===0)drawHand(g,p,t,x,y,isStill()?1:build,film);
+      else if(build>=1||isStill())art(g,p,t,x,y);
+      else art(g,p,t,0,0,undefined,build);
+      g.restore();
+      g.drawImage(grain,0,0,600,375);
+    }
+    if(mix>0)pixels(g,p,t,x,y,1,1-ease(mix,0,1));
     rail.style.setProperty('--needle',(p*100).toFixed(2)+'%');
   }
   function draw(now){
@@ -541,7 +560,12 @@ const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)
     if(!on||blocked())return;
     const still=isStill(),dt=then?Math.min(.07,(now-then)*.001):1/60;
     const play=!still&&demo===null&&!focus&&!held;
-    const moving=Math.abs(u-value())+Math.abs(px-x)+Math.abs(py-y)>.0004;
+    if(still)mix=goal;
+    if(mix!==goal){
+      mix+=Math.sign(goal-mix)*Math.min(Math.abs(goal-mix),dt*2.35);
+      dirty=true;
+    }
+    const moving=mix!==goal||Math.abs(u-value())+Math.abs(px-x)+Math.abs(py-y)>.0004;
     if(!dirty&&!moving&&(!play||dt<.032)){if(play)wake();return}
     const k=still?1:1-Math.exp(-dt*21);
     then=now;dirty=false;x+=(px-x)*k;y+=(py-y)*k;u+=(value()-u)*k;
