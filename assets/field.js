@@ -177,6 +177,8 @@
  }
  function paint(now){
   tick=0;if(document.hidden||!width)return;
+  // Keep the last night-sky frame while the phoenix supplies the wake.
+  if(root.classList.contains('ascending')&&scrollY<offsets[4]-height*.22)return;
   const freeze=paused(),scroll=scrollY,dt=Math.min(.066,(now-last)*.001);
   if(!update&&dt<.032){tick=requestAnimationFrame(paint);return}
   update=false;last=now;
@@ -351,6 +353,7 @@
  }
  function update(){
    raf=0;
+   if(root.classList.contains('ascending'))return;
    const H=innerHeight,calm=quiet();
    for(const item of types){
     const {h,glyphs,star}=item,r=h.getBoundingClientRect();

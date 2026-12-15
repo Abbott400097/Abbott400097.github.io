@@ -1,0 +1,25 @@
+/* Keep the same ordinary anchor for keyboards, modifier clicks and print. */
+#contact .foot .totop{
+ width:clamp(46px,3.8vw,59px);height:auto;aspect-ratio:1;position:relative;
+ color:#ffe7ba;border-color:#ffe0ae96;background:#0a14204a;
+ transition:background-color .22s,color .22s,border-color .22s,scale .2s;
+}
+#contact .totop::after{
+ content:"";position:absolute;inset:-5px;border-radius:50%;
+ border:1px solid transparent;border-top-color:#ffb254;border-bottom-color:#9acaff;
+ rotate:-36deg;opacity:.74;transition:rotate .56s var(--ease),opacity .25s,scale .45s var(--ease)
+}
+#contact .totop:is(:hover,:focus-visible){color:#101628;background-color:#ffdd91;border-color:#fff6c5}
+#contact .totop:is(:hover,:focus-visible)::after{rotate:74deg;scale:1.075;opacity:1}
+#contact .totop:is(:hover,:focus-visible) .ic{transform:translateY(2px)}
+#contact .totop:active{scale:.94}
+#ascent{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:11;contain:strict}
+html.ascending{scroll-behavior:auto;overflow-anchor:none}
+html.ascending #pilot{visibility:hidden}
+/* A pass back through the prints shows the finished studio, without
+   consuming its introduction on the next visit. */
+html.ascending #more-work .print-wait>*{opacity:1}
+html.ascending .mast.pinned{backdrop-filter:none}
+@media (prefers-reduced-motion:reduce),(forced-colors:active){
+ #contact .totop::after{display:none}
+}

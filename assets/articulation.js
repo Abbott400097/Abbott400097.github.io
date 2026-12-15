@@ -8,7 +8,7 @@ const strip=plate.querySelector('.rig-strip'),slider=strip.querySelector('input'
 const root=document.documentElement;
 const reduced=matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)');
 const quiet=()=>reduced.matches||root.classList.contains('frozen');
-const visible=()=>inFrame&&ready&&!document.hidden&&!document.querySelector('dialog[open]');
+const visible=()=>inFrame&&ready&&!root.classList.contains('ascending')&&!document.hidden&&!document.querySelector('dialog[open]');
 const clamp=t=>Math.min(1,Math.max(0,t));
 const frame=document.createElement('iframe');
 frame.tabIndex=-1;frame.title='Shadow Hand';frame.setAttribute('aria-hidden','true');
@@ -59,13 +59,17 @@ window.addEventListener('message',e=>{
     ready=true;strip.hidden=false;plate.classList.add('ready');schedule();
   }
 });
-const preload=new IntersectionObserver(([entry])=>{
-  if(!entry.isIntersecting)return;
+let near=false;
+function loadRig(){
+  if(!near||frame.isConnected||root.classList.contains('ascending'))return;
   preload.disconnect();
   frame.onload=draw;
   const flat=new URLSearchParams(location.search).has('flat');
   window.setLabSource(frame,'?cover=1&amber=1&v=orbit-22'+(flat?'&flat':''));
   view.append(frame);
+}
+const preload=new IntersectionObserver(([entry])=>{
+  near=entry.isIntersecting;loadRig();
 },{rootMargin:'480px 0px'});
 preload.observe(plate);
 new IntersectionObserver(([entry])=>{
@@ -74,7 +78,7 @@ new IntersectionObserver(([entry])=>{
 },{threshold:[0,.24]}).observe(plate);
 document.addEventListener('visibilitychange',schedule);
 document.addEventListener('close',schedule,true);
-new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{loadRig();schedule()}).observe(root,{attributes:true,attributeFilter:['class']});
 reduced.addEventListener('change',schedule);
 function follow(e){
   if(!ready||e.pointerType==='touch'&&!press||!press&&quiet())return;

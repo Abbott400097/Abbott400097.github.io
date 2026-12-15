@@ -24,7 +24,7 @@
  let w=0,h=0,neck=0,size=0,light,visible=false,frame=0,last=0,clock=0,bank=0,yaw=0,tilt=0;
  let plane,trail=[],drag=null,cursor=null,route=[],saved=[],hold=0,energy=0,leg=null,burst=null;
  let vx=0,vy=0,blue=0,ink=1,top=0,bar=0,labels=[],pointer=null,mark=null;
- const obscured=()=>document.hidden||!!document.querySelector('dialog[open]');
+ const obscured=()=>document.hidden||root.classList.contains('ascending')||!!document.querySelector('dialog[open]');
  const cue=(name,level)=>document.dispatchEvent(new CustomEvent('studio-tone',{detail:{name,level}}));
  const game=window.airMail({still,cue,ready});
  const dock=document.querySelector('#connections'),globe=dock.querySelector('.orrery');
@@ -485,7 +485,18 @@
    }
    store(p);
  }
+ // Transfer the current glider to the viewport without starting a second
+ // steering action, including when the button is invoked by keyboard.
+ document.addEventListener('ascent-takeoff',e=>{
+   if(game.active())game.pause(true);
+   if(flying&&near>.18&&!survey&&plane){
+     e.detail.origin={x:plane.x,y:plane.y+canvas.getBoundingClientRect().top,
+       yaw,bank,tilt,clock,energy,ink:ink*near,size:size*(.13+.87*smooth(near))};
+   }
+   park();
+ });
  function down(e){
+   if(e.target.closest?.('.totop'))return;
    if(!e.isPrimary||e.button!==0||obscured())return;
    if(e.pointerType==='touch')pointer=cursor=null;
    if(inspecting(e.target)){

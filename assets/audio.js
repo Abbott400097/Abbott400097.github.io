@@ -2,7 +2,7 @@
    the audio clock. Sound is synthesized locally after a visitor interacts. */
 window.portfolioSound=function(){
   'use strict';
-  let ctx,fx,bed,duck,master,noise,room,impulse;
+  let ctx,fx,wing,bed,duck,master,noise,room,impulse;
   let enabled=false,musical=false,away=false,active=false,clock=null,sleep;
   let bar=0,next=0,step=0;
   const voices=new Set(),last=new Map();
@@ -16,6 +16,8 @@ window.portfolioSound=function(){
     if(!AC)return false;
     ctx=new AC({latencyHint:'interactive'});
     fx=gain(1);bed=gain(0);duck=gain(1);master=gain(0);
+    // A cancelled ascent can fade without cutting other effects or music.
+    wing=gain(1);wing.connect(fx);
     const sum=gain(1),comp=ctx.createDynamicsCompressor();
     comp.threshold.value=-16;comp.knee.value=8;comp.ratio.value=5;
     comp.attack.value=.003;comp.release.value=.18;
@@ -56,7 +58,7 @@ window.portfolioSound=function(){
   function hush(bus){
     for(const voice of voices){
       if(bus&&voice.bus!==bus)continue;
-      voice.src.stop(ctx.currentTime+(bus===bed?.24:.025));
+      voice.src.stop(ctx.currentTime+(bus===bed?.24:bus===wing?.04:.025));
       voices.delete(voice);
     }
   }
@@ -88,14 +90,14 @@ window.portfolioSound=function(){
     src.onended=()=>{voices.delete(voice);src.disconnect();env.disconnect()};
     src.start(t);src.stop(end+.005);
   }
-  const air=(hz,level,len,delay,shift,pan=0,attack=.006)=>
-    note(hz,level,len,delay,shift,pan,'noise',attack);
-  function bell(n,level,len,delay=0,pan=0){
+  const air=(hz,level,len,delay,shift,pan=0,attack=.006,bus)=>
+    note(hz,level,len,delay,shift,pan,'noise',attack,bus);
+  function bell(n,level,len,delay=0,pan=0,bus){
     const f=freq(n);
-    note(f,level,len,delay,.999,pan);
-    note(f*2.003,level*.32,len*.64,delay,1.001,-pan);
-    note(f*3.97,level*.135,len*.32,delay,.999,pan,'sine',.001);
-    note(f*5.32,level*.052,len*.16,delay,1,-pan,'sine',.002);
+    note(f,level,len,delay,.999,pan,'sine',.004,bus);
+    note(f*2.003,level*.32,len*.64,delay,1.001,-pan,'sine',.004,bus);
+    note(f*3.97,level*.135,len*.32,delay,.999,pan,'sine',.001,bus);
+    note(f*5.32,level*.052,len*.16,delay,1,-pan,'sine',.002,bus);
   }
   function tap(delay=0,amount=1,pitch=1,pan=0){
     note(782*pitch,.097*amount,.072,delay,.54,pan,'triangle',.001);
@@ -170,7 +172,7 @@ window.portfolioSound=function(){
       // Switching off effects also stops scheduled notes during music.
       if(active){
         ramp(fx,effects?1:0,.016);
-        if(!effects){hush(fx);last.clear();ramp(duck,1,.045)}
+        if(!effects){hush(fx);hush(wing);last.clear();ramp(duck,1,.045)}
       }
       return true;
     }catch{
@@ -232,6 +234,12 @@ window.portfolioSound=function(){
   function cue(name,level=1,pan=0){
     if(!active)return;
     const t=ctx.currentTime;
+    if(name==='ascent-cancel'){
+      ramp(wing,0,.035);hush(wing);
+      last.delete('ascent-wing');last.delete('ascent-lift');last.delete('ascent-land');
+      if(musical)ramp(duck,1,.16);
+      return;
+    }
     if(name==='map-note'||name==='map-coda'){
       stringTone(Math.abs(Math.round(level)),clamp(pan,-.7,.7),name==='map-coda');return;
     }
@@ -261,6 +269,30 @@ window.portfolioSound=function(){
       ramp(duck,.36,.026);duck.gain.linearRampToValueAtTime(1,t+((name==='gold'||name==='final')?1.45:.56));
     }
     switch(name){
+      // Stage cues come from the animation, so aborting a return never
+      // schedules its arrival chord. The wings open outwards in stereo.
+      case 'ascent-wing':
+        ramp(wing,1,.009);
+        bell(62,.077,.78,.006,.11,wing);
+        air(2100,.106,.18,0,.38,.18,.012,wing);
+        air(370,.19,.55,.052,5.3,-.56,.279,wing);
+        air(480,.16,.54,.091,4.3,.56,.295,wing);
+        bell(69,.056,.61,.397,-.16,wing);
+        break;
+      case 'ascent-lift':
+        note(freq(38),.106,.61,0,1.04,0,'sine',.045,wing);
+        air(250,.19,.94,0,8.6,.32,.43,wing);
+        air(610,.131,.85,.154,6.3,-.41,.488,wing);
+        note(freq(57),.039,.97,0,2.04,0,'sine',.43,wing);
+        bell(74,.054,.71,.48,.14,wing);
+        bell(78,.045,.65,.731,-.18,wing);
+        break;
+      case 'ascent-land':
+        note(freq(50),.081,.97,0,1,0,'sine',.016,wing);
+        bell(81,.072,1.09,.008,-.21,wing);
+        bell(86,.059,1.17,.087,.24,wing);
+        air(2150,.063,.54,.032,1.48,.12,.075,wing);
+        break;
       case 'on':tap(0,.52);chime([69,76],.092,.91,.115);break;
       case 'tick':
         tap(0,.77,[.95,1,1.125,1.25][step%4],step%2?.12:-.12);

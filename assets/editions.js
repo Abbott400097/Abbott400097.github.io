@@ -329,7 +329,7 @@ function arrow(g,x,y,id,alpha,scale=.95,tap=0,tilt=0){
 const plates=['assets/assembly-0.webp?v=orbit-21','assets/assembly-1.webp?v=orbit-21','assets/assembly-2.webp?v=orbit-21','assets/assembly-3.webp?v=orbit-21'];
 const sheets=[];
 function preloadRig(){
-  if(sheets.length||isStill()||matchMedia('(forced-colors:active)').matches)return;
+  if(sheets.length||root.classList.contains('ascending')||isStill()||matchMedia('(forced-colors:active)').matches)return;
   for(const src of plates){
     const sheet=new Image();
     sheets.push(sheet);sheet.decoding='async';sheet.src=src;
@@ -508,7 +508,7 @@ const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)
   const rail=document.createElement('i');rail.className='print-rail';rail.setAttribute('aria-hidden','true');el.append(rail);
   const value=()=>slider.valueAsNumber/100;
   let u=value(),x=0,y=0,px=0,py=0,t=0,frame=0,then=0,on=false,dirty=true,focus=false,over=false,demo=null,held=false,changed=false;
-  const blocked=()=>document.hidden||document.querySelector('dialog[open]');
+  const blocked=()=>root.classList.contains('ascending')||document.hidden||document.querySelector('dialog[open]');
   function wake(){
     if(on&&!frame&&!blocked())frame=requestAnimationFrame(draw);
   }

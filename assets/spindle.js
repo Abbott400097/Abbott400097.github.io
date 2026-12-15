@@ -292,7 +292,7 @@ function tick(now){
 }
 function play(card,force=false){
   if(!force&&seen.has(card))return;
-  if(stopped()||document.querySelector('dialog[open]'))return;
+  if(stopped()||root.classList.contains('ascending')||document.querySelector('dialog[open]'))return;
   if(stack.matches){build(card);return}
   for(const c of cards)if(force||!seen.has(c))build(c,[0,785,1580][c.i]);
 }
@@ -340,7 +340,15 @@ function sync(){
 let width=innerWidth;
 window.addEventListener('resize',()=>{if(width!==innerWidth){width=innerWidth;reveal()}},{passive:true});
 quiet.addEventListener('change',sync);
-new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['lang','class']});
+new MutationObserver(entries=>{
+  if(entries.some(e=>e.attributeName==='lang'||
+    (e.oldValue||'').split(/\s+/).includes('frozen')!==root.classList.contains('frozen')))sync();
+  if(root.classList.contains('ascending'))reset();
+  else for(const card of cards){
+    const r=card.el.getBoundingClientRect();
+    if(!seen.has(card)&&r.top<innerHeight*.75&&r.bottom>100)play(card);
+  }
+}).observe(root,{attributes:true,attributeOldValue:true,attributeFilter:['lang','class']});
 new MutationObserver(()=>{if(document.querySelector('dialog[open]'))reset();else if(!stopped()){for(const card of cards){const r=card.el.getBoundingClientRect();if(r.top<innerHeight*.75&&r.bottom>100)play(card)}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){reset();return}

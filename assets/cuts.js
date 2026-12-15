@@ -35,7 +35,7 @@ function flat(){
  scene.dataset.renderer='frames';request();
 }
 function init(){
- if(started)return;
+ if(started||root.classList.contains('ascending'))return;
  started=true;
  // The six small contact sheets are loaded when the study approaches.
  for(const i of [0,1,2,3,4,5]){
@@ -44,7 +44,7 @@ function init(){
  }
  if(new URLSearchParams(location.search).has('flat')){flat();return}
  const build=()=>{
-  if(document.hidden||document.querySelector('dialog[open]')){started=false;return}
+  if(document.hidden||root.classList.contains('ascending')||document.querySelector('dialog[open]')){started=false;return}
   try{
    rig=window.motionSculpture(model);fit();
    rig.render(progress*max,0,0,perfect);live=true;scene.dataset.renderer='3d';model.style.display='block';
@@ -162,7 +162,7 @@ function paint(){
 }
 function frame(now){
  raf=0;
- if(!visible||!w||!h||document.hidden||document.querySelector('dialog[open]'))return;
+ if(!visible||!w||!h||document.hidden||root.classList.contains('ascending')||document.querySelector('dialog[open]'))return;
  const dt=last?Math.min(.084,Math.max(.001,(now-last)*.001)):1/60;last=now;
  if(playing){
    const before=progress;progress=goal=clamp(progress+dt/speed);
