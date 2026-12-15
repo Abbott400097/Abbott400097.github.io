@@ -50,6 +50,7 @@
    }
  }
  function ui(){
+   if(root.classList.contains('ascending'))return;
    dark=root.dataset.theme==='dark';
    $('.ret span').textContent=T(N+' projects  /  '+(nodes.length-N)+' tools & ideas',N+' 个项目  /  '+(nodes.length-N)+' 种工具与方法');
    $('.or-guide').textContent=T('Drag to turn. Pick a point. Trace the rim to play.','拖动旋转，点选节点。沿外圈滑动，奏出旋律。');
@@ -263,7 +264,7 @@
  }
  function draw(now){
    raf=0;
-   if(!awake||document.hidden||document.querySelector('dialog[open]')||!r)return;
+   if(!awake||document.hidden||root.classList.contains('ascending')||document.querySelector('dialog[open]')||!r)return;
    const quiet=still(),dt=quiet?0:Math.min(.055,(now-(last||now))/1000);
    last=now;t+=dt;
    const focus=over||pin;

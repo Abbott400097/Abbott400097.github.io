@@ -16,7 +16,7 @@ const state={x:0,y:0,roll:0,spin:0,swirl:0,grip:0,scan:0,impulse:0,light:false,s
 let x=0,y=0,roll=0,spin=0,grip=0,scan=0,swirl=0,drag=null,raf=0,freeze=reduce.matches;
 let t=.1,last=0,visible=true,need=2,engine=null,frames=null,frameIndex='',lastSky=0;
 let W,H,w,h,ax,ay,bar,dpr=1,baseline=0,frameCost=0,elapsed=0;
-let manual=null,poseStart=0,homeAge=null;
+let manual=null,poseStart=0,homeAge=null,poseReady=false;
 const resetHand=$('#reset-hand');
 let guided=!freeze;
 if(guided)state.grip=.48;
@@ -263,12 +263,15 @@ pause.onclick=()=>{if(game.locked()){game.togglePause();last=0;return}guided=fal
 reduce.addEventListener('change',()=>{guided=false;freeze=reduce.matches;state.arrival=false;labels();refresh()});
 new MutationObserver(translate).observe(root,{attributes:true,attributeFilter:['lang','data-theme']});
 function size(){
+ const previousW=w,previousH=h;
  W=hero.clientWidth;H=hero.clientHeight;bar=mast.offsetHeight;
  const r=stage.getBoundingClientRect(), base=hero.getBoundingClientRect();
  w=Math.round(r.width);h=Math.round(r.height);
  ax=r.left-base.left;ay=r.top-base.top;
  sky.resize(W,H);
- if(engine)engine.resize(w,h,dpr);
+ if(engine&&(w!==previousW||h!==previousH||!poseReady)){
+   poseReady=false;engine.resize(w,h,dpr);
+ }
  baseline=base.y+scrollY;refresh();
 }
 function react(e){
@@ -444,6 +447,7 @@ function paint(time,force=false){
    cx+=(ax+.49*w-cx)*smooth;cy+=(ay+.316*h-cy)*smooth;
  }
  cubeX=cx;cubeY=cy;
+ if(pose)poseReady=true;
  if(pose&&engine)hero.classList.add('ready');
  hero.style.setProperty('--gx',cx.toFixed(1)+'px');
  hero.style.setProperty('--gy',cy.toFixed(1)+'px');
@@ -463,8 +467,13 @@ function paint(time,force=false){
  need=Math.max(0,need-1);
  return changed;
 }
+// While the flight crosses the last ring, keep the last rendered pose
+// and its projected cube coordinates together. A deep link may still
+// need one initial draw. The normal clock resumes even on cancellation.
+document.addEventListener('ascent-end',()=>{last=0;refresh()});
 function draw(time){
  raf=0;
+ if(poseReady&&root.classList.contains('ascending')&&!game.active()&&!hand.live)return;
  if(document.hidden||!visible||document.querySelector('dialog[open]'))return;
  // Hold the rendered wrist when the only portion still visible is the cuff.
  if(!manual&&!hand.live&&!game.locked()&&scrollY>0&&hero.getBoundingClientRect().bottom<innerHeight*.36){last=0;return}
@@ -485,4 +494,14 @@ try{
  }
 }catch(e){console.warn('Using rendered poses',e);fallback()}
 translate();
+// A direct #contact visit can start with the whole first scene offscreen.
+// Prepare its initial pose in idle time instead of on the last turn.
+if(engine&&location.hash){
+ const prepare=()=>{
+   if(poseReady||visible||game.active()||!engine||document.hidden||root.classList.contains('ascending'))return;
+   paint(performance.now(),true);last=0;
+ };
+ if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:900});
+ else setTimeout(prepare,400);
+}
 })();

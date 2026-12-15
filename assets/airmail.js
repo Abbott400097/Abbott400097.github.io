@@ -442,7 +442,7 @@ window.airMail=function({ready,cue,still}){
    schedule();
  };
  function render(){
-   if(!w||!h||!ctx||!visible&&!wide.open)return;
+   if(!w||!h||!ctx||root.classList.contains('ascending')||!visible&&!wide.open)return;
    const quiet=still();
    const run=available()?{stage:world.stage,gate:nextGate(),guiding,hot,flash:flash&&{...flash,age:t-flash.at}}:null;
    hot.x=hot.y=-100;
@@ -455,7 +455,7 @@ window.airMail=function({ready,cue,still}){
    });
  }
  function blocked(){
-   return document.hidden||book.open||!!document.querySelector('dialog[open]:not(#air-wide)');
+   return document.hidden||root.classList.contains('ascending')||book.open||!!document.querySelector('dialog[open]:not(#air-wide)');
  }
  function tick(now){
    frame=0;

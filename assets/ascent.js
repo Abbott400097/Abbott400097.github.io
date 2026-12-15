@@ -25,6 +25,7 @@ function finish(land){
  if(land)atTop();
  else sound('cancel');
  f.canvas.remove();root.classList.remove('ascending');
+ document.dispatchEvent(new Event('ascent-end'));
 }
 function takeoff(event){
  if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -45,7 +46,7 @@ function takeoff(event){
  const start=nearby&&origin.x>=0&&origin.x<=w&&origin.y>=0&&origin.y<=h?origin:
    {x:launchX,y:launchY,yaw:-PI/2,bank:0,tilt:0,clock:0,energy:.24,ink:1,size:b.width*.34};
  const rank=window.voyage?.rank||Number(root.dataset.gold)||0;
- const dpr=min(devicePixelRatio||1,2,Math.sqrt(1440000/(w*h)));
+ const dpr=min(devicePixelRatio||1,2,Math.sqrt(1250000/(w*h)));
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
  canvas.id='ascent';canvas.setAttribute('aria-hidden','true');
  document.body.append(canvas);root.classList.add('ascending');
@@ -61,15 +62,21 @@ function takeoff(event){
  still.addEventListener('change',()=>{if(quiet())finish(true)},cfg);
  const f=flight={canvas,listeners,frame:0};
  const began=performance.now();
- let last=0;
+ let last=0,previous=0;
  // All clocks run in seconds. Sample the same path for the aircraft, orbit
  // crossings and trailing edges, irrespective of display refresh rate.
  const unit=min(h,w*.91),scale=min(w*.153,h*.189),TAU=PI*2;
  const gold=rank===3;
  const ice=gold?'#ffb437':'#359aff',mist=gold?'#fff193':'#98e6ff';
  const fire=gold?'#ff831e':'#ff742e',honey=gold?'#ffdf58':'#ffb149';
- const timings=[.63,1.09,1.52],end=1.92;
- const sky=g.createLinearGradient(0,0,w*.24,h);
+ const timings=[.63,1.09,1.52],end=2.12;
+ // Only the diffuse sky wash needs a soft raster. All contours, wings
+ // and ribbons stay on the full resolution canvas.
+ const wash=document.createElement('canvas');
+ wash.width=Math.ceil(w/6);wash.height=Math.ceil(h/6);
+ const soft=wash.getContext('2d');
+ soft.setTransform(wash.width/w,0,0,wash.height/h,0,0);
+ const sky=soft.createLinearGradient(0,0,w*.24,h);
  sky.addColorStop(0,'#040f23');sky.addColorStop(.6,'#071322');sky.addColorStop(1,'#0c101c');
  const target={x:w*(w>760?.74:.51),y:h*(w>760?.32:.46)};
  function locate(){
@@ -86,47 +93,52 @@ function takeoff(event){
    if(e.pointerType==='touch')return;
    aimX=clamp(e.clientX/w)*2-1;aimY=clamp(e.clientY/h)*2-1;
  },cfg);
- const pts=[
-   [0,start.x/w,start.y/h,0,0],
-   [.24,mix(start.x/w,.61,.56),mix(start.y/h,.46,.79),-.97,-.79],
-   [.63,.309,.484,.078,.42],
-   [.844,.485,.563,1.26,-.08],
-   [1.09,.689,.43,-.038,-.52],
-   [1.298,.531,.369,-1.21,.054],
-   [1.52,.337,.471,.076,.66],
-   [1.704,.493,.568,1.39,-.22],
-   [end,target.x/w,target.y/h,0,0]
- ];
- const lastPoint=pts[pts.length-1];
- // The palm is much lower on a phone. Lead into its orbit from below.
- if(w<=760){
-   pts[pts.length-2]=[1.709,.357,min(.77,max(.555,target.y/h+.104)),.83,-.05];
- }
- const hermite=(a,b,da,db,u,d)=>mix(a,b,u*u*(3-2*u))+u*(1-u)*d*(da*(1-u)-db*u);
+ // Overlapping quintic movements carry speed through all three rings.
+ // The landing position is sampled in document space, so the scroll and
+ // the glider can settle independently without changing the bend behind it.
+ const x0=start.x/w,sy=start.y/h;
+ const mobile=w<=760;
  function course(t){
-   let i=1;while(i<pts.length-1&&pts[i][0]<t)i++;
-   const a=pts[i-1],b=pts[i],d=b[0]-a[0],u=clamp((t-a[0])/d);
-   const steer=smooth(.08,.51,t)*(1-smooth(1.47,1.83,t));
-   return {x:w*hermite(a[1],b[1],a[3],b[3],u,d)+windX*steer,
-     y:h*hermite(a[2],b[2],a[4],b[4],u,d)+windY*steer};
+   const steer=glide(.05,.56,t)*(1-glide(1.42,end,t));
+   const x=x0+(.304-x0)*glide(0,.734,t)
+      +.396*glide(.517,1.207,t)-.371*glide(.973,1.644,t)
+      +(target.x/w-.329)*glide(1.392,end,t);
+   const lane=mobile?min(.77,max(.565,target.y/h+.072)):.554;
+   const y=sy+(.411-sy)*glide(0,.525,t)
+      +.139*glide(.36,.927,t)-.182*glide(.767,1.362,t)
+      +(lane-.368)*glide(1.232,1.829,t)
+      +(target.y/h-lane)*glide(1.663,end,t);
+   return {x:w*x+windX*steer,y:h*y+windY*steer};
  }
- const wrap=x=>atan2(sin(x),cos(x));
+ // Lean into a turn just before the centreline crosses it. A positive
+ // forward component keeps yaw continuous even on a tall portrait screen.
+ const heading=t=>{
+   const a=course(t-.078),b=course(t+.126);
+   const dx=(b.x-a.x)/(.204*w),dy=(b.y-a.y)/(.204*h);
+   return atan2(-1.16+.31*max(-1,min(1,dy)),dx);
+ };
+ const entry=heading(0),offset=atan2(sin(start.yaw-entry),cos(start.yaw-entry));
+ // Integrate a smooth angular velocity, with a constant-speed middle.
+ function barrel(t){
+   const u=clamp((t-.686)/.721),r=.226;
+   const ease=x=>x*x*x*(1-.5*x)*r;
+   return (u<r?ease(u/r):u>1-r?1-r-ease((1-u)/r):u-r*.5)/(1-r);
+ }
  function sample(t){
-   const p=course(t),a=course(t-.026),b=course(t+.026);
-   const speed=smooth(0,.45,t),pull=smooth(1.495,1.92,t);
-   const vx=(b.x-a.x)/w,vy=(b.y-a.y)/h-.061*speed*(1-.92*pull);
-   const heading=atan2(vy,vx),turn=smooth(0,.19,t);
-   const yaw=heading-(1-turn)*wrap(heading-start.yaw);
-   const close=smooth(.15,.539,t)-smooth(.548,.843,t);
-   const bank=.68*sin((t-.51)*6.94)+.23*cos(11*t)-.27*close;
-   // One complete axial roll, changing the near wing halfway around.
-   const roll=mix(.81+start.bank*.45,PI*.5+bank,turn)+TAU*glide(.723,1.307,t);
-   const tilt=mix(start.tilt,-.42-.23*speed+.25*close-.19*pull+.092*sin(13*t),turn);
-   const growth=smooth(.015,.52,t);
-   const zoom=.46+.61*close+.37*(smooth(.776,1.03,t)-smooth(1.058,1.29,t))+
-     .27*(smooth(1.22,1.45,t)-smooth(1.47,1.65,t));
-   const size=mix(start.size,scale*zoom,growth)*(1-.983*smooth(1.56,1.935,t));
-   return {plane:p,size,clock:start.clock+t,energy:speed,ink:mix(start.ink,1,turn)*(1-smooth(1.898,1.95,t)),
+   const p=course(t),turn=glide(0,.318,t);
+   const speed=glide(0,.53,t),pull=glide(1.514,end,t);
+   // Keep the nose on the approach vector as translational speed fades.
+   const yaw=heading(min(t,1.855))+offset*(1-turn);
+   // Pass close to the viewer, then let the plane recede a little
+   // farther at each crossing, with no stops between changes of scale.
+   const pass=(at,width)=>Math.exp(-(((t-at)/width)**2));
+   const close=pass(.53,.217),second=pass(1.015,.19),third=pass(1.476,.19);
+   const bank=.64*sin((t-.51)*6.94)+.15*cos(10.5*t)-.24*close;
+   const roll=mix((gold?1.04:.81)+start.bank*(gold?.24:.45),PI*.5+bank,turn)+TAU*barrel(t);
+   const tilt=mix(start.tilt,-.43-.19*speed+.204*close-.164*pull+.068*sin(11*t),turn);
+   const zoom=.422+.639*close+.377*second+.26*third;
+   const size=mix(start.size,scale*zoom,glide(0,.446,t))*(1-.984*glide(1.635,end+.009,t));
+   return {plane:p,size,clock:start.clock+t,energy:speed,ink:mix(start.ink,1,turn)*(1-smooth(end-.054,end+.026,t)),
      bank,yaw,roll,tilt,gold:rank};
  }
  function star(x,y,r,color){
@@ -134,11 +146,11 @@ function takeoff(event){
    g.quadraticCurveTo(x,y,x,y+r*1.45);g.quadraticCurveTo(x,y,x-r,y);
    g.quadraticCurveTo(x,y,x,y-r*1.45);g.fillStyle=color;g.fill();
  }
- function haze(x,y,r,color,amount){
+ function haze(x,y,r,color,amount,ctx=g){
    if(amount<=0||r<1)return;
-   const a=g.createRadialGradient(x,y,0,x,y,r);
+   const a=ctx.createRadialGradient(x,y,0,x,y,r);
    a.addColorStop(0,color);a.addColorStop(1,color+'00');
-   g.save();g.globalAlpha*=amount;g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2);g.restore();
+   ctx.save();ctx.globalAlpha*=amount;ctx.fillStyle=a;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();
  }
  function line(points,color,width,alpha){
    if(alpha<=0)return;
@@ -159,7 +171,7 @@ function takeoff(event){
  }
  function wake(t,k){
    if(t<=0||k<=0)return;
-   const age=min(t,.536),n=78,curves=[[],[]];
+   const age=min(t,.536),n=max(2,Math.ceil(age*120)),curves=[[],[]];
    const flow=smooth(.18,.69,t);
    for(let j=0;j<=n;j++){
      const u=j/n,d=u*age,pose=sample(t-d),tips=window.flightTips(pose);
@@ -177,7 +189,7 @@ function takeoff(event){
        const f=(1-j/n)**1.48/max(.1,Math.hypot(dx,dy));
        c[j].nx=dy*f;c[j].ny=-dx*f;
      }
-     const width=(.9+unit*.008*flow)*(1-.82*smooth(1.61,1.943,t));
+     const width=(.9+unit*.008*flow)*(1-.82*smooth(1.62,end+.03,t));
      ribbon(c,tint,width*3.9,k*.087);
      ribbon(c,tint,width*1.82,k*.255);
      ribbon(c,tint,width*.98,k*.94);
@@ -256,10 +268,11 @@ function takeoff(event){
  function skyway(t,fog,p){
    const x=w*.5+.3*(p.x-w*.5),y=h*.22;
    const velocity=smooth(.22,.87,t)*(1-smooth(1.46,1.83,t));
-   g.globalAlpha=fog*.79;g.fillStyle=sky;g.fillRect(0,0,w,h);
-   g.globalAlpha=fog;
-   haze(x,y,unit*.79,gold?'#bc5212':'#0954b9',.31);
-   haze(p.x,p.y,unit*.525,'#4286f7',.166);
+   soft.clearRect(0,0,w,h);soft.globalAlpha=.79;soft.fillStyle=sky;soft.fillRect(0,0,w,h);
+   soft.globalAlpha=1;
+   haze(x,y,unit*.79,gold?'#bc5212':'#0954b9',.31,soft);
+   haze(p.x,p.y,unit*.525,'#4286f7',.166,soft);
+   g.globalAlpha=fog;g.drawImage(wash,0,0,w,h);
    // The fine contour lines recede toward the vanishing point and
    // sweep past the camera, with a narrow highlight following each bank.
    const slope=sin(t*6.9)*.19;
@@ -322,37 +335,41 @@ function takeoff(event){
    g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
    g.clearRect(0,0,w,h);
    if(t>1.4)locate();
-   lastPoint[1]=target.x/w;lastPoint[2]=target.y/h;
    const ease=1-Math.exp(-max(0,t-last)*8.4);
    windX+=(unit*.109*aimX-windX)*ease;
    windY+=(unit*.084*aimY-windY)*ease;
-   const pose=sample(t),fog=smooth(.054,.465,t)*(1-smooth(1.46,1.9,t));
+   const pose=sample(t),fog=smooth(.054,.465,t)*(1-smooth(1.46,end-.043,t));
    g.save();g.lineCap='round';g.lineJoin='round';
    if(fog>0)skyway(t,fog,pose.plane);
    for(let i=2;i>=0;i--){
      gate(t,i,fog,false);
      if(t<timings[i])gate(t,i,fog,true);
    }
-   const intensity=smooth(0,.19,t)*(1-smooth(1.838,2.16,t));
+   const intensity=smooth(0,.19,t)*(1-smooth(end-.126,end+.212,t));
    if(intensity>0)wake(t,intensity);
    g.globalAlpha=1;
-   if(t<1.95)window.drawFlightWings(g,pose);
+   if(t<end+.026)window.drawFlightWings(g,pose);
    for(let i=2;i>=0;i--)if(t>=timings[i])gate(t,i,fog,true);
-   if(t>1.875)arrive(t);
+   if(t>end-.045)arrive(t);
    g.restore();
  }
  function tick(now){
    if(flight!==f)return;
    if(quiet()){finish(true);return}
    if(document.querySelector('dialog[open]')){cancel();return}
-   const t=max(0,(now-began)/1000);
+   // A missed refresh must not skip an entire bend. Smooth an isolated
+   // stall over later frames, keeping the same time for scroll and ink.
+   const wall=max(previous,(now-began)/1000),dt=wall-previous;
+   const step=dt>.045?.045+.12*(dt-.045):dt;
+   const t=min(wall,last+step+min(.003,dt*.09));
+   previous=wall;
    if(last<.55&&t>=.55)sound('lift');
    const landing=last<end&&t>=end;
    if(landing)sound('land');
    // Ease into the first bend, accelerate through the course, then coast home.
-   const y=(y0-min(.185*h,.095*y0)*smooth(.04,.65,t))*(1-glide(.285,1.741,t));
-   if(last<1.741)window.scrollTo({top:y,behavior:'instant'});
-   if(t>=2.38&&!landing){finish(true);return}
+   const y=(y0-min(.185*h,.095*y0)*smooth(.04,.65,t))*(1-glide(.228,1.784,t));
+   if(last<1.784)window.scrollTo({top:y,behavior:'instant'});
+   if(t>=end+.46&&!landing){finish(true);return}
    // Preserve the one frame when paper and cube meet even when a cold
    // WebGL frame straddles the exact landing time.
    try{scene(landing?end:t)}catch(error){finish(true);console.warn('Flight ended early',error);return}

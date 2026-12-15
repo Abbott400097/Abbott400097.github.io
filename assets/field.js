@@ -20,7 +20,9 @@
   width=box.width;height=box.height;
   if(!width||!height)return;
   scale=Math.max(.65,Math.min(1.55,devicePixelRatio,Math.sqrt(2100000/(width*height))));
-  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);c.setTransform(scale,0,0,scale,0,0);
+  const cw=Math.round(width*scale),ch=Math.round(height*scale);
+  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+  c.setTransform(scale,0,0,scale,0,0);
   offsets=sections.map(el=>el.getBoundingClientRect().top+scrollY);
   // Put the footer's dark wash beneath the drawing even in the light theme.
   document.body.style.setProperty('--mail-height',sections[4].offsetHeight+'px');
@@ -178,7 +180,7 @@
  function paint(now){
   tick=0;if(document.hidden||!width)return;
   // Keep the last night-sky frame while the glider draws its wake.
-  if(root.classList.contains('ascending')&&scrollY<offsets[4]-height*.22)return;
+  if(root.classList.contains('ascending'))return;
   const freeze=paused(),scroll=scrollY,dt=Math.min(.066,(now-last)*.001);
   if(!update&&dt<.032){tick=requestAnimationFrame(paint);return}
   update=false;last=now;
