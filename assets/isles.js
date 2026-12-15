@@ -52,7 +52,8 @@
      ['#d2d777','#89aa49','#468354','#205448'],
      ['#cb6c32','#844135','#58313e','#2b2539'],
      ['#b9c360','#597657','#3b5563','#283552'],
-     ['#ffd872','#bea141','#6e8346','#225450']
+     ['#ffd872','#bea141','#6e8346','#225450'],
+     ['#ffda95','#a9be5a','#317f69','#1b4456']
    ][id];
    const [sand,turf,grass,dusk]=palette;
    const cliff=id===4?['#ef9850','#bd6940','#8e4739','#773938']:id===2?['#caf4ff','#65b4cc','#4686a6','#36507a']:['#a38e74','#73605a','#4b4750','#28344a'];
@@ -383,6 +384,39 @@
      bush(1,-70,24,gold);bush(-22,-54,18,gold);bush(28,-54,20,gold);
      for(let i=0;i<10;i++)bush(i%2?-36-rnd()*22:36+rnd()*22,19-rnd()*10,3+rnd()*6,i%3?leaf:gold);
    }
+   if(id===9){
+     // Kite Cay's launch gantry, winding path and canvas-roofed workshop.
+     for(let i=0;i<12;i++)pine(-57+9*i,-9-rnd()*6,13+rnd()*23);
+     trail(31,7,22,16,-3,17,-13,24,-8,32);
+     cottage(44,4,1.12,'#cb4625');
+     cottage(-52,10,.87,'#2977aa');
+     dot('#1025446f',-8,6,31,6);
+     for(const side of [-1,1]){
+       const x=-15+side*17;
+       line(ink,5,x,5,x-side*8,-43);
+       line('#ffb450',2.5,x-1,4,x-1-side*8,-43);
+       for(let i=0;i<3;i++){
+         const y=3-i*14;
+         line('#753b32',2,x-side*(i*2.3),y,-15-side*(13-i*2.4),y-14);
+         line(cream,.75,x-side*(i*2.3),y-1,-15-side*(13-i*2.4),y-15);
+       }
+     }
+     box(ink,-34,-43,38,5);box('#ff9834',-34,-43,38,2);
+     box('#f8d698',-28,-58,26,15);box('#144e68',-26,-56,22,9);
+     for(let i=0;i<3;i++)box(windows,-25+7*i,-55,5,6);
+     poly('#ae351e',-36,-57,-17,-74,6,-57);
+     poly('#ff783e',-36,-57,-17,-74,-23,-57,-16,-57,-17,-74,-7,-57);
+     line(sun,1.5,-36,-57,-17,-74,6,-57);line(cream,2,-35,-57,5,-57);
+     line(ink,1.3,-17,-72,-17,-87);
+     poly('#ff6a25',-17,-87,-3,-83,-17,-79);
+     line(ink,1,0,-40,22,-28,38,-25,56,-29);
+     for(let i=0;i<6;i++){
+       const x=i*8+4,y=i<3?-38+i*4.3:-27+(i%3);
+       poly(i%2?sun:'#ff6c38',x,y,x+7,y+1,x+3,y+9);
+     }
+     for(let i=0;i<6;i++)bush(31+i*5,16,4+rnd()*6,i%3?leaf:gold);
+     for(let i=0;i<5;i++)bush(-51+i*6,17,4+rnd()*5,i%2?gold:leaf);
+   }
    // Low-contrast dry pigment. Painting source-atop keeps the shelf translucent.
    g.globalCompositeOperation='source-atop';
    g.drawImage(pigment(),-112,-108,224,176);
@@ -394,14 +428,14 @@
        q.addColorStop(0,'#ffb127b3');q.addColorStop(.46,'#ff7a102e');q.addColorStop(1,'#fb501400');
        dot(q,x,y,r);dot('#fff3c3',x,y,1.2);
      };
-     const lights=[[[-6,-70],[-39,4],[37,1]],[[-17,-18],[42,1]],[[37,14]],[[29,2],[-45,2]],[[-5,-58]],[[-3,-33],[-42,-18],[38,-19]],[[-5,-67],[-1,-23],[-10,12]],[[0,-12],[-31,-12],[35,-79]],[[0,-43],[-29,-47],[0,-2]]];
+     const lights=[[[-6,-70],[-39,4],[37,1]],[[-17,-18],[42,1]],[[37,14]],[[29,2],[-45,2]],[[-5,-58]],[[-3,-33],[-42,-18],[38,-19]],[[-5,-67],[-1,-23],[-10,12]],[[0,-12],[-31,-12],[35,-79]],[[0,-43],[-29,-47],[0,-2]],[[-15,-51],[-45,4],[50,-4],[16,-26]]];
      for(const [x,y] of lights[id])light(x,y,id===8||id===6?26:13);
    }
    return tile;
  }
  window.paintIsle=function(g,{id,t=0,night=false,still=false}){
-   if(!Number.isInteger(id)||id<0||id>8)return;
-   const key=Number(!!night)*9+id;
+   if(!Number.isInteger(id)||id<0||id>9)return;
+   const key=Number(!!night)*10+id;
    if(!cache.has(key))cache.set(key,scenery(id,night));
    if(still)t=0;
    g.save();g.drawImage(cache.get(key),-112,-108,224,176);
@@ -433,6 +467,21 @@
        const x=-5+sin(i*4)*a*21,y=-67-a*35;
        mote(x,y,1.2*(1-a)+.4,i%2?'#ffb42a':'#ff7330');
      }
+   }else if(id===9){
+     const x=52+11*sin(.98*t),y=-88+9*cos(1.36*t);
+     g.strokeStyle='#ffedb8';g.lineWidth=1.25;g.beginPath();g.moveTo(-12,-43);g.quadraticCurveTo(28,-45,x,y);g.stroke();
+     g.translate(x,y);g.rotate(.43+.14*sin(1.74*t));
+     for(let i=0;i<4;i++){
+       g.fillStyle=['#ffa533','#fffbd1','#3495ce','#ff6636'][i];
+       g.beginPath();g.moveTo(0,0);g.lineTo(i<2?18:-18,0);g.lineTo(0,i===0||i===3?-16:27);g.closePath();g.fill();g.stroke();
+     }
+     g.strokeStyle=cream;g.beginPath();g.moveTo(0,27);
+     for(let i=1;i<=9;i++){
+       const a=sin(2*t-i*.7)*i,b=27+i*3.6;
+       g.lineTo(a,b);
+       if(i%3===1){g.fillStyle=i===4?sun:'#ff632b';g.fillRect(a-3,b,6,2.5)}
+     }
+     g.stroke();
    }else if(id===2||id===3||id===8||night){
      for(let i=0;i<13;i++){
        const a=(t*.16+i*.22)%1;

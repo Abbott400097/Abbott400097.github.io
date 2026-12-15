@@ -1,0 +1,112 @@
+/* The three golds are a ticket to the archipelago. */
+#orbit-console .flight-invites{display:none}
+#orbit-console[data-phase=final] .flight-invites{
+ display:flex;gap:8px;align-items:center;justify-content:center;position:absolute;
+ left:50%;translate:-50%;bottom:calc(100% + 12px);
+}
+#orbit-console[data-phase=final] .flight-invites #mirror-invite{
+ position:relative;left:auto;translate:none;bottom:auto;
+}
+#orbit-console #orbit-ticket{
+ display:flex;gap:8px;background:#ffe08a;color:#2b1b23;font:560 14px/1 var(--sans);
+ padding:0 17px;height:42px;box-shadow:0 4px 28px #f7732224;
+}
+#orbit-ticket svg,#air-log svg,#postcard-link svg{width:1.2em;height:1.2em;flex:none}
+#orbit-console #orbit-ticket[hidden],#connections #kite-cay[hidden]{display:none}
+#orbit-ticket:hover svg,#air-log button:hover svg{transform:rotate(-12deg) translateY(-1px)}
+@media(max-width:760px){
+ #orbit-console[data-phase=final] .flight-invites{left:calc(50% + 22px);bottom:calc(100% + 6px)}
+ #orbit-console #orbit-ticket{padding:0 12px;font-size:12px;height:36px}
+ #orbit-console[data-phase=final] .flight-invites.has-ticket #mirror-invite{gap:6px;font-size:0}
+ .has-ticket #mirror-invite:after{content:"Use your hand";font-size:12px}
+ .has-ticket #mirror-invite:lang(zh):after{content:"手势挑战"}
+ .has-ticket #mirror-invite svg:last-child{display:none}
+}
+@media(max-width:359px){
+ #orbit-console[data-phase=final] .flight-invites,#orbit-console #orbit-ticket{gap:4px}
+ #orbit-console #orbit-ticket,#orbit-console[data-phase=final] .flight-invites.has-ticket #mirror-invite{padding:0 9px}
+}
+#connections{--starlight:#ae440f}
+[data-theme=dark] #connections{--starlight:#ffd37e}
+.star-record{order:2;margin:14px 0 0;width:min(100%,32em)}
+.star-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.star-actions output{font:400 clamp(10px,.79vw,14px)/1.4 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+#connections #postcard-link{display:flex;align-items:center;gap:.54em;min-height:34px;color:var(--orbit-paint);font:500 clamp(13px,1vw,18px)/1.2 var(--sans)}
+#connections .complete #postcard-link,#connections #postcard-link:hover{color:var(--starlight)}
+#postcard-link svg,#air-log svg,#orbit-ticket svg{transition:transform .35s var(--ease)}
+#postcard-link:hover svg{transform:translateY(-3px) rotate(-10deg)}
+.star-notes{display:grid;position:relative;grid-template-columns:repeat(10,1fr);height:44px;isolation:isolate}
+.star-notes>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
+.star-notes polyline{fill:none;stroke:var(--muted);opacity:.5;vector-effect:non-scaling-stroke;stroke-dasharray:2 4}
+.star-notes polyline+polyline{stroke:var(--starlight);opacity:.58;stroke-dasharray:none}
+.star-notes button{position:relative;min-width:0;color:var(--muted)}
+.star-notes span,.star-notes span:after{position:absolute;top:var(--y);left:50%;translate:-50% -50%;transition:all .26s var(--ease)}
+.star-notes span{width:10px;height:10px;border:1px solid currentColor;background:var(--paper);border-radius:50%}
+.star-notes span:after{content:"";top:50%;height:4px;width:4px;background:currentColor;border-radius:100%}
+.star-notes button:is(:hover,:focus-visible,[data-current]) span{width:21px;height:21px;color:var(--orbit-paint)}
+.star-notes button.lit span{width:25px;height:25px;border-color:transparent;background:transparent;color:var(--starlight)}
+.star-notes button.lit span:after{
+ height:19px;width:17px;border-radius:0;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,38% 61%,0 50%,38% 38%);
+}
+.star-notes button.lit:is(:hover,:focus-visible,[data-current]) span{border-color:currentColor;scale:1.16}
+#connections #kite-cay{position:absolute;display:grid;place-items:center;color:var(--starlight);font:450 12px/1.2 var(--mono);z-index:3;min-width:68px}
+#kite-cay svg{width:clamp(76px,7.5vw,132px);transition:transform .46s var(--ease);overflow:visible}
+#kite-cay:is(:hover,:focus-visible) svg{transform:scale(1.17) rotate(-12deg)}
+#air-log{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(12px,1.5vw,24px);margin-top:4px}
+#air-log button{display:flex;align-items:center;gap:.49em;min-height:38px;font:500 clamp(13px,1.04vw,18px)/1.38 var(--sans);text-align:left;color:var(--air)}
+#air-log #play-signal,#air-log svg,#air-log button:is(:hover,[aria-pressed=true]){color:var(--starlight)}
+#air-log button:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){
+ .star-record{width:100%;margin:0 0 12px}
+ #connections[data-view=flight] #kite-cay{display:none}
+ #connections #kite-cay{font-size:10px;min-width:48px}
+ #kite-cay svg{width:clamp(50px,16vw,74px)}
+ .star-notes button.lit span{width:22px;height:22px}
+ #air-log button{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.frozen) #orbit-ticket{animation:stamp .55s var(--ease)}
+ html:not(.frozen) #kite-cay svg>g{animation:cay-orbit 6.4s ease-in-out infinite alternate;transform-origin:53px 39px}
+ html:not(.frozen) #kite-cay svg>path{animation:wake-star 2.1s ease-in-out infinite alternate}
+ html:not(.frozen) .complete #postcard-link svg{animation:envelope-land 1.25s var(--ease)}
+}
+@keyframes cay-orbit{from{rotate:-12deg;translate:0 -3px}to{rotate:12deg;translate:0 3px}}
+@keyframes wake-star{from{opacity:.44}to{opacity:1}}
+@keyframes envelope-land{from{transform:translate(-54px,-19px) rotate(-25deg);opacity:0}60%{transform:translate(6px,0) rotate(18deg);opacity:1}}
+
+@media(min-width:761px){#connections #flight{scroll-margin-top:clamp(76px,10svh,134px)}}
+#signal-film{
+ width:100vw;height:100dvh;max-height:none;max-width:none;background:#071b3a;
+ color:#fff5d7;border:none;box-shadow:none;overflow:hidden;animation:none;margin:0;
+}
+#signal-film::backdrop{background:#071327}
+#signal-film canvas{position:absolute;inset:0;height:100%;width:100%}
+#signal-film header{position:absolute;left:5vw;top:7svh;pointer-events:none}
+#signal-film header span{font:500 clamp(10px,1vw,15px)/1 var(--mono);text-transform:uppercase;letter-spacing:.16em;color:#ffdb98;white-space:pre}
+#signal-film h2{margin:.21em 0;font:400 min(6vw,11svh)/.93 Title,var(--serif);letter-spacing:-.04em}
+#signal-film h2 em{display:block;font:italic 1.14em/1 Instrument,serif}
+#signal-film h2:lang(zh){font:400 min(5.8vw,9svh)/1.3 Song,serif;letter-spacing:.1em}
+#signal-film button{
+ position:relative;min-height:44px;border:1px solid #ffe5ae88;border-radius:40px;
+ padding:.7em 1.25em;font:500 clamp(13px,1.15vw,18px)/1.2 var(--sans);background:#0a1c3ca8;
+}
+#signal-film .signal-close{position:absolute;top:clamp(12px,5svh,48px);right:4vw;width:44px;padding:0;font:300 28px/1 var(--sans)}
+#signal-film .signal-buttons{position:absolute;bottom:max(5svh,env(safe-area-inset-bottom));right:4vw;display:flex;gap:10px;align-items:center}
+#signal-film .signal-home,#signal-film button:hover{background:#ffe6a8;color:#082241}
+@media(max-aspect-ratio:6/5){
+ #signal-film header{top:4svh;left:6vw}
+ #signal-film h2{font-size:min(10vw,7svh)}
+ #signal-film h2 em{display:inline}
+ #signal-film h2:lang(zh){font-size:min(9vw,6svh)}
+ #signal-film .signal-buttons{width:100%;right:0;justify-content:center}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #signal-film .signal-buttons{flex-direction:column}
+ #signal-film button{font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #signal-film[open] header{animation:signal-letter .86s var(--ease)}
+ #signal-film .signal-home{transition:color .38s,background .38s}
+ #signal-film:not(.delivered) .signal-home{background:#0a1c3cbd;color:#ffe6a8}
+}
+@keyframes signal-letter{from{opacity:0;transform:translateY(12px)}}

@@ -72,7 +72,7 @@
    return labels.some(k=>x>k.x-23&&x<k.right+23&&y>k.a-17&&y<k.b+17)
      ||painted.some(n=>hypot(n.x-x,n.y-y)<n.radius+17);
  }
- const gold=()=>Number(root.dataset.gold)||0;
+ const gold=()=>window.voyage?.rank||Number(root.dataset.gold)||0;
  function ready(p){
    setSurvey(false);probe=0;
    energy=.6;
@@ -456,7 +456,7 @@
  }
  function flyable(e){
    return e.isPrimary&&!obscured()&&e.clientY>=bar&&
-     !e.target.closest('.mast,.catalog,.orrery,.view-choice,#old-well,.tool-jump,#run-switch,#airway,#route-switch,.flight-note')&&
+     !e.target.closest('.mast,.catalog,.orrery,.view-choice,#old-well,.tool-jump,#run-switch,#airway,#route-switch,.flight-note,#air-log,#kite-cay,#postcard-link,.star-notes')&&
      (about.contains(e.target)||host.contains(e.target)||footer.contains(e.target)||e.target.matches('main,body,html'));
  }
  function store(p){

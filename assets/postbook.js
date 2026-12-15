@@ -65,6 +65,7 @@
      }
      g.restore();
    }
+   if(window.voyage?.rank>=2)window.cloudRun?.chart(g,night,world.stage,1350,950,true);
    g.translate(world.x/2,world.y/2);g.rotate(world.yaw);
    g.shadowColor='#092130';g.shadowBlur=16;
    g.fillStyle='#ff9864';g.strokeStyle='#fff3d9';g.lineWidth=3;

@@ -30,18 +30,28 @@ window.airMail=function({ready,cue,still}){
  const dataKey='bl2-post-v1',nodes=new Set(),keys=new Set(),dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
  let stored={};
  try{stored=JSON.parse(localStorage.getItem(dataKey))||{}}catch{}
- let unlocked=stored.night===true,night=unlocked&&stored.current===1;
+ const course=window.cloudRun;
+ const rank=()=>window.voyage?.rank??(Number(root.dataset.gold)||0);
+ const available=()=>!!course&&rank()>=2;
+ let unlocked=stored.night===true||rank()>=3,night=unlocked&&stored.current===1;
  const valid=(v,lo,hi,fallback)=>Number.isFinite(v)?clamp(v,lo,hi):fallback;
  const worlds=positions.map((locations,i)=>{
    const prev=stored['w'+i]||{},found=Array.isArray(prev.stamps)?prev.stamps:[];
    const isles=locations.map(([x,y],id)=>({id,x,y,found:found.includes(id)&&(id!==8||locations.slice(0,8).every((_,j)=>found.includes(j)))}));
-   return {isles,x:valid(prev.x,28,2672,i?1190:1300),y:valid(prev.y,28,1872,i?856:1030),
+   return {isles,stage:Number.isInteger(prev.stage)?clamp(prev.stage,0,4):0,x:valid(prev.x,28,2672,i?1190:1300),y:valid(prev.y,28,1872,i?856:1030),
      yaw:valid(prev.yaw,-PI,PI,i?-2.71:-3),explored:new Set(Array.isArray(prev.tiles)?prev.tiles.filter(n=>Number.isInteger(n)&&n>=0&&n<513):[])};
  });
  let world=worlds[+night],t=0,last=0,frame=0,lastSave=0,dirty=false,state='idle',visible=false;
  let w=0,h=0,zoom=1,cx=0,cy=0,bank=0,vx=0,vy=0,boost=0,cool=0,press=null,destination=null;
  let wake=[],burst=null,pointed=-1,focused=-1,flyTime=0,armScroll=0,elapsed=0,bookChoice=0;
+ let guiding=false,flash=null,tailwind=0;
+ const hot={x:-100,y:-100};
+ const nextGate=()=>available()&&world.stage<4?course.point(night,world.stage):null;
  const active=()=>state==='live';
+ const syncMusic=()=>{
+   const value=String(active()&&night&&!blocked());
+   if(root.dataset.nightFlying!==value)root.dataset.nightFlying=value;
+ };
  const found=()=>world.isles.filter(p=>p.found).length;
  const open=p=>p.id<8||found()>=8;
  const distance=p=>hypot(p.x-world.x,p.y+26-world.y);
@@ -50,7 +60,7 @@ window.airMail=function({ready,cue,still}){
  const point=()=>world.isles[pointed]||nearest(p=>!p.found);
  function save(){
    const data={night:unlocked,current:+night};
-   worlds.forEach(({isles,x,y,yaw,explored},i)=>data['w'+i]={stamps:isles.filter(p=>p.found).map(p=>p.id),x,y,yaw,tiles:[...explored]});
+   worlds.forEach(({isles,x,y,yaw,explored,stage},i)=>data['w'+i]={stage,stamps:isles.filter(p=>p.found).map(p=>p.id),x,y,yaw,tiles:[...explored]});
    try{localStorage.setItem(dataKey,JSON.stringify(data))}catch{}
    dirty=false;lastSave=t;
  }
@@ -62,24 +72,32 @@ window.airMail=function({ready,cue,still}){
  function caption(){
    const p=point(),n=found(),near=nearest(()=>true);
    const origin=night?T('Night flight','星夜航线'):T('Day flight','晴空航线');
-   const guidance=n===9&&pointed<0?T('All nine stamps · Open your album','九枚邮票已集齐 · 打开邮册'):
+   const gate=nextGate();
+   const runCaption=gate?(world.stage===3?T('Kite Cay','风筝岛'):T('Gate ','风门 ')+(world.stage+1)+' / 3')+'  ·  '+direction({x:gate.x,y:gate.y-26}):'';
+   const guidance=flash?.done?T('Kite Cay · Route complete','风筝岛 · 穿云航线完成'):guiding&&gate?runCaption:n===9&&pointed<0?T('All nine stamps · Open your album','九枚邮票已集齐 · 打开邮册'):
     focused>=0?name(focused):p?direction(p)+'  ·  '+(pointed<0?T('Uncharted island','未知岛屿'):name(p.id)):origin;
    const txt=active()?guidance:origin+'  ·  '+(near&&distance(near)<190?name(near.id):T('At sea','海上'));
    const label=$('#chart-caption');
    if(label.textContent!==txt)label.textContent=txt;
    const line=$('.sky-legend');
-   const message=(flyTime<4&&focused<0&&active())?$('#flight-description').textContent:txt;
+   const message=(!guiding&&flyTime<4&&focused<0&&active())?$('#flight-description').textContent:txt;
    if(line.textContent!==message)line.textContent=message;
  }
  function ui(){
    const n=found(),live=active();
+   syncMusic();
+   host.dataset.gates=available()?world.stage:0;
+   host.dataset.cloudRun=String(guiding&&!!nextGate());
    insetLayout();buttonName(insetButton,T('Open sea chart · M','打开海图 · M'));
    host.dataset.flight=state;host.dataset.route=night?'night':'day';
    sky.toggleAttribute('data-flying',live);sky.dataset.stamps=n;
    const start=live?T('Pause','暂停'):state==='pause'||n?T('Resume','继续探索'):T('Explore','去探索');
    go.querySelector('span').textContent=start;
    go.querySelector('path').setAttribute('d',live?'M8 4v16m8-16v16':'M3 10.5 21 3 14 21l-3.6-8.1Z M10.4 12.9 21 3');
-   const hint=live?T('Hold to steer · Tap an island to land','按住领航，点按岛屿降落'):
+   const hint=live?(guiding&&nextGate()?
+     T('Tap the gold marker or press R for the next stop.','点按金色标记或按 R 飞向下一站。'):
+     nextGate()&&pointed<0?T('Tap gold gates to reach Kite Cay · R to fly','点金色风门前往风筝岛 · R 键领航'):
+     T('Hold to steer · Ride the wind arrows for speed','按住领航，顺着风向箭头飞行可加速。')):
     state==='pause'?T('Flight paused. Your stamps are safe.','飞行已暂停，邮票已保存。'):
     T('Find hidden letters and collect island stamps.','飞越群岛，找到藏起来的信封，收集邮票。');
    $('#flight-description').textContent=hint;
@@ -92,7 +110,8 @@ window.airMail=function({ready,cue,still}){
    swap.textContent=night?T('☀ Day flight','☀ 晴空航线'):T('☾ Night flight','☾ 星夜航线');
    wide.setAttribute('aria-label',T('Air Mail · Full map','纸翼飞行 · 大地图'));
    canvas.setAttribute('aria-label',T('Fly over the islands','群岛飞行地图'));
-   $('#chart-help').textContent=T('Hold to steer or tap to fly. Use the arrow keys or WASD. Space boosts. B opens the stamp album and M opens the sea chart. Fly over a letter to collect it. Escape leaves the full map or pauses flight.','按住控制方向，点按飞向目的地。方向键或 WASD 飞行，空格加速，B 打开邮册，M 查看海图。飞过信封收集邮票，Esc 退出大地图或暂停。');
+   $('#chart-help').textContent=T('Hold to steer or tap to fly. Use the arrow keys or WASD. Space boosts. B opens the stamp album and M opens the sea chart. Fly over a letter to collect it. Escape leaves the full map or pauses flight.','按住控制方向，点按飞向目的地。方向键或 WASD 飞行，空格加速，B 打开邮册，M 查看海图。飞过信封收集邮票，Esc 退出大地图或暂停。')+
+    (available()?T(' Press R to fly to the next gold gate, then Kite Cay.','按 R 飞向下一座金色风门，穿过三座风门后前往风筝岛。'):'');
    caption();
  }
  function announce(txt){$('#post-notice').textContent=txt}
@@ -110,6 +129,31 @@ window.airMail=function({ready,cue,still}){
    announce(name(p.id)+' · '+n+'/9'+(n===8?T(' · Golden Bough and night flight unlocked',' · 金枝岛和星夜航线已开启'):''));
    if(!still())album.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:460,delay:1120});
  }
+ function direct(){
+   const gate=nextGate();if(!gate)return;
+   guiding=true;pointed=-1;
+   destination=dest(gate.x,gate.y);keys.clear();press=null;
+   ui();schedule();
+ }
+ document.addEventListener('voyage-next',()=>{
+   if(!nextGate()||blocked())return;
+   if(!active())launch(false);
+   direct();canvas.focus({preventScroll:true});
+ });
+ function cross(){
+   const p=nextGate();if(!p||hypot(world.x-p.x,world.y-p.y)>(world.stage===3?59:46))return;
+   world.stage++;const done=world.stage===4;
+   flash={p,at:t,done};guiding=!done;pointed=-1;
+   save();ui();
+   if(done){
+     cue('final');announce(T('Cloud Run complete. Welcome to Kite Cay!','穿云航线完成，欢迎来到风筝岛！'));
+     window.voyage?.completeRoute();
+   }else{
+     cue('gate',world.stage);
+     announce(T('Gate ','通过风门 ')+world.stage+' / 3 · '+
+       (world.stage===3?T('Fly to Kite Cay','飞向风筝岛'):T('Follow the gold arrow','跟随金色箭头')));
+   }
+ }
  function mark(){
    const a=Math.floor(world.x/100),b=Math.floor(world.y/100);
    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -117,11 +161,11 @@ window.airMail=function({ready,cue,still}){
    }
  }
  function clear(){
-   keys.clear();press=destination=null;vx=vy=boost=bank=0;wake=[];
+   keys.clear();press=destination=null;vx=vy=boost=bank=tailwind=0;wake=[];
  }
  function cameraReset(){
    cx=world.x;cy=world.y;
-   if(!found()&&!night&&state==='idle'){cx=1164;cy=960}
+   if(!found()&&!night&&state==='idle'){cx=available()?1248:1164;cy=960}
    zoom=scale();
  }
  function scale(){
@@ -153,17 +197,45 @@ window.airMail=function({ready,cue,still}){
  function pause(quiet=false){
    if(!active())return;
    const r=sky.getBoundingClientRect(),offset=project(world.x,world.y);
-   state='pause';clear();burst=null;save();ui();render();
+   state='pause';clear();burst=flash=null;save();ui();render();
    ready(r.width?{x:r.x+offset.x,y:r.y+offset.y,yaw:world.yaw}:null);
    if(!quiet)go.focus({preventScroll:true});
    schedule();
  }
  function change(){
    if(!unlocked)return;
-   clear();night=!night;world=worlds[+night];pointed=focused=-1;burst=null;cool=0;
+   clear();night=!night;world=worlds[+night];pointed=focused=-1;burst=flash=null;cool=0;guiding=available()&&world.stage>0&&world.stage<4;
    state='live';flyTime=0;ready(null);cameraReset();save();ui();mark();
    canvas.focus({preventScroll:true});cue('open');schedule();
  }
+ document.addEventListener('voyage-change',()=>{
+   if(rank()>=3&&!unlocked){unlocked=true;save()}
+   if(!available())guiding=false;
+   if(state==='idle')cameraReset();
+   ui();schedule();
+ });
+ document.addEventListener('voyage-launch',e=>{
+   const mode=e.detail?.mode;
+   if(!['night','day','route'].includes(mode))return;
+   if(mode==='night'&&!unlocked||mode==='route'&&!available())return;
+   if(book.open)book.close();
+   if(mode!=='route'&&night!==(mode==='night'))change();
+   clear();burst=flash=null;pointed=focused=-1;cool=0;
+   guiding=mode==='route';
+   if(guiding){
+     if(world.stage===4)world.stage=0;
+     // Re-enter the last checkpoint. Day and night keep independent journals.
+     const start=world.stage?course.point(night,world.stage-1):course.start(night);
+     const gate=nextGate();
+     world.x=start.x;world.y=start.y;world.yaw=atan2(gate.y-start.y,gate.x-start.x);
+     mark();save();
+   }
+   launch(false);armScroll=performance.now()+1600;
+   cameraReset();layout();ui();canvas.focus({preventScroll:true});
+   if(guiding)announce(T('Cloud Run. Tap three gold gates, then land on Kite Cay. Press R for each stop.',
+     '穿云航线。依次点按三座金色风门，再降落风筝岛。按 R 可飞往下一站。'));
+   schedule();
+ });
  function resizeMap(){
    if(wide.open){wide.close();return}
    clear();wide.append(sky);wide.showModal();launch(false);ui();layout();canvas.focus({preventScroll:true});
@@ -183,7 +255,11 @@ window.airMail=function({ready,cue,still}){
  const dest=(x,y)=>({x:clamp(x,28,2672),y:clamp(y,28,1872)});
  function aim(x,y){
    const wx=cx+(x-w/2)/zoom,wy=cy+(y-h/2)/zoom;
+   const gate=nextGate();
+   if(gate&&(hypot(wx-gate.x,wy-gate.y)<(world.stage===3?105:max(52,31/zoom))||
+      (guiding&&hypot(x-hot.x,y-hot.y)<31))){direct();return}
    const island=world.isles.find(p=>open(p)&&hypot((wx-p.x)*.86,wy-p.y)<115);
+   if(island&&guiding){guiding=false;ui()}
    destination=island?dest(island.x,island.y+26):dest(wx,wy);
 
  }
@@ -213,6 +289,10 @@ window.airMail=function({ready,cue,still}){
    const k=e.key.length===1?e.key.toLowerCase():e.key;
    if(k==='Escape'&&!wide.open){e.preventDefault();pause();return}
    if(k==='b'||k==='m'){e.preventDefault();showBook(k==='m');return}
+   if(k==='r'&&nextGate()){
+     e.preventDefault();if(e.repeat)return;
+     if(!active())launch(false);direct();return;
+   }
    if(!dirs[k]&&![' ','Enter'].includes(k))return;
    e.preventDefault();
    if(!active())launch(false);
@@ -246,7 +326,10 @@ window.airMail=function({ready,cue,still}){
      if(!cool)gust.setAttribute('aria-disabled','false');
    }
    if(boost>0&&!dir){ax=cos(world.yaw);ay=sin(world.yaw)}
-   const speed=mag*(boost>0?635:310),ease=1-exp(-dt*(dir?9:12));
+   // Lift only along the intended heading. Releasing the controls stops the plane.
+   const power=course&&(ax||ay)?course.wind(night,available()?world.stage:4,world.x,world.y,ax,ay):0;
+   tailwind+=(power-tailwind)*(1-exp(-dt*14));
+   const speed=mag*(boost>0?635:310+power*185),ease=1-exp(-dt*(dir?9:12));
    vx+=(speed*ax-vx)*ease;vy+=(speed*ay-vy)*ease;boost=max(0,boost-dt);
    const velocity=hypot(vx,vy);
    if(velocity>1){
@@ -267,6 +350,7 @@ window.airMail=function({ready,cue,still}){
    const before=focused;focused=p&&distance(p)<155?p.id:-1;
    if(focused!==before&&focused>=0&&!p.found)cue('armed');
    if(p&&!p.found&&distance(p)<57)collect(p);
+   cross();
    if(dirty&&t-lastSave>1.35)save();
  }
 
@@ -311,6 +395,8 @@ window.airMail=function({ready,cue,still}){
    const r=atlas.getBoundingClientRect(),x=(e.clientX-r.x)/r.width*2700,y=(e.clientY-r.y)/r.height*1900;
    const d=p=>hypot(p.x-x,p.y-y);
    const p=world.isles.filter(open).sort((a,b)=>d(a)-d(b))[0];
+   const gate=nextGate();
+   if(gate&&d(gate)<92){book.close();if(!active())launch();direct();return}
    if(d(p)<305){cue('tick');describe(p.id);switchPage(true)}
  };
  function showBook(map=false){
@@ -345,6 +431,7 @@ window.airMail=function({ready,cue,still}){
    const p=world.isles[bookChoice];book.close();
    if(!active())launch();
    if(open(p)){
+     guiding=false;ui();
      if(p.found){
        world.x=p.x+75;world.y=p.y+73;world.yaw=-2.68;
        pointed=-1;cameraReset();save();cue('open');
@@ -357,11 +444,13 @@ window.airMail=function({ready,cue,still}){
  function render(){
    if(!w||!h||!ctx||!visible&&!wide.open)return;
    const quiet=still();
+   const run=available()?{stage:world.stage,gate:nextGate(),guiding,hot,flash:flash&&{...flash,age:t-flash.at}}:null;
+   hot.x=hot.y=-100;
    window.paintPostMap(ctx,{
      w,h,x:cx,y:cy,t:quiet?0:t,zoom,night,still:quiet,
      isles:world.isles.filter(open),world,focus:point(),pointed,focused,
      playing:active(),wide:wide.open,bank,boost,wake,destination,press,
-     inset,speed:hypot(vx,vy),gold:Number(root.dataset.gold)||0,stampCount:found(),
+     inset,run,tailwind,speed:hypot(vx,vy),gold:rank(),stampCount:found(),
      name,T,burst:burst&&{...burst,age:t-burst.at}
    });
  }
@@ -377,11 +466,12 @@ window.airMail=function({ready,cue,still}){
      const steps=Math.ceil(dt*85);
      for(let i=0;i<steps;i++)step(dt/steps);
      if(burst&&t-burst.at>2.35)burst=null;
+     if(flash&&t-flash.at>(flash.done?3:1.26)){flash=null;caption()}
      elapsed+=dt;
      if(elapsed>.13){caption();elapsed=0}
    }
    render();
-   if(!still()||active()&&(press||keys.size||destination||boost||cool||abs(vx)+abs(vy)>1||burst||abs(zoom-scale())>.002))
+   if(!still()||active()&&(press||keys.size||destination||boost||cool||abs(vx)+abs(vy)>1||burst||flash||abs(zoom-scale())>.002))
      frame=requestAnimationFrame(tick);
  }
  function schedule(){
@@ -401,10 +491,10 @@ window.airMail=function({ready,cue,still}){
  window.addEventListener('pagehide',()=>{if(dirty)save()});
  window.addEventListener('hashchange',()=>{if(book.open)book.close();if(wide.open)wide.close()});
  document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){clear();save()}else schedule();
+   syncMusic();if(document.hidden){clear();save()}else schedule();
  });
  new MutationObserver(()=>{
-   if(blocked())clear();
+   syncMusic();if(blocked())clear();
    else{last=0;schedule()}
  }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
  new MutationObserver(()=>{ui();schedule()}).observe(root,{attributes:true,attributeFilter:['lang','class','data-theme','data-gold']});

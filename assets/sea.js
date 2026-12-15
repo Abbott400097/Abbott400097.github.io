@@ -157,7 +157,8 @@
    r=gen(1097);
    const points=Array.from({length:1830},()=>[r()*w-pad,r()*h-pad,TAU*r(),1+r()*3]);
    const clouds=Array.from({length:52},(_,i)=>[i%8*475+r()*315-430,floor(i/8)*407+r()*216-395,.45+r()*.57,r()*TAU]);
-   clouds.push([889,1076,.64,.37]);
+   clouds.push([889,1076,.64,.37],[1323,765,.52,1.3],[1204,1188,.86,.38],
+      [1030,910,.38,4.35],[1519,625,.56,2.44],[1767,316,.62,3.14],[707,1150,.82,2.91]);
    const foam=sheet(528,330),sea=foam.getContext('2d',{willReadFrequently:true});
    sea.translate(264,165);
    veil(sea,0,0,257,164,night?'#399fbbbf':'#19d1bdcd');
@@ -300,10 +301,10 @@
  }
  function mist(g,time,x,y,layer,inFrame,zoom,data,isles){
    for(let i=0;i<data.clouds.length;i++){
-     const p=data.clouds[i],q=p[2],phase=p[3],k=.09*q;
-     const a=p[0]+87*sin(time*.067+phase)+(p[0]-x)*k,b=p[1]+18*cos(time*.09+phase)+(p[1]-y)*k;
-     const cx=a+(layer?0:29),cy=b+(layer?0:43);
-     if(!inFrame(cx,cy,195))continue;
+     const p=data.clouds[i],q=p[2],phase=p[3],k=.03+q*q*.31;
+     const a=p[0]+87*sin(time*(.05+.06*q)+phase)+(p[0]-x)*k,b=p[1]+18*cos(time*.09+phase)+(p[1]-y)*k;
+     const cx=a+(layer?0:29*q),cy=b+(layer?0:55*q);
+     if(!inFrame(cx,cy,200))continue;
      const safe=cut((Math.hypot((a-x)*zoom,(b-y)*zoom)-48)/105);
      const opacity=.27+.73*openSea(isles,a,b,95),bank=data.banks[i%3];
      g.globalAlpha=layer?(.12+.73*safe)*opacity:.24;

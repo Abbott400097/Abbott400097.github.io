@@ -39,8 +39,8 @@
    const nose=p(1.2,0,0),spine=p(-.60,.14,0),fin=p(-.72,.40,0);
    const faces=[],top=light>=0;
    const paper=prize?['#fffbe4','#fff0b7','#efd275']:top?['#fffdfa','#f4f5ed','#bad8f8']:['#effbff','#c6e1ff','#75a6e1'];
-   const cold=prize?['#ffec8e','#ffba36','#e67720']:['#94eaff','#499eff','#2357c6'];
-   const warm=prize?['#fff8b1','#ffc234','#e58312']:['#ffdc9a','#ff9542','#fa5526'];
+   const cold=gold===1?['#85edff','#24bdf4','#1463cd']:gold===2?['#65bbff','#2358b3','#112762']:prize?['#ffec8e','#ffba36','#e67720']:['#94eaff','#499eff','#2357c6'];
+   const warm=gold===2?['#a6eaff','#348ede','#1a44b0']:prize?['#fff8b1','#ffc234','#e58312']:['#ffdc9a','#ff9542','#fa5526'];
    const deep=prize?'#a14a09':'#132e6c',edge=prize?'#fff1b2':'#eefaff';
    const fine=max(.47,min(size*.005,1.15));
    function line(points,color,width=fine){
@@ -198,9 +198,17 @@
          facet([ridge,end,project([-.77,-.1,.88*side])],enamel);
          facet([root,notch,project([-.83,-.07,.34*side])],far?bronze:sun,goldEdge);
        }
-       const paper=gilded?(far?sun:['#fff9d1','#ffdf6f','#ffaf26']):far?silver:pearl;
+       const paper=gilded?(far?sun:['#fff9d1','#ffdf6f','#ffaf26']):rank===1?(far?sky:ivory):far?silver:pearl;
        face([tip,wing,fold],rank===2?(far?enamel:['#8dfaff','#56afff','#164391']):paper,paperEdge,([a,b,c])=>{
          const at=(u,v)=>mix(mix(b,c,v),a,u);
+         if(rank===1){
+           // Wrap the blue and orange print around the crease of each wing.
+           facet([a,b,at(.05,.47)],far?tangerine:sky,paperEdge);
+           facet([b,c,at(.33,.64),at(.12,.05)],far?keel:tangerine);
+           facet([at(.07,.1),at(.11,.12),at(.25,.98),at(.19,.98)],'#ffefb8');
+           line([a,c],far?'#ef933c':'#2483d1',stroke);
+           return;
+         }
          // Gilded leading edge, bevel and a small exposed paper return.
          facet([a,b,at(.02,.23)],foil,goldEdge);
          facet([at(.08,.22),at(.15,.2),at(.56,.94)],rank===1?'#c76822':'#fff8d6');

@@ -2,9 +2,9 @@
    the audio clock. Sound is synthesized locally after a visitor interacts. */
 window.portfolioSound=function(){
   'use strict';
-  let ctx,fx,wing,bed,duck,master,noise,room,impulse;
+  let ctx,fx,wing,finale,bed,night,duck,master,noise,room,impulse;
   let enabled=false,musical=false,away=false,active=false,clock=null,sleep;
-  let bar=0,next=0,step=0;
+  let bar=0,passage=0,afterDark=false,next=0,step=0;
   const voices=new Set(),last=new Map();
   const freq=n=>440*2**((n-69)/12);
   const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
@@ -18,6 +18,8 @@ window.portfolioSound=function(){
     fx=gain(1);bed=gain(0);duck=gain(1);master=gain(0);
     // A cancelled ascent can fade without cutting other effects or music.
     wing=gain(1);wing.connect(fx);
+    finale=gain(1);finale.connect(fx);
+    night=gain(0);night.connect(duck);
     const sum=gain(1),comp=ctx.createDynamicsCompressor();
     comp.threshold.value=-16;comp.knee.value=8;comp.ratio.value=5;
     comp.attack.value=.003;comp.release.value=.18;
@@ -51,14 +53,15 @@ window.portfolioSound=function(){
   }
   function ramp(node,v,seconds){
     const a=node.gain,t=ctx.currentTime;
-    if(a.cancelAndHoldAtTime)a.cancelAndHoldAtTime(t);
+    // Anchor a fresh fade now, even when the last envelope finished long ago.
+    if(a.cancelAndHoldAtTime){a.cancelAndHoldAtTime(t);a.setValueAtTime(a.value,t)}
     else{const hold=a.value;a.cancelScheduledValues(t);a.setValueAtTime(hold,t)}
     a.linearRampToValueAtTime(v,t+seconds);
   }
-  function hush(bus){
+  function hush(bus,fade=.025){
     for(const voice of voices){
       if(bus&&voice.bus!==bus)continue;
-      voice.src.stop(ctx.currentTime+(bus===bed?.24:bus===wing?.04:.025));
+      voice.src.stop(ctx.currentTime+fade);
       voices.delete(voice);
     }
   }
@@ -78,7 +81,7 @@ window.portfolioSound=function(){
     const env=gain(0);node.connect(env);
     env.gain.setValueAtTime(0,t);
     env.gain.linearRampToValueAtTime(level,t+attack);
-    if(bus===bed&&attack>.4){
+    if((bus===bed||bus===night||bus===finale)&&attack>.4){
       env.gain.linearRampToValueAtTime(level*.71,t+len*.65);
       env.gain.linearRampToValueAtTime(0,end);
     }else env.gain.exponentialRampToValueAtTime(.00001,end);
@@ -120,11 +123,47 @@ window.portfolioSound=function(){
     [38,49,54,57,73,76],[42,49,57,64,69,78],
     [31,50,54,59,74,83],[33,52,59,61,81,76]
   ];
+  // A second eight-bar phrase in the same key and tempo. The low voices
+  // move in half notes. A triplet figure answers the three flight gates.
+  const nocturne=[
+    [35,50,57,61, 74,78,81,78,73],[31,50,54,59, 71,74,78,81,83],
+    [38,49,54,57, 81,78,76,74,69],[33,52,59,61, 73,76,81,76,71],
+    [42,49,57,64, 69,73,76,81,78],[40,50,55,59, 76,79,83,86,81],
+    [31,47,54,57, 83,81,78,74,71],[38,50,57,64, 69,74,78,76,74]
+  ];
+  const nightFlight=()=>window.voyage?.rank===3&&document.documentElement.dataset.nightFlying==='true';
+  function moonlight(start,beat){
+    const chord=nocturne[passage++%nocturne.length];
+    for(let i=0;i<4;i++){
+      const side=[0,-.42,.4,-.14][i],at=start+.134*i;
+      note(freq(chord[i]),i?.018:.036,5.4*beat,at,1.001,side,'sine',.76,night);
+      if(i)note(freq(chord[i])*.996,.01,4.9*beat,at+.15,1.002,-side,'sine',1.07,night);
+    }
+    // Space the high notes unevenly, leaving room for the collect sounds.
+    const steps=passage%2?[0,2,3,7,9]:[1,3,5,6,10];
+    steps.forEach((pulse,i)=>{
+      const at=start+pulse*beat/3,side=[-.34,.08,.42,.15,-.36][i],f=freq(chord[i+4]);
+      note(f,i===2?.047:.034,2*beat,at,.999,side,'sine',.022,night);
+      note(f*2.005,.008,.63,at,1,-side,'sine',.006,night);
+    });
+    note(freq(chord[2]),.032,1.65*beat,start+beat*2,1,-.12,'sine',.045,night);
+  }
   function compose(){
     if(!active||!musical)return;
     const beat=60/69,now=ctx.currentTime;
+    // Switch on the existing audio clock, including entry midway through a
+    // bar. Only the incoming score keeps scheduling notes during the fade.
+    const dark=nightFlight();
+    if(dark!==afterDark){
+      const outgoing=afterDark?night:bed;
+      ramp(outgoing,0,.78);hush(outgoing,.8);
+      afterDark=dark;
+      ramp(dark?night:bed,.34,.86);
+      next=now+.035;
+    }
     if(next<now)next=now+.04;
     if(next-now>.6)return;
+    if(afterDark){moonlight(next-now,beat);next+=4*beat;return}
     const chord=score[bar%score.length],alt=(bar>>3)%2;
     chord.slice(0,4).forEach((n,i)=>{
       const side=[0,-.52,.42,-.17][i],a=i?.019:.036;
@@ -143,9 +182,11 @@ window.portfolioSound=function(){
   function syncMusic(){
     if(!active)return;
     if(musical&&clock===null){
-      ramp(bed,.34,.42);next=ctx.currentTime+.04;compose();clock=setInterval(compose,240);
+      afterDark=nightFlight();
+      ramp(afterDark?night:bed,.34,.42);next=ctx.currentTime+.04;compose();clock=setInterval(compose,240);
     }else if(!musical&&clock!==null){
-      clearInterval(clock);clock=null;ramp(bed,0,.22);hush(bed);
+      clearInterval(clock);clock=null;
+      for(const bus of [bed,night]){ramp(bus,0,.22);hush(bus,.24)}
     }
   }
   function sync(){
@@ -161,7 +202,7 @@ window.portfolioSound=function(){
       }
     }else{
       active=false;last.clear();clearInterval(clock);clock=null;
-      ramp(master,0,.018);ramp(bed,0,.018);hush();
+      ramp(master,0,.018);ramp(bed,0,.018);ramp(night,0,.018);hush();
       sleep=setTimeout(()=>{if(!active)ctx.suspend().catch(()=>{})},65);
     }
   }
@@ -172,7 +213,7 @@ window.portfolioSound=function(){
       // Switching off effects also stops scheduled notes during music.
       if(active){
         ramp(fx,effects?1:0,.016);
-        if(!effects){hush(fx);hush(wing);last.clear();ramp(duck,1,.045)}
+        if(!effects){hush(fx);hush(wing,.04);hush(finale);last.clear();ramp(duck,1,.045)}
       }
       return true;
     }catch{
@@ -231,13 +272,38 @@ window.portfolioSound=function(){
       note(freq(pitch-12),.051,.33,.001,1,side,'sine',.009);
     }
   }
+  // This one-bar reprise is an effect. It never starts the music transport.
+  function homecoming(){
+    hush(finale);
+    ramp(finale,1,.012);
+    const beat=60/69;
+    for(const [pitch,side,offset,volume] of [[38,0,0,.044],[57,-.36,.08,.031],[66,.33,.19,.025],[71,-.19,.55,.016]]){
+      note(freq(pitch),volume,4*beat-offset,offset,1.001,side,'sine',.64,finale);
+    }
+    // Echo the orbit melody. A quiet answering octave resolves over the pad.
+    const phrase=[62,69,74,78,81,76,78,86];
+    const pulse=[0,1,2,3,4,6,7,9];
+    phrase.forEach((n,i)=>{
+      const t=pulse[i]*beat/3,side=.44*Math.sin(i*1.45-.6);
+      note(freq(n),i===7?.068:.078,1.51,t,.999,side,'sine',.012,finale);
+      note(freq(n)*2.003,.015,.54,t,.998,-side,'sine',.004,finale);
+    });
+    bell(74,.052,1.24,3*beat+.064,-.17,finale);
+    note(freq(50),.075,1.33,3*beat,1,0,'sine',.022,finale);
+    air(540,.083,.91,2*beat,5.8,.11,.57,finale);
+  }
   function cue(name,level=1,pan=0){
     if(!active)return;
     const t=ctx.currentTime;
     if(name==='ascent-cancel'){
-      ramp(wing,0,.035);hush(wing);
+      ramp(wing,0,.035);hush(wing,.04);
       last.delete('ascent-wing');last.delete('ascent-lift');last.delete('ascent-land');
       if(musical)ramp(duck,1,.16);
+      return;
+    }
+    if(name==='voyage-stop'){
+      ramp(finale,0,.055);hush(finale,.061);
+      if(last.delete('voyage-finale')&&musical)ramp(duck,1,.26);
       return;
     }
     if(name==='map-note'||name==='map-coda'){
@@ -246,6 +312,26 @@ window.portfolioSound=function(){
     const interval=name==='map-turn'?.105:name==='map-tool'?.16:name==='tick'?.055:.085;
     if(t-(last.get(name)??-1)<interval)return;
     last.set(name,t);
+    if(name==='voyage-star'){
+      const step=clamp(Math.round(Number(level)||1),1,10)-1;
+      const f=freq([62,64,66,69,71,74,76,78,81,86][step]),side=clamp(Number(pan)||0,-.72,.72);
+      note(f,.085,.65,0,.998,side,'sine',.006);
+      note(f*2.002,.021,.26,0,.997,-side*.4,'sine',.003);
+      return;
+    }
+    if(name==='voyage-route'){
+      note(freq(50),.082,1.1,0,1,0,'sine',.014);
+      chime([69,74,81],.079,.93,.106,.018);
+      return;
+    }
+    if(name==='voyage-finale'){
+      if(musical){
+        ramp(duck,.3,.09);
+        duck.gain.setValueAtTime(.3,t+2.58);
+        duck.gain.linearRampToValueAtTime(1,t+3.62);
+      }
+      homecoming();return;
+    }
     if(name.startsWith('map-')){mapTone(name,level,pan);return}
     if(name==='draft'){tap(0,.17,1+level*.12,pan);return}
     if(name==='seat'){

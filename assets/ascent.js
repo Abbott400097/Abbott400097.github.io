@@ -44,7 +44,7 @@ function takeoff(event){
  const nearby=origin&&Math.hypot(origin.x-launchX,origin.y-launchY)<min(215,.29*w);
  const start=nearby&&origin.x>=0&&origin.x<=w&&origin.y>=0&&origin.y<=h?origin:
    {x:launchX,y:launchY,yaw:-PI/2,bank:0,tilt:0,clock:0,energy:.24,ink:1,size:b.width*.34};
- const rank=Number(root.dataset.gold)||0;
+ const rank=window.voyage?.rank||Number(root.dataset.gold)||0;
  const dpr=min(devicePixelRatio||1,2,Math.sqrt(1440000/(w*h)));
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
  canvas.id='ascent';canvas.setAttribute('aria-hidden','true');

@@ -233,7 +233,7 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
     pending=null;notice=reason;phase='result';age=0;results[n]=reason;remember();
     stroke.grade=reason==='perfect'?2:hit?1:-1;
     if(reason==='perfect'){
-      upgrade(level+1);develop(still()?1:0);
+      upgrade(level+1);develop(still()?1:0);window.voyage?.award(level);
       if(still())cue('gold',level);
       else cue('seat');
     }

@@ -28,6 +28,16 @@ The game draws its own illustrations using Canvas. The flight controls and journ
 
 At the foot of [Contact](https://abbott400097.github.io/#contact), choose the up arrow to follow the glider back to the first orbit. The blue and orange paper plane banks through three projected rings. The second turn rolls the plane around its spine. Each wingtip leaves a separate trail. Move the pointer to bend the course. Three perfect catches unlock a gold glider. The final approach follows the current location of the cube. The flight follows the actual page scroll and leaves the game state intact. A wheel, touch, pointer press or Escape immediately gives control back. Reduced motion, forced colours and the site pause setting go straight to the top. The existing sound switch controls takeoff, lift and arrival.
 
+## A flight through the portfolio
+
+A Perfect catch unlocks the Sunrise glider. Two Perfect catches reveal Kite Cay on the globe and open Cloud Run. Tap the next gold marker, select the next stop below the chart or press R to fly through each gate. Cross three gates in order, then land on Kite Cay. Tailwinds assist manual steering. Day and night have separate checkpoints.
+
+Three Perfect catches unlock night flight immediately and add the replayable Return Signal finale under the chart. Use the music switch during night flight to hear the alternate arrangement. Effects follow the separate sound switch. The site respects reduced motion.
+
+Select a project on the globe, follow its link or choose one of the ten stars. The stars remember first visits in order. Once all ten are lit, Open postcard replays the route over an illustrated landscape. Drag along its timeline, download a 2400 × 1500 PNG or save the standalone silent HTML animation. This postcard and the nine-stamp reward are separate.
+
+The journal in `bl2-voyage-v1` holds the best number of Perfect catches, a flag for landing on Kite Cay, the order of projects visited and the completion date. The current round is temporary. Existing maps and stamps remain in `bl2-post-v1`. Both journals stay in local browser storage when available. Clearing site data clears both collections.
+
 ## Interactions
 
 Drag the palm to rotate it, or tap to grasp and release. Hover and select the projected orbits individually. With the hand focused, [ and ] cycle through the tracks and Escape clears the selection. Focus it to use arrow keys or Home. Use X-ray to inspect each joint chain. Reset or Home returns the open hand and cube to their starting pose, with awards and results intact. Sound effects default to on across the site. The first click, tap or key press activates audio without a separate setup step. Use the waveform to mute or restore effects. The site remembers that choice in this browser. Background music is off until you select the musical note. Nodes have pitched tones that pan across the sphere. Pinning a point plays a chord and rotating the sphere gives soft ticks. The original stereo score has eight bars at 69 BPM. The score ducks beneath cues. Audio pauses in hidden tabs. The motion control pauses the scene. The interface respects reduced motion and suspends the hero when a dialog takes focus or the scene leaves the viewport. Swipe across a project illustration and drag the skills diagram in About.
