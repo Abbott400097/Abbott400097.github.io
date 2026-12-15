@@ -27,7 +27,7 @@ window.makeCrystal = function makeCrystal(T, size) {
       varying mat3 basis;
       uniform float clock,energy,stamp,award,wave;
       const vec3 gold=vec3(1.,.59,.118);
-      const vec3 fire=vec3(1.,.203,.017);
+      const vec3 fire=vec3(1.,.285,.058);
       const vec3 pearl=vec3(1.,.83,.58);
 
       float sat(float t) {return clamp(t,0.,1.);}
@@ -67,7 +67,7 @@ window.makeCrystal = function makeCrystal(T, size) {
           pos=clamp(pos+rd*distanceToWall,-1.,1.);
           vec3 n=dir*step(t,vec3(distanceToWall));
           float incidence=sat(dot(rd,n));
-          vec3 halfTone=exp(-vec3(.53,1.09,2.87)*distanceToWall);
+          vec3 halfTone=exp(-vec3(.588,.977,2.26)*distanceToWall);
           float bevel=edge(pos);
           float caustic=hairline(bevel,.015)+.15*fine(bevel,.11);
           float streak=hairline(bevel-.055,.006);
@@ -136,7 +136,7 @@ window.makeCrystal = function makeCrystal(T, size) {
         float enter=max(max(lo.x,lo.y),max(lo.z,lo.w));
         float leave=min(min(hi.x,hi.y),min(hi.z,hi.w));
         float chord=leave-enter;
-        float aa=clamp(fwidth(chord)*.52,.008,.064);
+        float aa=clamp(fwidth(chord)*.52,.009,.064)+.026*(1.-smoothstep(.0,1.,award));
         coverage=smoothstep(-aa,aa,chord);
         vec3 hit=origin+ray*enter;
         vec3 normal=sign(hit)*vec3(.59847,.53264,.59847);
@@ -154,24 +154,34 @@ window.makeCrystal = function makeCrystal(T, size) {
         float ridge=hairline(edgeDist,.0055);
         float flash=pow(sat(dot(reflect(viewRay,n),
                                 normalize(vec3(-.33,.67,.65)))),19.);
-        // Colour the whole depth of each facet. The same continuous award
-        // value as the bevel drives all three changes, including retries.
+        // Each catch increases the density of this same cut. A nearly
+        // clear champagne crystal starts out showing the glass behind it.
         vec3 stepMix=smoothstep(vec3(0.,1.,2.),vec3(1.,2.,3.),vec3(award));
-        vec3 ice=mix(vec3(.001,.101,.205),vec3(.165,1.15,1.45),shade);
-        vec3 ivory=mix(vec3(.124,.061,.048),vec3(1.61,1.31,1.01),shade);
-        vec3 rose=mix(vec3(.205,.001,.03),vec3(1.64,.061,.337),shade);
-        vec3 sun=mix(vec3(.267,.065,.001),vec3(2.01,1.26,.033),shade);
-        vec3 body=mix(mix(mix(ice,ivory,stepMix.x),rose,stepMix.y),sun,stepMix.z);
-        // Spectral spill stays close to the cut. Keep a little amber light
-        // in its shadow, with cool reflections along the narrow ridges.
-        vec3 accent=mix(vec3(.08,.69,1.),vec3(.89,.72,.57),stepMix.x);
-        accent=mix(mix(accent,vec3(1.,.012,.28),stepMix.y),gold,stepMix.z);
-        vec3 gloss=mix(accent,vec3(1.),.54);
-        body+=gloss*(.275*ridge+.16*fine(chord,.052)+.63*flash+.13*wash);
+        vec3 champagne=mix(vec3(.093,.043,.017),vec3(.99,.54,.208),shade);
+        vec3 ivory=mix(vec3(.151,.09,.067),vec3(1.38,1.13,.92),shade);
+        vec3 rose=mix(vec3(.127,.018,.048),vec3(1.27,.214,.395),shade);
+        vec3 sun=mix(vec3(.267,.073,.004),vec3(1.96,1.22,.051),shade);
+        vec3 body=mix(mix(mix(champagne,ivory,stepMix.x),rose,stepMix.y),sun,stepMix.z);
+        vec3 accent=mix(vec3(.94,.54,.19),pearl,stepMix.x);
+        accent=mix(mix(accent,vec3(1.,.17,.32),stepMix.y),gold,stepMix.z);
+        // Thin tips transmit more of the room light and take a fine highlight.
+        float density=.41+dot(stepMix,vec3(.26,.12,.14));
+        // Let the facets on the far side show through the first two cuts.
+        vec3 farHit=abs(origin+ray*leave);
+        float backEdge=min(farHit.x,min(farHit.y,farHit.z));
+        float backlight=fine(backEdge,.019)*smoothstep(.0,.26,chord);
+        float depth=smoothstep(.0,.81,chord);
+        body+=pearl*backlight*(1.-density)*.164;
+        // The amber floor reflects in the downward-facing rose facets.
+        float bounce=sat(.16-.61*n.y-.36*hit.y);
+        body+=gold*(stepMix.y-stepMix.z)*bounce*(.089+.15*backlight);
+        body*=1.-.24*depth*(1.-density);
+        vec3 gloss=mix(accent,pearl,.48);
+        body+=gloss*(.18*ridge+.106*fine(chord,.052)+.32*flash+.12*wash);
         body*=.77+.23*exp(-.72*max(enter,0.));
-        glass+=accent*fine(chord,.14)*(.087+.058*stepMix.z);
-        body+=glass*(.036+.07*sat(chord));
-        return mix(glass,body,coverage*.942);
+        glass+=accent*fine(chord,.125)*(.017+.081*density*density);
+        body+=glass*(.08+.116*sat(chord));
+        return mix(glass,body,coverage*density*(.52+.48*smoothstep(.0,.24,chord)));
       }
       void main() {
         vec3 n=normalize(outward);
@@ -219,9 +229,9 @@ window.makeCrystal = function makeCrystal(T, size) {
         float width=clamp(fwidth(rim)*.58,.011,.052);
         float border=1.-smoothstep(.062-width,.062+width,rim);
         float key=sat(.47+.43*lightAngle+.09*foot);
-        vec3 red=mix(vec3(.66,.024,.008),vec3(1.17,.099,.033),key);
+        vec3 copper=mix(vec3(.54,.116,.043),vec3(1.18,.31,.115),key);
         vec3 yellow=mix(vec3(.69,.29,.018),vec3(1.33,.85,.073),key);
-        vec3 lacquer=mix(red,yellow,smoothstep(1.,2.,award));
+        vec3 lacquer=mix(copper,yellow,smoothstep(1.,2.,award));
         float stroke=smoothstep(.0,1.,award)*border;
         lacquer+=pearl*(hairline(rim-.051,.004)*.068+wash*.16);
         c=mix(c,lacquer,stroke*.97);
@@ -306,7 +316,7 @@ window.makeCrystal = function makeCrystal(T, size) {
       void main(){
         float r=dot(coord,coord);
         float softness=(exp(-10.*r)*.24+exp(-4.9*r)*.035)*(1.-smoothstep(.55,1.,r));
-        vec3 glow=stamp>1.5?vec3(1.,.79,.13):stamp>.5?vec3(.17,1.,.87):stamp<-.5?vec3(1.,.13,.27):vec3(1.,.41,.08);
+        vec3 glow=stamp>1.5?vec3(1.,.79,.13):stamp>.5?vec3(.17,1.,.87):stamp<-.5?vec3(1.,.13,.27):vec3(1.,.48,.164);
         gl_FragColor=vec4(glow,softness*(1.+energy*.61));
       }`
   }));

@@ -1,6 +1,13 @@
 (()=>{ 'use strict';
-function drawHand(g,u,t,px,py){
-  const B='#12243e',W='#fff5da',R='#fb5736',Y='#ffda52',U='#284bba';
+// The sky and the moving subject can be drawn separately. The designer
+// picks up the same transparent artwork that the live controls will move.
+function sky(g,stops){
+  const gradient=g.createLinearGradient(40,6,190,380);
+  stops.forEach((stop,n)=>gradient.addColorStop(n/(stops.length-1),stop));
+  g.fillStyle=gradient;g.fillRect(0,0,600,375);
+}
+function drawHand(g,u,t,px,py,layer){
+  const B='#16202d',W='#f7ead3',R='#ca825e',Y='#f6d49a',U='#73788a';
   const {cos,sin,atan2,hypot,PI}=Math;
   const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
   const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*PI);g.fill()};
@@ -8,9 +15,11 @@ function drawHand(g,u,t,px,py){
   const shape=(s,c)=>{g.fillStyle=c;g.fill(new Path2D(s))};
   const star=(x,y,r,c)=>{g.save();g.translate(x,y);g.scale(r,r);shape('M0 -1 Q.08 -.06 .75 0 Q.08 .05 0 1 Q-.08 .06 -.75 0 Q-.08 -.05 0 -1',c);g.restore()};
   g.save();g.lineJoin='round';g.lineCap='butt';
-  rect(0,0,600,375,R);
+  if(layer!=='subject'){
+  sky(g,['#453544','#a86350','#de996b']);
   g.save();g.translate(306-px*9,193-py*7);g.rotate(-.36);
   dot(0,0,152+24*u,Y);
+  g.globalAlpha=.56;
   for(let i=-7;i<=7;i++){
     const y=i*9+32,x=138-i*i*.43;
     rect(x,y,280,1.2,W);
@@ -19,6 +28,7 @@ function drawHand(g,u,t,px,py){
     g.beginPath();g.ellipse(0,0,232+j*7,145+j*7,0,0,2*PI);
     g.lineWidth=j===0?1.75:.7;g.strokeStyle=W;g.stroke();
   }
+  g.globalAlpha=1;
   const orbit=-.57+t*.08+2*u;
   for(let j=0;j<3;j++){
     const x=239*cos(orbit+j*2.094),y=152*sin(orbit+j*2.094);
@@ -26,6 +36,8 @@ function drawHand(g,u,t,px,py){
   }
   g.restore();
   star(478+10*px,97,27-4*u,W);star(505,72,13,Y);star(86,272,19,Y);
+  }
+  if(layer==='paper'){g.restore();return}
   g.translate(289+px*6,257+py*4-u*47);
   g.rotate(.28+px*.07+.035*sin(t*.7)+u*.085);
   g.scale(1+u*.18,1+u*.18);
@@ -92,16 +104,20 @@ function drawHand(g,u,t,px,py){
 }
 // A positive and negative print share a single memory. Move the impulse
 // across the ribbon to shift the registration of the two profiles.
-function drawTwin(g,u,t,px,py){
-  const dark='#102346',cobalt='#2352cf',red='#fa512d',cream='#fff6db',lemon='#ffdb52',lilac='#a4bcff';
+function drawTwin(g,u,t,px,py,layer){
+  const dark='#142432',cobalt='#397374',red='#c27855',cream='#eee6d5',lemon='#c4d8c6',lilac='#8aafa8';
   const {sin,cos,PI}=Math, tau=PI*2, dx=(u-.5)*24+px*6;
   const dot=(x,y,r,color)=>{g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,tau);g.fill()};
   const line=(x,y,a,b,w,color)=>{g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()};
-  g.fillStyle=cobalt;g.fillRect(0,0,600,375);
+  if(layer!=='subject')sky(g,['#182f3e','#3e7375','#8ab1a8']);
   g.translate(300,181);
-  dot(dx,py*7,149,lemon);
+  if(layer!=='subject'){
+  dot(dx,py*7,149,lemon);g.globalAlpha=.35;
   g.strokeStyle=cream;g.lineWidth=1;
   for(let r=179;r<354;r+=12){g.beginPath();g.arc(dx,py*7,r,0,tau);g.stroke()}
+  g.globalAlpha=1;
+  }
+  if(layer==='paper')return;
   const profile=drawTwin.shape||(drawTwin.shape=new Path2D('M-368 240L-368 172Q-246 154 -232 86C-226 48 -271 8 -261 -46C-243 -148 -134 -159 -85 -115C-65 -98 -61 -74 -56 -61Q-54 -53 -58 -43L-28 -2Q-23 6 -35 8L-49 11L-45 24L-57 30L-46 34Q-47 43 -55 48C-49 75 -53 87 -87 84Q-139 76 -125 121C-116 168 -62 174 -36 240Z'));
   // Curves enter the profile as pulses and fan out in the hair.
   for(const sign of [1,-1]){
@@ -130,7 +146,7 @@ function drawTwin(g,u,t,px,py){
       const y=-20+i*2+sin(PI*k/100)*(24+i*2.8)*sin(k*.103+t*1.1+i*.42-u*4);
       g.lineTo(x+dx*.3,y);
     }
-    g.lineWidth=i===0?4:1.65;g.strokeStyle=i===0?red:i%2?cobalt:'#ef6832';g.stroke()
+    g.lineWidth=i===0?4:1.65;g.strokeStyle=i===0?red:i%2?cobalt:'#d5905f';g.stroke()
   }
   for(const sign of [-1,1]){dot(sign*172+dx*.3,-20,12,red);dot(sign*172+dx*.3,-20,5,cream)}
   g.translate(sx+dx*.3,-20+sin(PI*u)*24*sin(6.3*u+t*1.1));
@@ -138,10 +154,10 @@ function drawTwin(g,u,t,px,py){
   const sparkle=drawTwin.star||(drawTwin.star=new Path2D('M0 -32Q1 -3 28 0Q1 3 0 32Q-2 3 -28 0Q-2 -3 0 -32Z'));
   g.strokeStyle=red;g.lineWidth=5;g.stroke(sparkle);g.fillStyle=cream;g.fill(sparkle);
 }
-function drawBird(g,u,t,px=0,py=0){
+function drawBird(g,u,t,px=0,py=0,layer){
   // A swallow seen from below. Rotation at the shoulder foreshortens
   // the primaries while the forked tail follows the arc of the glide.
-  const navy='#142440',red='#fa512d',cream='#fff5da',sky='#f4ce50',blue='#2753be';
+  const navy='#182035',red='#945869',cream='#f6e6ce',blue='#59617e';
   const {sin,cos,PI}=Math;
   const paths=drawBird.paths||(drawBird.paths=new Map());
   const fill=(d,c)=>{
@@ -150,9 +166,11 @@ function drawBird(g,u,t,px=0,py=0){
   };
   const disc=(x,y,r,c)=>{g.beginPath();g.arc(x,y,r,0,2*PI);g.fillStyle=c;g.fill()};
   g.save();
-  g.fillStyle=sky;g.fillRect(0,0,600,375);
+  if(layer!=='subject'){
+  sky(g,['#353454','#927786','#e8b892']);
   disc(324+px*7,183+py*6,134,cream);
   fill('M-4 110H126Q180 109 233 113H51L33 117H-4ZM-4 120H103L124 122H-4ZM430 262H600V273H520L548 269H390ZM348 274H466L421 276H339Z',cream);
+  }
   function bird(v,scale,color,live=false,offset=0){
     const phase=2*PI*v+.24*sin(t*3.2+v),flap=cos(phase+.24);
     const x=202+258*v,y=185-21*v-3.5*sin(PI*v)+1.6*sin(t*1.6+v);
@@ -202,12 +220,13 @@ function drawBird(g,u,t,px=0,py=0){
     }
     g.restore();
   }
-  for(const v of [-.74,-.102,.54,1.22]){
+  if(layer!=='subject')for(const v of [-.74,-.102,.54,1.22]){
     const d=Math.abs(v-u);if(d<.11)continue;
     g.globalAlpha=Math.min(1,(d-.11)*4)*.83;
     bird(v,.71,red);
   }
   g.globalAlpha=1;
+  if(layer==='paper'){g.restore();return}
   bird(u,.99,red,false,4.3);
   bird(u,.97,navy,true);
   g.restore();
@@ -242,6 +261,17 @@ const scenes=Array.from(document.querySelectorAll('#more-work .ed-scene'),(el,i)
     const unit=root.lang.startsWith('zh')?['抓握','信号位置','插帧进度']:['Grip','Signal position','Frame position'];
     slider.removeAttribute('title');slider.setAttribute('aria-valuetext',unit[i]+' '+n+'%');
   };
+  // Capture once per assembly. During the drag only the CSS transform
+  // of the picked-up layer changes, including on high-density screens.
+  el.addEventListener('print-separate',({detail})=>{
+    for(const [layer,sheet] of Object.entries(detail)){
+      sheet.width=canvas.width;sheet.height=canvas.height;
+      const ctx=sheet.getContext('2d');
+      ctx.scale(sheet.width/600,sheet.height/375);
+      ctx.save();art(ctx,value(),t,0,0,layer);ctx.restore();
+      if(layer==='paper')ctx.drawImage(grain,0,0,600,375);
+    }
+  });
   function render(p){
     g.setTransform(canvas.width/600,0,0,canvas.height/375,0,0);
     g.save();art(g,p,t,x,y);g.restore();

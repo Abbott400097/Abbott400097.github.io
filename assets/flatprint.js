@@ -29,11 +29,12 @@
  // Display-space shadow, light and ridge colours for the four cuts.
  // The 2D exposures have already passed through the filmic curve.
  const cuts=[
-   [[27,89,148],[147,239,255],[185,245,255]],
-   [[152,103,85],[255,245,231],[255,250,245]],
-   [[158,9,66],[255,96,177],[255,189,219]],
-   [[177,92,6],[255,241,87],[255,249,179]]
+   [[125,74,38],[255,213,153],[255,219,163]],
+   [[161,115,88],[255,248,238],[255,250,245]],
+   [[135,39,72],[255,154,184],[255,206,215]],
+   [[177,92,6],[255,241,102],[255,249,179]]
  ];
+ const opacities=[.39,.68,.78,.90];
  // Rebuild the three projected axes from the camera-facing corner. Each
  // axis has two antipodal tips. Only facets facing the viewer are painted.
  function jewel(ctx,data,scan,gold,wash){
@@ -66,6 +67,8 @@
    }
    const tier=Math.max(0,Math.min(2,Math.floor(gold))),t=ease(gold-tier);
    const [shadow,light,ridge]=cuts[tier].map((rgb,i)=>mix(rgb,cuts[tier+1][i],t));
+   const amber=ease(gold-1)-ease(gold-2);
+   const density=opacities[tier]+(opacities[tier+1]-opacities[tier])*t;
    ctx.lineJoin='round';ctx.lineWidth=.7;
    for(const {points,light:f} of faces.sort((l,h)=>l.depth-h.depth)){
      ctx.beginPath();
@@ -73,10 +76,11 @@
      ctx.closePath();
      const gradient=ctx.createLinearGradient(0,-r*.53,0,r*.53);
      gradient.addColorStop(0,color(shadow,light,unit(f+.17)));
-     gradient.addColorStop(1,color(shadow,light,unit(f-.15)));
-     ctx.globalAlpha=.94;
+     const base=mix(shadow,light,unit(f-.15));
+     gradient.addColorStop(1,color(base,[255,173,79],amber*(1-f)*.28));
+     ctx.globalAlpha=density;
      ctx.fillStyle=gradient;ctx.fill();
-     ctx.globalAlpha=.51+.17*wash;
+     ctx.globalAlpha=density*(.36+.17*wash);
      ctx.strokeStyle=color(ridge,[255,255,255],wash*.22);ctx.stroke();
    }
    ctx.restore();
@@ -85,9 +89,9 @@
    if(gold<=0)return;
    const f=ease(gold-1),r=data.radius;
    const ink=ctx.createLinearGradient(-r,-r,r,r);
-   ink.addColorStop(0,color([255,113,63],[255,232,136],f));
-   ink.addColorStop(.63,color([250,69,27],[255,208,67],f));
-   ink.addColorStop(1,color([222,57,25],[239,168,42],f));
+   ink.addColorStop(0,color([255,166,116],[255,232,136],f));
+   ink.addColorStop(.63,color([240,121,79],[255,208,67],f));
+   ink.addColorStop(1,color([215,93,54],[239,168,42],f));
    ctx.beginPath();
    for(let i=0;i<edgePairs.length;i++){
      if(!(data.edges&(1<<i)))continue;

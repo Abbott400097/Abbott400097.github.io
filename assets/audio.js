@@ -239,6 +239,15 @@ window.portfolioSound=function(){
     if(t-(last.get(name)??-1)<interval)return;
     last.set(name,t);
     if(name.startsWith('map-')){mapTone(name,level,pan);return}
+    if(name==='draft'){tap(0,.17,1+level*.12,pan);return}
+    if(name==='type-set'){
+      tap(0,.19,1.23,pan);tap(.045,.16,1.43,pan);tap(.082,.13,.96,pan);return;
+    }
+    if(name==='drop-print'||name==='snap-print'||name==='proof'){
+      const chord=name==='proof'?[78,81,86]:name==='snap-print'?[74,78,81]:[66,69,74];
+      tap(0,.21,1+level*.09,pan);
+      bell(chord[level],.038,name==='proof'?.71:.34,.018,pan);return;
+    }
     if(name==='print'){
       const n=clamp(Math.round(level),0,2);
       tap(0,.34,.88+n*.17,pan);
