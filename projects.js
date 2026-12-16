@@ -1,18 +1,34 @@
-/* Enhance the three static articles without changing their URLs or detail handlers. */
+/* One reading order for the poster stack, controls, and project links. */
 (() => {
   'use strict';
   const works = document.querySelector('.works');
   if (!works) return;
   const cards = [...works.querySelectorAll('article.work')];
-  if (cards.length !== 3) return;
+  const count = cards.length;
+  if (!count) return;
+  const numbered = n => String(n).padStart(2,'0');
+  const projects = new Map((window.networkWorks || []).map(work => [work.id, work]));
   const root = document.documentElement;
   const lang = (en,zh) => root.lang.startsWith('zh') ? zh : en;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const labels = [
-    ['Robot learning','机器人学习','Shadow Hand','Shadow Hand','20 actuators','20 个执行器'],
-    ['Machine learning','机器学习','Models','基础模型','Autograd','自动微分'],
-    ['Data visualization','数据可视化','SignalMap','SignalMap','Chapel Hill','教堂山']
-  ];
+  // Keep the existing illustrations' labels with the artwork, even when
+  // the catalog is reordered. New posters take their text from the record.
+  const editions = {
+    'card-pi0':['Robot learning','机器人学习','Shadow Hand','Shadow Hand','20 actuators','20 个执行器'],
+    'card-fm':['Machine learning','机器学习','Models','基础模型','Autograd','自动微分'],
+    'card-signal':['Data visualization','数据可视化','SignalMap','SignalMap','Chapel Hill','教堂山']
+  };
+  function labels(card) {
+    const work=projects.get(card.dataset.projectId);
+    const base=editions[card.id];
+    const title=card.querySelector('h3').textContent.trim();
+    const field=work?.category||base?.[0]||'Project';
+    const short=work?.short||base?.[2]||work?.name||title;
+    const caption=base?.[4]||work?.tools?.[0];
+    return [field,work?.categoryZh||base?.[1]||work?.category||'项目',
+      short,work?.shortZh||base?.[3]||work?.zh||short,
+      caption||field,base?.[5]||caption||work?.categoryZh||work?.category||'项目'];
+  }
   const add = (parent,tag,css) => {
     const el = document.createElement(tag);
     el.className = css;
@@ -20,6 +36,10 @@
     return el;
   };
   const controls = add(works,'div','folio-index');
+  const strip = add(controls,'div','folio-strip');
+  const extended=count>3;
+  works.classList.toggle('long-list',extended);
+  works.style.setProperty('--folios',count);
   const live = add(works,'div','folio-live');
   live.setAttribute('aria-live','polite');
   live.setAttribute('aria-atomic','true');
@@ -33,7 +53,9 @@
     add(tag,'span','folio-tag');
     tag.append(title.querySelector('.mono'));
     body.append(title,card.querySelector('p'),card.querySelector('.under'));
-    const button = add(controls,'button','folio-thumb');
+    const poster = card.querySelector('.poster');
+    if (!poster.querySelector('.caption')) add(poster,'span','caption mono');
+    const button = add(strip,'button','folio-thumb');
     button.type = 'button';
     button.setAttribute('aria-controls',card.id);
     const preview = add(button,'canvas','folio-preview');
@@ -52,8 +74,15 @@
     button.onclick = () => choose(i);
     return button;
   });
-  const counter = add(controls,'span','folio-count mono');
+  // A native jump list lets a long catalog stay compact even on phones.
+  const slot = add(controls,'div','folio-jump');
+  const counter = add(slot,'span','folio-count mono');
   counter.setAttribute('aria-hidden','true');
+  const picker = extended ? add(slot,'select','folio-chooser') : null;
+  if(picker){
+    cards.forEach((_,i)=>picker.add(new Option('',String(i))));
+    picker.onchange=()=>choose(picker.selectedIndex);
+  }
   const arrows = [-1,1].map(step => {
     const button = add(controls,'button','folio-arrow');
     button.type = 'button';
@@ -68,18 +97,28 @@
     controls.setAttribute('aria-label',lang('Choose a project','选择项目'));
     arrows[0].setAttribute('aria-label',lang('Previous project','上一个项目'));
     arrows[1].setAttribute('aria-label',lang('Next project','下一个项目'));
+    if(picker)picker.setAttribute('aria-label',lang('Jump to project','跳转到项目'));
     cards.forEach((card,i)=>{
-      const [a,b,c,d,e,f] = labels[i];
+      const [a,b,c,d,e,f] = labels(card);
       card.querySelector('.folio-tag').textContent = lang(a,b);
-      card.querySelector('.caption').textContent = '0'+(i+1)+' / '+lang(e,f);
+      card.querySelector('.caption').textContent = numbered(i+1)+' / '+lang(e,f);
       thumbs[i].querySelector('span').textContent = lang(c,d);
-      thumbs[i].setAttribute('aria-label',lang('Show ','显示项目 ')+card.querySelector('h3').textContent);
+      const title=card.querySelector('h3').textContent.trim();
+      thumbs[i].setAttribute('aria-label',lang('Show ','显示项目 ')+title);
+      if(picker)picker.options[i].textContent=numbered(i+1)+' · '+title;
     });
     if (current >= 0) describe();
   }
   function describe(){
-    counter.innerHTML='<b>0'+(current+1)+'</b> / 03';
-    live.textContent = (current+1)+' / 3 · '+cards[current].querySelector('h3').textContent;
+    counter.innerHTML='<b>'+numbered(current+1)+'</b> / '+numbered(count);
+    if(picker)picker.selectedIndex=current;
+    live.textContent = (current+1)+' / '+count+' · '+cards[current].querySelector('h3').textContent;
+  }
+  function revealThumb(i,instant=false){
+    if(strip.scrollWidth<=strip.clientWidth)return;
+    const b=thumbs[i].getBoundingClientRect(),r=strip.getBoundingClientRect();
+    const delta=b.left<r.left+6?b.left-r.left-6:b.right>r.right-6?b.right-r.right+6:0;
+    if(Math.abs(delta)>.75)strip.scrollTo({left:strip.scrollLeft+delta,behavior:instant||quiet()?'instant':'smooth'});
   }
 
   // Keep the full written case list in the normal flow. Only the illustration
@@ -99,7 +138,7 @@
     if(name==='pointerdown'&&controls.contains(e.target))return;
     steer();
   },{passive:true});
-  window.addEventListener('keydown',e=>{if(['Tab','PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(e.key))steer()});
+  window.addEventListener('keydown',e=>{if(!e.defaultPrevented&&['Tab','PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(e.key))steer()});
   cards.forEach((el,i)=>el.style.setProperty('--row',i+2));
   function select(id){
     if(id!==current){
@@ -108,9 +147,8 @@
         el.classList.toggle('folio-on',i===id);
         thumbs[i].setAttribute('aria-pressed',String(i===id));
       });
-      describe();
+      describe();revealThumb(id);
     }
-
   }
   function tick(){
     frame=0;
@@ -128,12 +166,14 @@
       const v=clamp(.5-(gap+gaps[i-1])/Math.min(innerHeight*.8,rows[i].height*1.35));
       return v*v*(3-2*v);
     });
-    for(let i=0;i<3;i++){
+    for(let i=0;i<count;i++){
       const p=posters[i],f=apertures[i];
       // Both sides of the reveal should open the exact illustration clicked.
-      p.inert=wide&&(f===0||apertures[i+1]===1);
+      const covered=wide&&(f===0||apertures[i+1]===1);
+      if(p.inert!==covered)p.inert=covered;
+      if(extended)p.style.visibility=covered?'hidden':'';
       p.tabIndex=wide&&i!==current?-1:0;
-      p.style.clipPath=f>=1?'':f<=0?'inset(50%)':'circle('+(f*87)+'% at '+(i===2?'75% 72%':'25% 28%')+')';
+      p.style.clipPath=f>=1?'':f<=0?'inset(50%)':'circle('+(f*87)+'% at '+(i%2?'25% 28%':'75% 72%')+')';
       if(wide){
         p.style.pointerEvents=p.inert?'none':'auto';
         p.style.zIndex=i+1;
@@ -151,18 +191,21 @@
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(tick)};
   function shape(){
     const bar=document.querySelector('.mast').offsetHeight;
-    wide=innerWidth>760&&works.clientWidth*.54/1.5<innerHeight-bar-20;
+    const pinned=extended&&innerHeight>560;
+    works.classList.toggle('pinned-index',pinned);
+    const rail=pinned?controls.offsetHeight:0;
+    wide=innerWidth>760&&works.clientWidth*.54/1.5<innerHeight-bar-rail-20;
     works.classList.toggle('read-through',wide);
-    mid=.5*(innerHeight+bar);
+    mid=.5*(innerHeight+bar+rail);
     works.style.setProperty('--dock',Math.round(mid-.5*posters[0].offsetHeight)+'px');
-    select(Math.max(current,0));schedule();
+    select(Math.max(current,0));revealThumb(current,true);schedule();
   }
   function choose(next,immediate=false){
-    const id=(next+3)%3;
+    const id=(next+count)%count;
     following=true;select(id);
     const el=wide?texts[id]:cards[id];
     const top=el.getBoundingClientRect().top+scrollY;
-    const dest=wide?top+el.offsetHeight*.5-mid:top-document.querySelector('.mast').offsetHeight-22;
+    const dest=wide?top+el.offsetHeight*.5-mid:top-(2*mid-innerHeight)-22;
     anchor=Math.round(dest);
     scrollTo({top:dest,behavior:immediate||quiet()?'instant':'smooth'});
     schedule();
@@ -180,7 +223,7 @@
   new ResizeObserver(shape).observe(works);
   motion.addEventListener('change',shape);
   works.addEventListener('keydown',e=>{
-    if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.target===picker) return;
     const base=thumbs.includes(e.target)?thumbs.indexOf(e.target):current;
     const index = {ArrowLeft:base-1,ArrowRight:base+1,Home:0,End:cards.length-1}[e.key];
     if (typeof index !== 'number') return;
@@ -192,7 +235,7 @@
 
   // Only the artwork owns horizontal swipes. Keep natural page scroll and pinch zoom.
   let start, eatClick = 0;
-  for (const card of cards) {
+  for (const [i,card] of cards.entries()) {
     const poster = card.querySelector('.poster');
     poster.addEventListener('pointerdown',e=>{
       if (e.button!==0 || !e.isPrimary) return;
@@ -207,7 +250,7 @@
       start=null;
       if(Math.abs(dx)<42 || Math.abs(dx)<Math.abs(dy)*1.5) return;
       eatClick=performance.now()+450;
-      choose(current-Math.sign(dx));
+      choose((wide?current:i)-Math.sign(dx));
     });
   }
   works.addEventListener('click',e=>{

@@ -4,7 +4,11 @@
 const $=s=>document.querySelector(s),panel=$('#mirror'),start=$('#mirror-start');
 let canvas=$('#reflection');
 const note=$('.mirror-response'),video=$('#mirror video'),practice=createGripPractice(panel);
-video.muted=true;video.playsInline=true;
+const videoHome=video.parentNode;
+video.defaultMuted=video.muted=video.playsInline=true;
+video.setAttribute('webkit-playsinline','');
+video.setAttribute('aria-hidden','true');
+video.classList.add('hand-input');
 const T=(en,cn)=>document.documentElement.lang.startsWith('zh')?cn:en;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let rig,frame,rest,raf=0,previous=0,began=0,run=null,marks=[];
@@ -88,10 +92,12 @@ function stop(reason=''){
  if(session){
    clearTimeout(session.timer);clearTimeout(session.transition);clearTimeout(session.idle);
    cancelAnimationFrame(session.poll);
-   tracksOff(session.stream);session.worker?.terminate();
+   tracksOff(session.stream);session.worker?.terminate();session.abort.abort();
+   try{session.tracker?.close()}catch{}
    for(const url of session.blobs)URL.revokeObjectURL(url);
  }
  video.pause();video.srcObject=null;
+ if(video.parentNode!==videoHome)videoHome.insertBefore(video,$('#palm-skeleton'));
  raw.clearRect(0,0,shot.width,shot.height);
  frame=rest=null;manual=null;flex=0;labelPreview();retargetHand.reset();practice.end();
  start.disabled=false;start.querySelector('span').textContent=T('Enable camera','开启摄像头');
@@ -120,110 +126,205 @@ async function workerFiles(session){
  }
  return files;
 }
+// iOS and some embedded browsers expose Workers without all the canvas APIs
+// used by MediaPipe. Use the same local CPU model with a real DOM canvas there.
+async function localTracker(session,files){
+ const url=name=>{
+   if(files[name] instanceof Blob){
+     files[name]=URL.createObjectURL(files[name]);session.blobs.push(files[name]);
+   }
+   return files[name];
+ };
+ if(!window.handVision){
+   const script=document.createElement('script');
+   try{
+     await new Promise((resolve,reject)=>{
+       script.onload=resolve;script.onerror=()=>reject(Error('Vision runtime unavailable'));
+       script.src=url('vision_bundle.js');document.head.append(script);
+     });
+   }finally{script.remove()}
+ }
+ if(session!==run)return;
+ const {FilesetResolver,HandLandmarker}=window.handVision;
+ const simd=await FilesetResolver.isSimdSupported();
+ const key='vision_wasm_'+(simd?'':'nosimd_')+'internal';
+ const response=await fetch(url('hand.task'),{signal:session.abort.signal});
+ if(!response.ok)throw Error('Hand model unavailable ('+response.status+')');
+ const modelAssetBuffer=new Uint8Array(await response.arrayBuffer());
+ if(session!==run)return;
+ const tracker=await HandLandmarker.createFromOptions({
+   wasmLoaderPath:url(key+'.js'),wasmBinaryPath:url(key+'.wasm')
+ },{
+   canvas:document.createElement('canvas'),
+   baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'VIDEO',
+   numHands:1,minTrackingConfidence:.52,minHandDetectionConfidence:.53,minHandPresenceConfidence:.52
+ });
+ if(session!==run){tracker.close();return}
+ return tracker;
+}
 async function begin(){
  if(!panel.open||document.hidden)return;
  if(run){stop(T('Camera off.','摄像头已关闭。'));return}
- if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.Worker||!window.createImageBitmap){
-   message(T('Open the site in a current browser over HTTPS to enable tracking.','请在新版浏览器中通过 HTTPS 打开网站。'));return;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+   message(T('Open this HTTPS page directly in Safari or Chrome to use the camera.','请在 Safari 或 Chrome 中直接打开本页的 HTTPS 链接。'));return;
  }
- const session=run={blobs:[]};
+ const session=run={blobs:[],abort:new AbortController()};
  const current=()=>session===run&&(panel.open||session.playing)&&!document.hidden;
  const interrupt=reason=>{
    if(!current())return;
    if(session.playing){play.leave();open()}
    stop(reason);
+   start.querySelector('span').textContent=T('Try again','重试');
  };
- const fail=()=>{if(current())interrupt(T('Tracking couldn’t start. Check your connection and try again.','手势识别未能启动，请检查网络后重试。'))};
+ const playbackFailed=()=>interrupt(T('Camera preview paused. Tap Try again to reconnect.','摄像头画面已暂停，请点「重试」重新连接。'));
+ const modelFailed=error=>{
+   if(!current())return;
+   console.warn('Local hand tracking:',error?.message||'initialization timeout');
+   interrupt(/fetch|load|network|unavailable|timeout/i.test(error?.message||'timeout')?
+     T('The hand model didn’t load. Check your connection and tap Try again.','手势模型加载失败，请检查网络并重试。'):
+     T('The hand model couldn’t run. Retry in an up-to-date Safari or Chrome, or play by tapping.','手势模型运行失败，请在新版 Safari 或 Chrome 中重试，或用触屏玩。'));
+ };
  message(T('Waiting for camera permission…','正在等待摄像头授权…'));
  start.querySelector('span').textContent=T('Cancel','取消');
  let stream;
  try{
-   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}},audio:false});
+   const camera=video=>navigator.mediaDevices.getUserMedia({video,audio:false});
+   try{
+     stream=await camera({facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}});
+   }catch(e){
+     if(!current()||!['OverconstrainedError','TypeError'].includes(e.name))throw e;
+     stream=await camera({facingMode:'user'});
+   }
  }catch(e){
-   if(current())stop(e.name==='NotAllowedError'?T('Camera blocked. You can keep playing or allow camera access in your browser.','摄像头未授权，可以继续玩抓取，或在浏览器里允许使用摄像头。'):
+   if(session===run&&document.hidden){stop();return}
+   interrupt(e.name==='NotAllowedError'?T('Camera blocked. Allow camera access in this site’s settings and try again.','摄像头未授权。请在浏览器的网站设置中允许使用摄像头，再点「重试」。'):
     e.name==='NotFoundError'?T('No camera found. Connect one and try again.','没有找到摄像头，连接后可以再试。'):
     T('Camera unavailable. Close other camera apps and try again.','摄像头不可用，请关闭其他使用摄像头的应用后再试。'));
    return;
  }
- if(!current()){tracksOff(stream);return}
+ if(!current()){tracksOff(stream);if(session===run)stop();return}
  session.stream=stream;
- stream.getVideoTracks()[0].onended=()=>{if(current())interrupt(T('Camera disconnected.','摄像头已断开。'))};
+ const track=stream.getVideoTracks()[0];
+ if(!track||track.readyState==='ended'){playbackFailed();return}
+ track.onended=()=>interrupt(T('Camera disconnected. Tap Try again.','摄像头已断开，请点「重试」。'));
+ retargetHand.reset();
+ rest=frame=retargetHand(demonstrate(),'Right');
+ retargetHand.reset();practice.start();resize();message('');
+ session.timer=setTimeout(playbackFailed,12000);
  try{
-   // Keep both previews visible. Only a completed warm-up starts the game.
-   retargetHand.reset();
-   rest=frame=retargetHand(demonstrate(),'Right');
-   retargetHand.reset();practice.start();resize();
-   message('');
-   session.timer=setTimeout(fail,60000);
    video.srcObject=stream;await video.play();
+ }catch{playbackFailed();return}
+ if(!current())return;
+ clearTimeout(session.timer);
+ session.timer=setTimeout(modelFailed,75000);
+ let files,aspect,busy=false,started=false,lastVideoTime=-1,lastSent=-100,aim;
+ function fitCamera(){
+   const w=video.videoWidth||640,h=video.videoHeight||480,scale=Math.min(1,720/Math.max(w,h));
+   aspect=w/h;shot.width=Math.round(w*scale);shot.height=Math.round(h*scale);
+ }
+ function waitForHand(){
+   clearTimeout(session.idle);
+   session.idle=setTimeout(()=>interrupt(T('No hand detected. Camera stopped.','长时间未检测到手，摄像头已关闭。')),60000);
+ }
+ function resume(){
+   if(session.resuming||!current())return;
+   session.resuming=true;
+   video.play().catch(playbackFailed).finally(()=>{session.resuming=false});
+ }
+ function enterGame(){
+   if(!current()||!panel.open)return;
+   session.playing=true;fragment();cancelAnimationFrame(raf);
+   // WebKit may pause a video when its dialog becomes display:none.
+   // Keep the input in the active scene without showing a second preview.
+   $('.hero').append(video);
+   panel.close();practice.end();frame=rest=null;
+   retargetHand.reset();play.begin(()=>stop());
    if(!current())return;
-   let aspect=video.videoWidth/video.videoHeight||4/3;
-   const files=await workerFiles(session);if(!current())return;
-   const worker=session.worker=new Worker(files['tracker.js']);
-   let busy=false,lastVideoTime=-1,lastSent=-100;
-   let aim;
-   function fitCamera(){
-     aspect=video.videoWidth/video.videoHeight||4/3;
-     shot.width=Math.min(720,video.videoWidth);shot.height=Math.round(shot.width/aspect);
-   }
-   fitCamera();
-   const loop=async stamp=>{
-     if(!current())return;
+   resume();play.loaded();
+ }
+ function ready(){
+   if(!current())return;
+   clearTimeout(session.timer);busy=false;
+   if(!started){
+     started=true;fitCamera();retargetHand.reset();
+     practice.loaded(shot.width,shot.height);waitForHand();
      session.poll=requestAnimationFrame(loop);
-     if(busy||video.readyState<2||video.currentTime===lastVideoTime||stamp-lastSent<37)return;
-     aim=session.playing?play.sample():{practice:true,time:performance.now()};
-     if(!aim)return;
-     if(video.videoHeight&&Math.abs(video.videoWidth/video.videoHeight-aspect)>.001){
-       fitCamera();
-       if(!session.playing)practice.resize(shot.width,shot.height);
-     }
-     session.timer=setTimeout(fail,12000);
-     busy=true;lastVideoTime=video.currentTime;lastSent=stamp;
-     try{
-       raw.drawImage(video,0,0,shot.width,shot.height);
-       const image=await createImageBitmap(shot);
-       raw.clearRect(0,0,shot.width,shot.height);
-       if(!current()){image.close();return}
-       worker.postMessage({image,stamp:Math.round(stamp)},[image]);
-     }catch{fail()}
-   };
-   function waitForHand(){
+   }
+   session.lastFrame=performance.now();
+ }
+ function receive(data){
+   clearTimeout(session.timer);busy=false;
+   // Never apply the final practice exposure to the first real catch.
+   if(session.playing&&aim.practice)return;
+   const result=retargetHand(data.points,data.label,aspect);
+   if(session.playing){play.receive(result,null,null,aim);return}
+   const pose=performance.now()-aim.time<=800?result:null;
+   if(pose&&!session.transition)waitForHand();
+   if(pose||!panel.hasAttribute('data-tracked'))frame=pose||rest;
+   if(practice.read(pose,data.points,aim.time)){
      clearTimeout(session.idle);
-     session.idle=setTimeout(()=>interrupt(T('No hand detected. Camera stopped.','长时间未检测到手，摄像头已关闭。')),60000);
+     session.transition=setTimeout(enterGame,1850);
    }
-   function enterGame(){
-     if(!current()||!panel.open)return;
-     session.playing=true;fragment();cancelAnimationFrame(raf);
-     panel.close();practice.end();frame=rest=null;
-     retargetHand.reset();play.begin(()=>stop());
-     if(!current())return;
-     play.loaded();
+ }
+ async function useLocal(){
+   if(!current()||session.local)return;
+   session.local=true;busy=true;
+   session.worker?.terminate();session.worker=null;
+   clearTimeout(session.timer);session.timer=setTimeout(modelFailed,75000);
+   try{
+     session.tracker=await localTracker(session,files);
+     if(session.tracker)ready();
+   }catch(error){modelFailed(error)}
+ }
+ async function loop(stamp){
+   if(!current())return;
+   session.poll=requestAnimationFrame(loop);
+   if(busy)return;
+   if(stamp-session.lastFrame>10000){playbackFailed();return}
+   if(video.paused){resume();return}
+   if(video.readyState<2||!video.videoWidth||!video.videoHeight||video.currentTime===lastVideoTime||stamp-lastSent<(session.local?58:37))return;
+   aim=session.playing?play.sample():{practice:true,time:performance.now()};
+   // A game animation may temporarily stop accepting exposures.
+   session.lastFrame=stamp;
+   if(!aim)return;
+   if(Math.abs(video.videoWidth/video.videoHeight-aspect)>.001){
+     fitCamera();
+     if(!session.playing)practice.resize(shot.width,shot.height);
    }
-   worker.onerror=fail;
+   busy=true;lastVideoTime=video.currentTime;lastSent=stamp;
+   try{
+     raw.drawImage(video,0,0,shot.width,shot.height);
+     if(session.tracker){
+       const result=session.tracker.detectForVideo(shot,Math.round(stamp));
+       receive({points:result.landmarks[0]||null,label:result.handedness[0]?.[0]?.categoryName});
+     }else{
+       session.timer=setTimeout(useLocal,12000);
+       const image=await createImageBitmap(shot);
+       if(!current()||session.local){image.close();return}
+       try{session.worker.postMessage({image,stamp:Math.round(stamp)},[image])}
+       catch(error){image.close();throw error}
+     }
+   }catch(error){
+     if(session.local)modelFailed(error);else useLocal();
+   }finally{raw.clearRect(0,0,shot.width,shot.height)}
+ }
+ try{files=await workerFiles(session)}catch(error){modelFailed(error);return}
+ if(!current())return;
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios||!window.Worker||!window.createImageBitmap||!window.OffscreenCanvas){useLocal();return}
+ try{
+   const worker=session.worker=new Worker(files['tracker.js']);
+   worker.onerror=e=>{e.preventDefault();useLocal()};
+   worker.onmessageerror=useLocal;
    worker.onmessage=({data})=>{
-     if(!current())return;
-     if(data.failure){console.warn('Hand tracking:',data.failure);fail();return}
-     if(data.ready){
-       clearTimeout(session.timer);retargetHand.reset();
-       practice.loaded(shot.width,shot.height);waitForHand();
-       session.poll=requestAnimationFrame(loop);return;
-     }
-     clearTimeout(session.timer);busy=false;
-     // The final practice frame can return after the handoff. Never let it
-     // arm or score the first real catch.
-     if(session.playing&&aim.practice)return;
-     const result=retargetHand(data.points,data.label,aspect);
-     if(session.playing){play.receive(result,null,null,aim);return}
-     const pose=performance.now()-aim.time<=800?result:null;
-     if(pose&&!session.transition)waitForHand();
-     if(pose||!panel.hasAttribute('data-tracked'))frame=pose||rest;
-     if(practice.read(pose,data.points,aim.time)){
-       clearTimeout(session.idle);
-       session.transition=setTimeout(enterGame,1850);
-     }
+     if(!current()||session.worker!==worker)return;
+     if(data.failure){useLocal();return}
+     if(data.ready){ready();return}
+     receive(data);
    };
+   clearTimeout(session.timer);session.timer=setTimeout(useLocal,45000);
    worker.postMessage({files});
- }catch{fail()}
+ }catch{useLocal()}
 }
 function open(){
  if(panel.open)return;
@@ -259,11 +360,11 @@ new MutationObserver(()=>{
  if(run?.playing&&document.querySelector('dialog[open]'))play.leave();
 }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)deactivate();
+ // A native permission prompt can briefly hide the page before capture.
+ if(document.hidden&&run?.stream)deactivate();
  if(!panel.open)return;
  cancelAnimationFrame(raf);
- if(document.hidden)stop(T('Camera off.','摄像头已关闭。'));
- else raf=requestAnimationFrame(render);
+ if(!document.hidden)raf=requestAnimationFrame(render);
 });
 $('#mirror-invite').onclick=open;
 $('#mirror-lab').onclick=()=>{

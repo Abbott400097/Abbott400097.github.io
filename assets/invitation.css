@@ -1,0 +1,60 @@
+/* A miniature of the actual timing target, followed by the real control. */
+.hero .ctas{position:relative;gap:clamp(20px,2.05vw,40px);width:max-content;max-width:100%}
+#play-orbit{
+ --peach:#ffab76;pointer-events:auto;position:relative;flex:none;min-width:10.8em;
+ padding:0 1.55em 0 1.15em;gap:.65em;line-height:1.2;font-weight:580;
+ color:#1e130d;background:var(--peach);border-color:transparent;
+ box-shadow:0 5px 34px #ff87501b;transition:background .24s,box-shadow .35s,translate .28s var(--ease);
+ touch-action:manipulation;
+}
+#play-orbit:lang(zh-CN){min-width:10.25em}
+.play-mark{width:2em;height:2em;overflow:visible}
+.play-mark path{fill:currentColor}
+.play-mark circle{fill:none;stroke:currentColor;stroke-width:1.4}
+.play-mark circle+circle{stroke-width:1.1;transform-origin:center;opacity:.34;animation:invite-lock 3.2s var(--ease) infinite}
+@keyframes invite-lock{0%,100%{transform:scale(1.06);opacity:0}16%{opacity:.4}58%,66%{transform:scale(.73);opacity:.93}78%{transform:scale(1.22);opacity:0}}
+#play-orbit.aiming .play-mark path{display:none}
+#play-orbit.aiming .play-mark circle+circle{opacity:.87;stroke-width:1.55}
+.hero .ctas .textlink{gap:.42em;white-space:nowrap}
+.hero .ctas .research-link svg{width:1.05em;color:inherit}
+#play-tip{position:absolute;left:0;top:calc(100% + 1.18em);font-size:clamp(12px,.91vw,16px);color:var(--muted);line-height:1.42;letter-spacing:.003em;white-space:nowrap}
+.play-guide,.play-action,.playing :is(.play-label,.play-tease,.ctas .textlink){display:none}
+.playing :is(.play-guide,.play-action){display:inline}
+.playing #play-tip{position:static;white-space:normal;max-width:17em;font-size:clamp(13px,1.02vw,18px);color:var(--ink);text-wrap:balance}
+.hand-game .ctas{visibility:hidden}
+.hero.playing #play-orbit[aria-disabled=true]{background:#e3cec0;cursor:default}
+.hero.cue #play-orbit{background:#ffdc78;box-shadow:0 0 0 5px #ffdc7826,0 0 30px #ffab7644}
+.hero.cue .play-guide{font-weight:580;color:var(--shift)}
+#camera-entry{color:var(--shift);border-color:color-mix(in srgb,var(--shift) 52%,transparent)}
+@media(hover:hover){
+ .hero:not(.playing) #play-orbit:hover{translate:0 -2px;box-shadow:0 8px 34px #ff87503b;--peach:#ffc195}
+ #camera-entry:hover{color:#171009;background:#ffab76;border-color:#ffab76}
+}
+#play-orbit:active:not([aria-disabled=true]){translate:0 1px;transition-duration:.08s}
+@media(max-height:680px),(max-width:980px){
+ .hero:not(.playing) #play-tip{width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+}
+@media(max-width:1100px){
+ .hero .ctas{gap:1.3em}
+ .hero .ctas .git-link .git{display:block}
+ .hero .ctas .git-link :is(span,svg:last-child){display:none}
+ .ctas .git-link{justify-content:center;min-width:34px}
+}
+@media(max-width:760px){
+ .hero .ctas{gap:clamp(14px,5vw,26px)}
+ #play-orbit{min-width:10.7em;font-size:14px;padding:0 1.3em 0 1em;gap:.55em}
+ .playing #play-tip{font-size:13px;max-width:12em}
+ .hero .ctas .git-link .git{width:19px;height:19px}
+ .hero .control-deck{gap:5px}
+ .hero .control-deck button{padding-inline:clamp(7px,2.1vw,11px)}
+ #camera-entry .ic{display:none}
+}
+@media(max-width:365px){
+ .hero .ctas{gap:12px}
+ #play-orbit{min-width:9.65em;font-size:13px;padding:0 .82em 0 .68em}
+ .hero .control-deck button{padding-inline:6px;font-size:11px}
+ .hero .control-deck{gap:4px}
+ .hero .ctas .textlink{font-size:12px}
+}
+.frozen .play-mark circle+circle,.playing .play-mark circle+circle{animation:none}
+@media(prefers-reduced-motion:reduce){.play-mark circle+circle{animation:none}#play-orbit{transition:none;translate:none!important}}

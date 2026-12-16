@@ -21,7 +21,7 @@
 #airprint button.airprint-close { width:42px; padding:0; border-color:transparent }
 #airprint .flightline { padding:12px 0 5px }
 #airprint [data-flight=replay] { min-width:85px }
-#airprint [data-flight=legend] { width:270px; text-align:right; white-space:pre; font:13px var(--mono) }
+#airprint [data-flight=legend] { width:min(48%,360px); min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:right; white-space:pre; font:13px var(--mono) }
 #airprint [data-flight=strip] {
   flex:1; min-width:50px; height:40px; margin:0; appearance:none;
   background:linear-gradient(to right,#ffad6a var(--flown,0%),#fff2cc47 var(--flown,0%)) center / 100% 3px no-repeat;

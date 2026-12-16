@@ -3,7 +3,7 @@
 .showcase .work{display:grid;grid-template-columns:minmax(0,54fr) minmax(0,38fr);gap:8%;width:100%;align-items:center;animation:none}
 .works.read-through{grid-template-columns:minmax(0,54fr) minmax(0,38fr);gap:0 8%}
 .read-through .work{display:contents}
-.read-through.showcase .work .poster{position:sticky;top:var(--dock);grid-column:1;grid-row:2/span 3;align-self:start;transform:translateZ(0)}
+.read-through.showcase .work .poster{position:sticky;top:var(--dock);grid-column:1;grid-row:2/span var(--folios);align-self:start;transform:translateZ(0)}
 .read-through .work .folio-body{grid-row:var(--row);grid-column:2;min-height:clamp(370px,max(60svh,39vw),922px);padding:5vw 0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;opacity:calc(1 - var(--dist,0)*.32)}
 .showcase .work p{flex:none}
 .showcase .work .poster {aspect-ratio:1.5;position:relative;touch-action:pan-y pinch-zoom;user-select:none;background:#0a111e}
@@ -68,3 +68,24 @@
  .showcase .folio-index {gap:7px}
 }
 .read-through .folio-index{margin-bottom:clamp(30px,3.4vw,77px)}
+
+/* The index scrolls independently from the reading column. */
+.showcase .folio-strip{display:flex;align-items:center;gap:inherit;flex:0 1 auto;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px;margin:-6px}
+.showcase .folio-strip::-webkit-scrollbar{display:none}
+.showcase .folio-thumb{flex:none}
+.showcase.long-list .folio-thumb-title{max-width:clamp(7em,11vw,15em);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:.5em;margin-bottom:-.5em}
+.showcase .folio-jump{margin-left:auto;flex:none;position:relative;display:flex;align-items:center}
+.showcase .folio-arrow{flex:none}
+.showcase.long-list .folio-jump{min-height:44px}
+.showcase.long-list .folio-count{display:inline-block;margin:0}
+.showcase.long-list .folio-jump:after{content:'';width:6px;height:6px;transform:rotate(45deg);border-right:1.5px solid;border-bottom:1.5px solid;margin:-4px 4px 0 9px;color:var(--shift);pointer-events:none}
+.showcase .folio-chooser{cursor:pointer;position:absolute;inset:0;width:100%;height:100%;opacity:0;font:16px var(--sans)}
+.showcase .folio-jump:focus-within{outline:2px solid var(--shift);outline-offset:2px}
+.showcase.pinned-index .folio-index{position:sticky;top:var(--bar);z-index:calc(var(--folios) + 1);padding:9px 0;background:color-mix(in srgb,var(--paper) 94%,transparent)}
+.showcase.long-list :is(.project-title h3,.folio-kicker,.work p){overflow-wrap:anywhere}
+.showcase.long-list .folio-body{min-width:0}
+.showcase.long-list .project-title,.showcase.long-list .project-title h3{min-width:0;max-width:100%}
+@media(max-width:385px){
+ .showcase:not(.long-list) .folio-jump{display:none}
+ .showcase.long-list .folio-arrow:nth-last-child(2){margin-left:0}
+}

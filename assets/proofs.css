@@ -12,6 +12,7 @@
   .showcase .folio-index .folio-thumb-title{position:relative;transition:translate .34s var(--ease)}
   .showcase .folio-index .proofing .folio-thumb-title{translate:0 -2px}
   .showcase .folio-index .folio-thumb-title:after{content:'';position:absolute;inset:auto 0 -.42em;height:1px;background:currentColor;transform-origin:right;transform:scaleX(0);transition:transform .38s var(--ease)}
+  .showcase.long-list .folio-index .folio-thumb-title:after{bottom:.08em}
   .showcase .folio-index .proofing .folio-thumb-title:after{transform-origin:left;transform:scaleX(1)}
 }
 @media(prefers-reduced-motion:reduce),(hover:none),(pointer:coarse),(max-width:760px){.project-proof{display:none!important}}

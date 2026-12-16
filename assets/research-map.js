@@ -1,5 +1,9 @@
+// Public project registry. Keep ids stable across renames and reordering.
+// 'native' is reserved for pages with bespoke demos already in index.html.
+// New rows can use 'build', 'selected' or 'orbit'. See README for examples.
 window.networkWorks = [
   {
+    id: 'pi0', section: 'native',
     name: 'π₀ × Shadow Hand', zh: 'π₀ 与 Shadow Hand',
     en: 'I fine-tuned π₀ on one 24 GB GPU. Even when training loss fell, the hand still struggled to turn a block in its palm.',
     cn: '我用一张 24 GB 显卡微调了 π₀。训练损失降了下来，机械手却依然很难在掌中转动方块。',
@@ -7,6 +11,7 @@ window.networkWorks = [
     tools: ['MuJoCo', 'Shadow Hand', 'LeRobot', 'OpenPI', 'LoRA', 'VLA', 'MPC', 'Camera frames']
   },
   {
+    id: 'memory', section: 'native',
     name: 'Action as Memory', zh: '把动作当作记忆',
     en: 'I replay the same commands in two simulations. When only one gripper lifts the block, can the policy tell which one succeeded?',
     cn: '我在两组仿真中回放相同的指令。如果只有一只机械爪拿起了方块，策略能分辨出哪一次成功了吗？',
@@ -14,6 +19,7 @@ window.networkWorks = [
     tools: ['VLA', 'Camera frames', 'Joint states']
   },
   {
+    id: 'ideal', section: 'native',
     name: 'Dexterous manipulation', zh: '灵巧操作',
     en: 'At UNC’s IDEAL Lab, I added camera views to DexBench and helped record demonstrations for more than ten tasks.',
     cn: '在北卡教堂山的 IDEAL 实验室，我给 DexBench 接入了多视角相机，并参与录制了十多项任务的遥操作示范。',
@@ -21,6 +27,7 @@ window.networkWorks = [
     tools: ['Isaac Lab', 'Shadow Hand', 'DexBench', 'Vision Pro', 'Camera frames']
   },
   {
+    id: 'models', section: 'native',
     name: 'Models from scratch', zh: '从零搭建基础模型',
     en: 'I built a scalar autograd engine and a small GPT training loop, then fine-tuned Qwen2.5 with LoRA.',
     cn: '我先写了一个标量自动微分引擎，搭建小型 GPT 的训练流程，再用 LoRA 微调 Qwen2.5。',
@@ -28,6 +35,7 @@ window.networkWorks = [
     tools: ['Python', 'Autograd', 'PyTorch', 'Qwen', 'LoRA']
   },
   {
+    id: 'signalmap', section: 'native',
     name: 'SignalMap', zh: 'SignalMap 校园活动地图',
     en: 'What can I walk to between classes? I matched UNC events from five sources to campus buildings and refreshed the map hourly.',
     cn: '课间走几步，能赶上什么活动？我把五个来源的活动匹配到校园建筑，每小时更新一次地图。',
@@ -35,6 +43,7 @@ window.networkWorks = [
     tools: ['TypeScript', 'Leaflet', 'OpenStreetMap', 'Search']
   },
   {
+    id: 'human-atlas', section: 'native',
     name: 'Human Atlas', zh: '人类名人堂',
     en: 'I built a bilingual directory where you can look up chess standings, Nobel Prizes and creative credits on their own terms.',
     cn: '我做了一个中英双语的人物索引，国际象棋排名、诺贝尔奖和作品署名各自保留原有的记录方式。',
@@ -42,6 +51,7 @@ window.networkWorks = [
     tools: ['Python', 'JavaScript', 'Lichess', 'Search']
   },
   {
+    id: 'twin', section: 'native',
     name: 'Local AI Twin', zh: 'Twin · 本地 AI 分身',
     en: 'My AI twin runs locally. It can recall a previous conversation and look up passages in my files.',
     cn: '我的 AI 分身在本地运行，能回忆先前的对话，也能从我的文档里找出相关段落。',
@@ -49,6 +59,7 @@ window.networkWorks = [
     tools: ['Python', 'Ollama', 'Qwen', 'Mem0', 'Qdrant', 'LlamaIndex', 'Search']
   },
   {
+    id: 'video-frame-boost', section: 'native',
     name: 'Video Frame Boost', zh: 'Video Frame Boost 视频补帧',
     en: 'I built a browser extension that fills gaps between video frames and lets viewers adjust playback sharpness.',
     cn: '我做了一个浏览器扩展，在相邻视频帧之间生成中间帧，观看时还能调节画面锐度。',
@@ -56,6 +67,7 @@ window.networkWorks = [
     tools: ['JavaScript', 'Canvas', 'Interpolation']
   },
   {
+    id: 'mirror', section: 'native',
     name: 'Hand Mirror', zh: '手势镜像',
     en: 'The hand on this site can follow your fingers. Close your hand as the rings meet to catch the cube.',
     cn: '网站里的机械手能跟着你的手指动。等两个圆环重合时握拳，就能抓住方块。',
@@ -63,12 +75,17 @@ window.networkWorks = [
     tools: ['Three.js', 'MediaPipe', 'Camera frames', 'JavaScript', 'Web Audio']
   },
   {
+    id: 'flight', section: 'native',
     name: 'Air Mail', zh: '纸翼飞行',
     en: 'Fly a paper plane across the archipelago. Find letters, collect island stamps and unlock the night sky.',
     cn: '驾驶纸飞机探索群岛，在岛上寻找信封、收集邮票，解锁夜航。',
     link: '#flight',
     tools: ['JavaScript', 'Canvas', 'Web Audio']
-  }
+  },
+  // Add new projects here. Omit section for Independent builds.
+  // { id: 'your-slug', section: 'selected', name: 'Title', zh: '标题',
+  //   en: 'What changed?', cn: '做出了什么改进？', year: '2027',
+  //   link: 'https://example.org/demo/', tools: ['Python', 'PyTorch'] },
 ];
 
 window.networkTools = {

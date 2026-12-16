@@ -19,9 +19,6 @@
 @media(max-width:430px) and (max-height:725px){.bio h1#name:lang(en){font-size:min(20.8vw,74px)}}
 
 /* A three-beat timing game lives in the same controls as the hand. */
-.control-deck #play-orbit{border-color:color-mix(in srgb,var(--shift) 56%,transparent);color:var(--shift)}
-.control-deck #play-orbit:hover{color:#121825;background:#ff9c60;border-color:#ff9c60}
-.control-deck #play-orbit .ic{width:20px;height:20px}
 #orbit-console[hidden],.control-deck[hidden],#lock-on[hidden]{display:none}
 #orbit-console{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;pointer-events:auto;white-space:nowrap}
 #orbit-console button{height:43px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-weight:560;transition:transform .2s cubic-bezier(.14,.68,.12,1.4),border-color .25s}
@@ -70,7 +67,6 @@
  .control-deck{gap:4px}.hero.playing .base{gap:8px}
  #name .letter{margin-left:0}
 }
-@media(max-width:344px){.control-deck #play-orbit .ic{display:none}}
 
 @media(max-width:760px){.hero.playing .monitor{margin-left:0}}
 .control-deck button:focus-visible{outline-offset:1px}

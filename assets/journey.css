@@ -35,7 +35,10 @@
 #connections .complete #postcard-link,#connections #postcard-link:hover{color:var(--starlight)}
 #postcard-link svg,#air-log svg,#orbit-ticket svg{transition:transform .35s var(--ease)}
 #postcard-link:hover svg{transform:translateY(-3px) rotate(-10deg)}
-.star-notes{display:grid;position:relative;grid-template-columns:repeat(10,1fr);height:44px;isolation:isolate}
+#previous-postcard{font-size:14px;min-height:34px;color:var(--orbit-paint)}
+#previous-postcard:hover{color:var(--starlight)}
+.star-scroll{overflow:auto hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-block:5px}
+.star-notes{display:grid;position:relative;grid-template-columns:repeat(var(--stars),1fr);min-width:calc(28px * var(--stars));height:44px;isolation:isolate}
 .star-notes>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
 .star-notes polyline{fill:none;stroke:var(--muted);opacity:.5;vector-effect:non-scaling-stroke;stroke-dasharray:2 4}
 .star-notes polyline+polyline{stroke:var(--starlight);opacity:.58;stroke-dasharray:none}

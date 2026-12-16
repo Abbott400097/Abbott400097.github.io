@@ -15,12 +15,24 @@ function airMail(host, data, onTone) {
     let s=initial;
     return ()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/4294967296);
   }
-  const rng=random(seed);
-  const stars=Array.from({length:stops},(_,i)=>{
-    const k=i/(stops-1);
-    return [104+928*k,Math.max(k>.8?278:224,309-10*k+52*Math.cos(k*PI*3.25+.32))+rng()*43, data.order[i]];
+  // The skyline fixes the path's shape. Sample that path in visit order
+  // so adding projects never introduces sharp reversals near the edges.
+  const rng=random(seed),span=928,segments=Math.round(span/100);
+  const bends=Array.from({length:segments+1},(_,i)=>{
+    const k=i/segments;
+    return [104+span*k,Math.max(k>.8?278:224,309-10*k+52*Math.cos(k*PI*3.25+.32))+rng()*43];
   });
-  const points=[[-78,488],...stars,[1181,227],[1320,147]];
+  const points=[[-78,488],...bends,[1181,227],[1320,147]];
+  const end=bends.length+.44;
+  const atStop=i=>1+segments*(stops===1 ? .5 : i/(stops-1));
+  const flight=6.36+Math.min(7,Math.max(0,stops-bends.length)*.22),total=flight+.49;
+  // The short braking interval starts after the final stop.
+  function position(sec){
+    const f=limit(sec/flight),brake=.4/end,v=limit((f-1+brake)/brake);
+    return end*(f+brake*v*v*(1-v));
+  }
+  const units=Math.max(1000,stops*5),noteStride=Math.ceil(stops/64);
+  strip.max=String(units);
   const names=data.names;
   const starsLabel=tr('Flight path','航线')+' · '+names.join(' → ');
   canvas.setAttribute('aria-label',starsLabel);
@@ -30,6 +42,19 @@ function airMail(host, data, onTone) {
     const [a,b,c,d]=[i-1,i,i+1,i+2].map(k=>points[Math.max(0,Math.min(points.length-1,k))]);
     return [0,1].map(k=>b[k]+.5*t*(c[k]-a[k]+t*(2*a[k]-5*b[k]+4*c[k]-d[k]+t*(3*b[k]-a[k]-3*c[k]+d[k]))));
   }
+  // A crowded print shows numbered landmarks, with smaller marks in
+  // between. Every visit remains playable and named on the timeline.
+  const starCount=Math.min(stops,1+Math.floor(span/9));
+  const minWidth=27+5*number(stops).length;
+  const interval=Math.max(1,Math.ceil((starCount-1)*minWidth/span));
+  const labelCount=1+Math.floor((starCount-1)/interval);
+  const starScale=Math.max(.66,Math.min(1,span/Math.max(1,starCount-1)/39));
+  const uniform=(i,count,last)=>count===1?0:Math.round(i*last/(count-1));
+  const labelled=new Set(Array.from({length:labelCount},(_,i)=>uniform(i,labelCount,starCount-1)));
+  const stars=Array.from({length:starCount},(_,i)=>{
+    const visit=uniform(i,starCount,stops-1),u=atStop(visit);
+    return {xy:track(u),visit,u,label:labelled.has(i)};
+  });
   function setUp(target,scale){
     target.width=W*scale; target.height=H*scale;
     const c=target.getContext('2d',{alpha:false});
@@ -151,7 +176,7 @@ function airMail(host, data, onTone) {
         finger(1,6,.75,20);finger(14,-9,.37,13);finger(28,23,.57,28);finger(43,-1,-.07,23);
         rect(-24,42,48,8,navy);
         text('B. LI',-53,68,'bold 15px monospace',cream,'left',1);
-        text(number(stops),52,68,'bold 17px monospace',gold,'right');
+        text(number(stops),52,68,'bold '+Math.min(17,63/number(stops).length)+'px monospace',gold,'right');
         sunstar(4,61,6,orange);
       });
     }
@@ -249,7 +274,9 @@ function airMail(host, data, onTone) {
       text(zh?'谢谢你来，愿我们在下一站重逢。':'Until our paths cross again.',57,704,
         zh?'26px serif':'italic 35px Georgia, "Times New Roman", serif',navy);
       text(zh?'李秉羲':'Bingxi Li',1138,705,zh?'bold 26px serif':'italic bold 35px Georgia, "Times New Roman", serif',navy,'right');
-      const code=data.order.map(i=>(i+1).toString(36).toUpperCase()).join('');
+      // Long itineraries get a fixed-width fingerprint of the full order.
+      const code=stops<=12?data.order.map(i=>(i+1).toString(36).toUpperCase()).join(''):
+        seed.toString(36).toUpperCase().padStart(7,'0');
       text('BL / '+code,726,697,'bold 17px monospace','#204c68','center',2);
       for(let i=0;i<3;i++)sunstar(868+i*23,692,10,i<data.rank?'#da740f':'#32577570');
       // Printed grain is baked into the static plate once per export.
@@ -291,16 +318,15 @@ function airMail(host, data, onTone) {
     }
     scenery();
     c=setUp(paper,scale);
-    const end=stops+.44;
     const curve=Array.from({length:Math.ceil(end*26)},(_,i)=>track(i/26));
     const flicker=random(seed);
     const lights=Array.from({length:42},()=>[flicker()*W,flicker()*200+84,flicker()*8]);
-    return function draw(sec){
+    return function draw(time){
       c.drawImage(background,0,0,W,H);
       clip();
-      // Keep the ten stops evenly timed, then ease to a halt for the cancellation.
-      const elapsed=limit(sec/6.36);
-      const u=end*(elapsed<.94?elapsed:elapsed+.06*((elapsed-.94)/.06)**2*(1-(elapsed-.94)/.06));
+      // Keep the scenery in frame on a longer voyage.
+      const sec=6.36*limit(time/flight)+Math.max(0,time-flight);
+      const u=position(time);
       for(let i=0;i<5;i++){
         const x=579+sec*25+i*20,y=411+Math.sin(i*1.7)*10-sec*3-i*2;
         const flap=Math.sin(sec*4+i*.65)*3.3;
@@ -344,27 +370,34 @@ function airMail(host, data, onTone) {
         }
         path(tail,j?orange:'#a2deed',2.5);
       }
-      stars.forEach(([a,b,index],i)=>{
-        const p=u-i-1, visited=p>=0;
+      stars.forEach(({xy:[a,b],visit,u:stop,label})=>{
+        const visited=u>=stop;
+        if(!label){
+          circle(a,b,3.2,navy);
+          circle(a,b,1.9,visited?gold:cream);
+          return;
+        }
+        const r=starScale;
         if(visited){
-          const power=Math.cos(limit((sec/6.36*end-i-1)*1.26)*PI/2);
-          circle(a,b,23,glow(a,b,23,'#ffef8570','#ffd16200'));
+          const power=Math.cos(limit((time/flight*end-stop)*1.26)*PI/2);
+          circle(a,b,23*r,glow(a,b,23*r,'#ffef8570','#ffd16200'));
           if(power>0){
             c.save();c.globalAlpha=power;
-            ring(a,b,9+33*(1-power),'#fff6ca',1.9);
+            ring(a,b,r*(9+33*(1-power)),'#fff6ca',1.9);
             c.restore();
           }
-          circle(a,b,10,navy);sunstar(a,b,14+7*power,gold);
+          circle(a,b,10*r,navy);sunstar(a,b,r*(14+7*power),gold);
         }else {
-          circle(a,b,5,navy);ring(a,b,6,cream,1.6);
+          circle(a,b,5*r,navy);ring(a,b,6*r,cream,1.6);
         }
-        const t=(i%2===1||b<288)&&b<362?26:-29;
+        // The plane rests just above the final star.
+        const t=(visit===stops-1||visit%2===1||b<288)&&b<362?26:-29;
         c.save();c.shadowColor=navy;c.shadowBlur=scale*5;
-        text(number(index+1),a,b+t+5,'bold 15px monospace',visited?'#fff9d4':'#fff9d4b8','center',1);
+        text(number(data.order[visit]+1),a,b+t+5,'bold 15px monospace',visited?'#fff9d4':'#fff9d4b8','center',1);
         c.restore();
       });
       const [dx,dy]=track(u+.012);
-      moved(x,y,Math.atan2(dy-y,dx-x),.82+.23*smooth(u-stops+1),plane);
+      moved(x,y,Math.atan2(dy-y,dx-x),.82+.23*smooth(u-bends.length+1),plane);
       if(sec>6.35){
         const t=limit((sec-6.35)/.39);
         c.globalAlpha=.9*smooth(t*1.3);
@@ -376,18 +409,20 @@ function airMail(host, data, onTone) {
   }
   const draw=renderer(canvas,Math.min(2,Math.max(1,Math.round(canvas.clientWidth*devicePixelRatio/W*2)/2)));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const total=6.85;
   let timer, active=-1, playing=false, start, lastTime=-1;
   function display(s,sound){
     draw(s);
     const progress=s/total;
-    strip.value=Math.round(progress*1000);
-    const n=s>6.55?stops+1:Math.floor(limit(s/6.36)*(stops+.44));
+    strip.value=Math.round(progress*units);
+    const u=position(s);
+    const passed=u<atStop(0)?0:1+Math.floor((u-1)*(stops-1)/segments);
+    const n=s>flight+.19?stops+1:Math.min(passed,stops);
     if(n!==active){
       active=n;
       legend.textContent=n===stops+1?tr('Delivered','已送达')+'  ·  '+data.date:
         n?number(n)+' / '+number(stops)+'   '+names[n-1]:tr('Departing Chapel Hill','从教堂山起飞');
-      if(onTone&&n>0&&sound)onTone(n===stops+1?'map-coda':'map-note',data.order[n-1]||0);
+      legend.title=legend.textContent;
+      if(onTone&&n>0&&sound&&(n===stops+1||n===stops||(n-1)%noteStride===0))onTone(n===stops+1?'map-coda':'map-note',data.order[n-1]||0);
     }
     strip.setAttribute('aria-valuetext',legend.textContent);
     strip.style.setProperty('--flown',progress*100+'%');
@@ -415,12 +450,12 @@ function airMail(host, data, onTone) {
     }else{
       const current=Number(strip.value);
       play();
-      if(current<1000)start-=total*current;
+      if(current<units)start-=total*current*1000/units;
     }
   };
   strip.oninput=()=>{
-    stop();display(strip.value/1000*total,false);
-    if(strip.value<1000)replay.textContent=tr('Resume','继续');
+    stop();display(strip.value/units*total,false);
+    if(strip.value<units)replay.textContent=tr('Resume','继续');
   };
   if(motion.matches||document.documentElement.classList.contains('frozen'))finished();
   else play();
@@ -443,12 +478,13 @@ function download(blob,name){
   a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-window.openKeepsake=function(){
+window.openKeepsake=function(previous=false){
   if(document.querySelector('#airprint[open]'))return;
   const history=window.voyage, projects=window.networkWorks;
   if(!history||!Array.isArray(projects)||!Array.isArray(history.visits))return;
-  const order=Array.from(new Set(history.visits.filter(i=>Number.isInteger(i)&&projects[i])));
-  if(order.length<2||order.length!==projects.length)return;
+  const route=previous===true?history.edition:history.visits;
+  const order=Array.from(new Set(route.filter(i=>Number.isInteger(i)&&projects[i])));
+  if(!order.length||(previous!==true&&order.length!==projects.length))return;
   const zh=document.documentElement.lang.startsWith('zh');
   const tr=(en,cn)=>zh?cn:en;
   const data={order, zh, names:order.map(i=>zh?projects[i].zh||projects[i].name:projects[i].name),
@@ -490,11 +526,11 @@ window.openKeepsake=function(){
       '<meta name="viewport" content="width=device-width,initial-scale=1">'+
       '<title>'+name+'</title><style>'+
       'body{margin:0;display:grid;place-items:center;min-height:100vh;background:#08162a;color:#fff2cc;font:14px system-ui,sans-serif}'+
-      'main{width:min(96vw,135vh,1200px)}canvas{width:100%;height:auto;display:block}'+
+      'main{width:min(96vw,max(200px,calc((100dvh - 80px) * 1.6)),1200px)}canvas{width:100%;height:auto;display:block}'+
       '.flightline{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:16px 0}'+
       'button{padding:10px;min-width:84px;background:#fff2cc;color:#08162a;border:0;border-radius:40px;font:inherit;cursor:pointer}'+
-      'input{flex:1;min-width:90px;accent-color:#ff9359;cursor:pointer}span{min-width:235px;text-align:center}'+
-      '@media(max-width:540px){span{width:100%}}</style><main>'+player+'</main><script>('+
+      'input{flex:1;min-width:90px;accent-color:#ff9359;cursor:pointer}span{width:min(48%,360px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}'+
+      '@media(max-width:540px){main{width:min(96vw,max(200px,calc((100dvh - 118px) * 1.6)))}span{width:100%}}</style><main>'+player+'</main><script>('+
       airMail.toString()+')(document.querySelector("main"),'+model+');</scr'+'ipt></html>';
     download(new Blob([html],{type:'text/html;charset=utf-8'}),name+'.html');
   };

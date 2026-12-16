@@ -13,8 +13,12 @@
  const audio=(name,node)=>document.dispatchEvent(new CustomEvent('studio-tone',{
    detail:{name,level:node?.id??0,pan:((node?.x??cx)-cx)/Math.max(r,1)*.6}
  }));
+ // A permutation avoids stacking points when the catalog grows by 13.
+ const gcd=(a,b)=>b?gcd(b,a%b):a;
+ let stride=13;
+ while(gcd(stride,records.length)!==1)stride+=2;
  const nodes=records.map((o,id)=>{
-   const q=(id*13+21)%records.length,y=1-2*(q+.5)/records.length;
+   const q=(id*stride+21)%records.length,y=1-2*(q+.5)/records.length;
    const a=q*2.39996323+1.965,rr=sqrt(1-y*y);
    return {...o,id,work:id<N,lx:rr*cos(a),ly:y,lz:rr*sin(a),adj:[],q:0};
  });
@@ -38,6 +42,7 @@
    const group=$('.or-links');group.replaceChildren();
    if(n.link){
      const a=document.createElement('a');a.href=n.link;
+     if(n.work)a.dataset.projectId=networkWorks[n.id].id;
      const external=n.link.startsWith('https:');
      if(external){a.target='_blank';a.rel='noopener'}
      const label=external?(n.link.includes('github.com/')?T('Source','源码'):T('Visit','打开作品')):T('Explore','查看项目');

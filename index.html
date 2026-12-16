@@ -36,14 +36,16 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <noscript><style>#flight,button,.settings button,.base,.comparison,.rig,.poster,.keys,#menu{display:none!important}.paper,.profile{display:block}nav{display:flex;position:static;transform:none;flex-wrap:wrap;padding:0;gap:12px}.mast-side{height:auto;flex-wrap:wrap}.works{grid-template-columns:1fr}.brand{display:flex}.project-title a{pointer-events:none}</style></noscript>
 <link rel="stylesheet" href="memory.css?v=orbit-10">
 <link rel="stylesheet" href="night.css?v=orbit-10">
-<link rel="stylesheet" href="projects.css?v=orbit-10">
+<link rel="stylesheet" href="projects.css?v=orbit-28">
 <link rel="stylesheet" href="atlas.css?v=orbit-12">
-<link rel="stylesheet" href="signature.css?v=orbit-12">
+<link rel="stylesheet" href="signature.css?v=orbit-28">
 <link rel="stylesheet" href="contact.css?v=orbit-10">
 <link rel="stylesheet" href="assets/editions.css?v=orbit-20">
 <link rel="stylesheet" href="editorial.css?v=orbit-10">
-<link rel="stylesheet" href="assets/mirror.css?v=orbit-18">
-<script defer src="assets/voyage.js?v=orbit-26"></script>
+<link rel="stylesheet" href="assets/mirror.css?v=orbit-28">
+<script defer src="assets/research-map.js?v=orbit-28"></script>
+<script defer src="assets/catalog.js?v=orbit-28"></script>
+<script defer src="assets/voyage.js?v=orbit-28"></script>
 <script defer src="campus.js?v=orbit-10"></script>
 <script defer src="site.js?v=orbit-22"></script>
 <script defer src="memory.js?v=orbit-10"></script>
@@ -56,12 +58,12 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/lettering.js?v=orbit-12"></script>
 <script defer src="assets/engrave.js?v=orbit-12"></script>
 <script defer src="assets/wash.js?v=orbit-12"></script>
-<script defer src="orbit.js?v=orbit-26"></script>
+<script defer src="orbit.js?v=orbit-28"></script>
 <script defer src="assets/audio.js?v=orbit-26"></script>
 <script defer src="assets/handplay.js?v=orbit-17"></script>
 <script defer src="assets/flatprint.js?v=orbit-20"></script>
 <script defer src="motion.js?v=orbit-27"></script>
-<script defer src="projects.js?v=orbit-10"></script>
+<script defer src="projects.js?v=orbit-28"></script>
 <script defer src="atlas.js?v=orbit-15"></script>
 <script defer src="assets/pixel-press.js?v=orbit-24"></script>
 <script defer src="assets/editions.js?v=orbit-24"></script>
@@ -69,7 +71,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/preview-arm.js?v=orbit-17"></script>
 <script defer src="assets/palm-guide.js?v=orbit-18"></script>
 <script defer src="assets/practice.js?v=orbit-18"></script>
-<script defer src="assets/mirror.js?v=orbit-18"></script>
+<script defer src="assets/mirror.js?v=orbit-28"></script>
 <link rel="stylesheet" href="assets/field.css?v=orbit-10">
 <link rel="stylesheet" href="assets/cuts.css?v=orbit-10">
 <script defer src="assets/kinetic.js?v=orbit-22"></script>
@@ -79,11 +81,10 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/spindle.js?v=orbit-24"></script>
 <link rel="stylesheet" href="assets/tide.css?v=orbit-11">
 <script defer src="assets/tide.js?v=orbit-10"></script>
-<link rel="stylesheet" href="assets/proofs.css?v=orbit-10">
-<script defer src="assets/proofs.js?v=orbit-10"></script>
+<link rel="stylesheet" href="assets/proofs.css?v=orbit-28">
+<script defer src="assets/proofs.js?v=orbit-28"></script>
 <link rel="stylesheet" href="assets/relations.css?v=orbit-18">
-<script defer src="assets/research-map.js?v=orbit-18"></script>
-<script defer src="assets/relations.js?v=orbit-27"></script>
+<script defer src="assets/relations.js?v=orbit-28"></script>
 <link rel="stylesheet" href="assets/post.css?v=orbit-14">
 <link rel="stylesheet" href="assets/about.css?v=orbit-13">
 <script defer src="assets/chapel.js?v=orbit-13"></script>
@@ -101,11 +102,13 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/articulation.js?v=orbit-23"></script>
 <link rel="stylesheet" href="assets/ascent.css?v=orbit-24">
 <script defer src="assets/ascent.js?v=orbit-27"></script>
-<link rel="stylesheet" href="assets/journey.css?v=orbit-26">
-<link rel="stylesheet" href="assets/keepsake.css?v=orbit-26">
-<script defer src="assets/keepsake.js?v=orbit-26"></script>
-<script defer src="assets/journey.js?v=orbit-26"></script>
+<link rel="stylesheet" href="assets/journey.css?v=orbit-28">
+<link rel="stylesheet" href="assets/keepsake.css?v=orbit-28">
+<script defer src="assets/keepsake.js?v=orbit-28"></script>
+<script defer src="assets/journey.js?v=orbit-28"></script>
 <script defer src="assets/signal.js?v=orbit-26"></script>
+<link rel="stylesheet" href="assets/invitation.css?v=orbit-28">
+<link rel="stylesheet" href="assets/catalog.css?v=orbit-28">
 </head>
 <body>
 <canvas id="flow-field" aria-hidden="true"></canvas>
@@ -161,8 +164,13 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
     <p class="lead" data-zh="我研究机器人如何记住过去的动作，<br>以及如何灵巧地操控物体。">I study how robots <em>remember</em> past actions and learn to use their hands.</p>
     <p class="affil"><span data-zh="本科就读于">Undergraduate at </span><a href="#education" data-zh="北卡罗来纳大学教堂山分校">UNC Chapel Hill</a><span data-zh="。">.</span><br><span data-zh="研究实习于">Research intern at </span><a href="#vla-memory" data-zh="佐治亚理工学院 TASL">Georgia Tech’s TASL</a><span data-zh="。">.</span></p>
     <div class="ctas">
-     <a class="pill primary" href="#research"><span data-zh="探索研究">Explore research</span><svg class="ic" aria-hidden="true"><use href="#down"/></svg></a>
-     <a class="textlink" href="https://github.com/Abbott400097"><svg class="ic git" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1.5A10.65 10.65 0 0 0 8.6 22.22c.54.09.73-.24.73-.51v-2.04c-2.99.64-3.62-1.27-3.62-1.27-.49-1.23-1.2-1.56-1.2-1.56-.97-.66.08-.65.08-.65 1.07.08 1.63 1.1 1.63 1.1.96 1.62 2.5 1.15 3.12.88.1-.69.38-1.15.68-1.42-2.38-.27-4.89-1.17-4.89-5.27 0-1.17.42-2.12 1.1-2.87-.11-.26-.47-1.35.11-2.82 0 0 .89-.29 2.93 1.09a10.1 10.1 0 0 1 5.34 0c2.04-1.38 2.93-1.09 2.93-1.09.58 1.47.22 2.56.11 2.82.69.75 1.1 1.7 1.1 2.87 0 4.11-2.51 5-4.9 5.27.38.33.73.98.73 1.98v2.98c0 .28.2.61.74.51A10.65 10.65 0 0 0 12 1.5Z"/></svg>GitHub<svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+     <button id="play-orbit" type="button" class="pill primary" aria-controls="orbit-console" aria-describedby="play-tip">
+      <svg viewBox="0 0 32 32" class="play-mark" aria-hidden="true"><circle cx="16" cy="16" r="10.8"/><circle cx="16" cy="16" r="14.8"/><path d="M13 11.8Q13 10.6 14.2 11.3L21 15.4Q22 16 21 16.6L14.2 20.7Q13 21.4 13 20.2Z"/></svg>
+      <span class="play-label" data-zh="抓方块挑战">Play catch</span><span class="play-action"></span>
+     </button>
+     <span id="play-tip"><span class="play-tease" data-zh="三轮抓取 · 完美抓取一次，解锁新纸翼">Three rounds. One perfect catch unlocks new wings.</span><span class="play-guide"></span></span>
+     <a class="textlink research-link" href="#research"><span data-zh="研究">Research</span><svg class="ic" aria-hidden="true"><use href="#down"/></svg></a>
+     <a class="textlink git-link" aria-label="GitHub" href="https://github.com/Abbott400097"><svg class="ic git" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1.5A10.65 10.65 0 0 0 8.6 22.22c.54.09.73-.24.73-.51v-2.04c-2.99.64-3.62-1.27-3.62-1.27-.49-1.23-1.2-1.56-1.2-1.56-.97-.66.08-.65.08-.65 1.07.08 1.63 1.1 1.63 1.1.96 1.62 2.5 1.15 3.12.88.1-.69.38-1.15.68-1.42-2.38-.27-4.89-1.17-4.89-5.27 0-1.17.42-2.12 1.1-2.87-.11-.26-.47-1.35.11-2.82 0 0 .89-.29 2.93 1.09a10.1 10.1 0 0 1 5.34 0c2.04-1.38 2.93-1.09 2.93-1.09.58 1.47.22 2.56.11 2.82.69.75 1.1 1.7 1.1 2.87 0 4.11-2.51 5-4.9 5.27.38.33.73.98.73 1.98v2.98c0 .28.2.61.74.51A10.65 10.65 0 0 0 12 1.5Z"/></svg><span>GitHub</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
     </div>
    </div>
   </div>
@@ -180,7 +188,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
    <div class="control-deck" role="group" aria-label="Hand controls">
     <button id="catch" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H4v5m12-5h4v5M4 16v5h4m8 0h4v-5"/><circle cx="12" cy="12" r="4.2"/></svg><span data-zh="抓取">Grasp</span></button>
     <button id="scan" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5-10-5zm0 5 10 5 10-5M2 17l10 5 10-5"/></svg><span data-zh="透视">X-ray</span></button>
-    <button id="play-orbit" aria-controls="orbit-console" data-title="Three catches · 300 points for a perfect game|三轮抓取，满分 300"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h6c4-2 6 2 7 11 0 3-2 4-4 2l-3-3H9l-3 3c-2 2-4 1-4-2C3 8 5 4 9 6Z"/><path d="M6 11h4M8 9v4M15 12h.2m2.3-2h.2" stroke-width="2"/></svg><span data-zh="挑战">Play</span></button>
+    <button id="camera-entry" type="button" aria-controls="mirror" aria-haspopup="dialog" data-title="Play with your hand · Camera setup|用手抓方块 · 设置摄像头"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg><span data-zh="手势">Camera</span></button>
     <button class="launch" data-lab aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#model"/></svg><span data-zh="实验台">Hand lab</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
    </div>
    <div id="orbit-console" role="group" hidden>
@@ -256,19 +264,19 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
   <div class="chapter-title"><span class="num mono">02 / 04</span><h2 id="project-title" data-zh="精选项目">Selected <em>projects</em></h2><span class="reg" aria-hidden="true"></span></div>
   <noscript><p><a class="under" href="https://github.com/Abbott400097">View projects on GitHub ↗</a></p></noscript>
   <div class="works">
-   <article id="card-pi0" class="work">
+   <article id="card-pi0" data-project-id="pi0" class="work">
     <button class="poster" data-detail="pi0" data-title="Open the Shadow Hand case study|查看 Shadow Hand 实验"><canvas id="trace" aria-hidden="true"></canvas><span class="corner"><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></span><span class="caption mono">01 / 20 ACTUATORS</span></button>
     <div class="project-title"><h3><a href="#pi0-details" data-detail="pi0" data-zh="π₀ 与 Shadow Hand">π₀ for Shadow Hand</a></h3><span class="mono">2026</span></div>
     <p data-zh="用一张 24 GB 显卡微调视觉语言动作模型。训练损失下降后，机械手为什么还是转不好方块？">I fine-tuned a vision-language-action model on one 24 GB GPU. Why did training loss fall while the hand still struggled to turn the block?</p>
     <button class="under" data-detail="pi0"><span data-zh="查看结果">Explore results</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
    </article>
-   <article id="card-fm" class="work">
+   <article id="card-fm" data-project-id="models" class="work">
     <button class="poster" data-detail="models" data-title="Open foundation models project|查看基础模型项目"><canvas id="net" aria-hidden="true"></canvas><span class="corner"><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></span><span class="caption mono">02 / AUTOGRAD</span></button>
     <div class="project-title"><h3><a href="#models-details" data-detail="models" data-zh="从零搭建基础模型">Models from scratch</a></h3><span class="mono">2026</span></div>
     <p data-zh="从标量自动微分引擎到小型 GPT，再到用 LoRA 微调 Qwen2.5，逐步追踪梯度如何改变模型。">I followed a gradient from a scalar autograd engine through a compact GPT training loop, then fine-tuned Qwen2.5 with LoRA.</p>
     <button class="under" data-detail="models"><span data-zh="查看实现">View implementation</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
    </article>
-   <article id="card-signal" class="work">
+   <article id="card-signal" data-project-id="signalmap" class="work">
     <button class="poster" data-detail="signalmap" data-title="Open SignalMap project|查看 SignalMap"><canvas id="map" aria-hidden="true"></canvas><span class="corner"><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></span><span class="caption mono">03 / CHAPEL HILL</span></button>
     <div class="project-title"><h3><a href="#signalmap-details" data-detail="signalmap">SignalMap</a></h3><span class="mono">2026</span></div>
     <p data-zh="一张地图看清北卡校园正在发生什么。汇集五个来源、580 多场活动，按匹配到的建筑归类，每小时自动刷新。">One map for what’s happening at UNC. I combined 580+ events from five sources, matched venues to campus buildings and automated hourly updates.</p>

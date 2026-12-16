@@ -5,6 +5,8 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
   const $=s=>document.querySelector(s);
   const word=$('#name'), trigger=$('#play-orbit'), panel=$('#orbit-console');
   const strike=$('#strike'), exit=$('#quit-orbit'), note=$('#orbit-instruction');
+  const action=trigger.querySelector('.play-action'),guide=$('.play-guide');
+  const dial=trigger.querySelector('.play-mark circle+circle');
   const target=$('#lock-on'), ring=target.querySelector('b');
   const track=[...panel.querySelectorAll('.orbit-track i')];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -156,6 +158,13 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
     const end=level===3?T('Perfect game','满分达成'):T('Final score','本局得分');
     const caption=paused?T('Paused','已暂停'):phase==='settle'?T('Closing…','合拢中…'):phase==='final'?end:phase==='result'?status[notice]:round+' · '+instruction;
     panel.dataset.phase=phase;reward();
+    // Keep the next tap under the same finger, even as the round changes.
+    action.textContent=strike.querySelector('span').textContent;
+    trigger.setAttribute('aria-disabled',String(hand.live||strike.getAttribute('aria-disabled')==='true'));
+    trigger.classList.toggle('aiming',phase==='aim'&&!paused&&!hand.live);
+    guide.textContent=phase==='final'&&!paused
+      ?(retry?T('Keep your golds. Retry the rest.','保留金星，补抓剩余轮次。'):end)
+      :phase==='aim'&&!paused&&!hand.live?T('Aim for the gold flash','瞄准金光亮起的一刻'):caption;
     if(note.textContent!==caption)note.textContent=caption;
     panel.setAttribute('aria-label',T('Three catches, '+points()+' out of 300','三次抓取，当前 '+points()+' 分，满分 300'));
     if(locked())pad.setAttribute('aria-label',caption);
@@ -198,7 +207,7 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
     if(!active())return;
     phase='off';paused=false;hand.end();pending=null;particles=streak=null;
     target.hidden=true;hero.classList.remove('playing','cue');deck.hidden=false;panel.hidden=true;
-    trigger.setAttribute('aria-expanded','false');
+    trigger.setAttribute('aria-expanded','false');trigger.removeAttribute('aria-disabled');trigger.classList.remove('aiming');dial.style.removeProperty('transform');
     pad.setAttribute('aria-describedby','hint');
     // Keep the earned finish for this visit. A replay starts back in silver.
     verdict.hidden=true;delete hero.dataset.grade;develop(1);
@@ -280,14 +289,17 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
       const scale=soft?1.12:1+(1-u)*.45;
       target.style.opacity=soft?'1':String(.18+.82*ease(age/.46));
       ring.style.transform='scale('+Math.max(.75,scale).toFixed(4)+')';
+      if(!hand.live)dial.style.transform='scale('+(Math.max(.75,scale)*10.8/14.8).toFixed(4)+')';
       target.style.setProperty('--target',Math.round(w*(.293-stroke.grip*.041))+'px');
       if(!prep&&duration-elapsed<margin+.29){prep=true;cue('prepare')}
       const ready=Math.abs(delta)<=(hand.live||soft?1:.92);
       target.classList.toggle('exact',Math.abs(delta)<.42);
       if(target.classList.contains('aligned')!==ready){
         target.classList.toggle('aligned',ready);hero.classList.toggle('cue',ready);
-        if(ready){cue('align');if(soft)note.textContent=hand.live?T('Make a fist!','现在握拳！'):T('Catch now!','现在抓住！')}
-        else if(soft)message();
+        if(ready){
+          cue('align');
+          guide.textContent=note.textContent=hand.live?T('Make a fist!','现在握拳！'):T('Catch now!','现在抓住！');
+        }else message();
       }
       if(delta < -2.05&&!hand.confirming)judge(null,true);
     }else if(phase==='settle'){
@@ -373,7 +385,16 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
     ctx.restore();
   }
   trigger.setAttribute('aria-expanded','false');
-  trigger.onclick=start;
+  $('#camera-entry').onclick=()=>window.openMirror();
+  trigger.onpointerdown=e=>{
+    if(e.isPrimary&&e.button===0&&phase==='aim'&&!paused)judge();
+  };
+  trigger.onclick=e=>{
+    if(!active()){start();return}
+    if(hand.live)return;
+    if(phase==='final'){retry();return}
+    if(!e.detail||phase!=='aim'||paused)judge();
+  };
   // Grade against the frame under the finger, including on a long press.
   strike.onpointerdown=e=>{if(e.isPrimary&&e.button===0&&phase==='aim'&&!paused)judge()};
   strike.onclick=e=>{
@@ -385,7 +406,7 @@ window.orbitGame = function({instrument,hand,hero,pad,deck,locale,quiet,move,ton
     if(!active()||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return;
     if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();leave();return}
     if(!locked())return;
-    if(e.code==='Space'&&(e.target===strike||e.target===pad||e.target===document.body)){
+    if(e.code==='Space'&&(e.target===strike||e.target===trigger||e.target===pad||e.target===document.body)){
       e.preventDefault();if(!e.repeat)judge();
     }
   });

@@ -18,7 +18,7 @@ As the page scrolls, measurement traces give way to a drafting grid, a set of so
 
 In About, hover or drag tools to light the network. Select an underlined skill to guide the glider to the matching research note. The Old Well responds to the pointer. Click the campus print to send birds into flight. Moving the pointer in About or [Contact](https://abbott400097.github.io/#contact) calls the plane in from a distance. The blue and orange glider banks in along a curve, follows pointer movement and circles a resting pointer. It banks away on leaving the area and turns back if you return mid-flight. Click or tap to send it somewhere. Draw a route by dragging across the open space and replay it with Enter on the flight hint. Mail links, copy buttons and footer controls stay interactive. On touchscreens, vertical swipes scroll the page. Reduced motion turns off free flight.
 
-In [the project globe](https://abbott400097.github.io/#connections), drag to rotate and hover a dot or a label to see its neighbours. Select a record to bring it to the front and unfold the related items. Names beneath the description lead to the next record. During exploration the paper plane folds into an orbiting satellite. It sends a pulse to the selected point. The menu and arrow keys access all 41 records, including those on the far side. Escape releases the selection. The graph connects 10 projects to 31 tools, models and concepts through 47 links. Trace the 16 marks around the rim to play a melody. Complete a circuit in either direction for a closing chord. Touch users can tap the marks. With the globe focused, use [ or ] to play them in order. Update the bilingual records in `assets/research-map.js`.
+In [the project globe](https://abbott400097.github.io/#connections), drag to rotate and hover a dot or a label to see its neighbours. Select a record to bring it to the front and unfold the related items. Names beneath the description lead to the next record. During exploration the paper plane folds into an orbiting satellite. It sends a pulse to the selected point. The menu and arrow keys access every record, including those on the far side. Escape releases the selection. The graph links each project to its tools, models and concepts. Trace the 16 marks around the rim to play a melody. Complete a circuit in either direction for a closing chord. Touch users can tap the marks. With the globe focused, use [ or ] to play them in order. Update the bilingual records in `assets/research-map.js`.
 
 [Air Mail](https://abbott400097.github.io/#flight) is a free-flight exploration game. Hold and drag to steer, tap a destination, or use the arrow keys or WASD. Space or the wind icon gives a short boost. The top-right control expands the same playable map. Selecting the globe or leaving the area pauses flight.
 
@@ -34,7 +34,7 @@ A Perfect catch unlocks the Sunrise glider. Two Perfect catches reveal Kite Cay 
 
 Three Perfect catches unlock night flight immediately and add the replayable Return Signal finale under the chart. Use the music switch during night flight to hear the alternate arrangement. Effects follow the separate sound switch. The site respects reduced motion.
 
-Select a project on the globe, follow its link or choose one of the ten stars. The stars remember first visits in order. Once all ten are lit, Open postcard replays the route over an illustrated landscape. Drag along its timeline, download a 2400 × 1500 PNG or save the standalone silent HTML animation. This postcard and the nine-stamp reward are separate.
+Select a project on the globe, follow its link or choose one of the project stars. The stars remember first visits in order. Once every star is lit, Open postcard replays the route over an illustrated landscape. Drag along its timeline, download a 2400 × 1500 PNG or save the standalone silent HTML animation. This postcard and the nine-stamp reward are separate.
 
 The journal in `bl2-voyage-v1` holds the best number of Perfect catches, a flag for landing on Kite Cay, the order of projects visited and the completion date. The current round is temporary. Existing maps and stamps remain in `bl2-post-v1`. Both journals stay in local browser storage when available. Clearing site data clears both collections.
 
@@ -42,7 +42,7 @@ The journal in `bl2-voyage-v1` holds the best number of Perfect catches, a flag 
 
 Drag the palm to rotate it, or tap to grasp and release. Hover and select the projected orbits individually. With the hand focused, [ and ] cycle through the tracks and Escape clears the selection. Focus it to use arrow keys or Home. Use X-ray to inspect each joint chain. Reset or Home returns the open hand and cube to their starting pose, with awards and results intact. Sound effects default to on across the site. The first click, tap or key press activates audio without a separate setup step. Use the waveform to mute or restore effects. The site remembers that choice in this browser. Background music is off until you select the musical note. Nodes have pitched tones that pan across the sphere. Pinning a point plays a chord and rotating the sphere gives soft ticks. The original stereo score has eight bars at 69 BPM. The score ducks beneath cues. Audio pauses in hidden tabs. The motion control pauses the scene. The interface respects reduced motion and suspends the hero when a dialog takes focus or the scene leaves the viewport. Swipe across a project illustration and drag the skills diagram in About.
 
-Select Play to start three rounds. Tap the hand, select Catch or press Space when the two rings meet. The closing rings synchronize the drop and finger motion. At contact, the wrist settles and the English i dots and the three score markers record the result. A perfect catch earns 100 points and a yellow dot, a regular catch earns 60 and a green dot, and a miss gets zero and a red dot. On a miss, the block rolls off the palm before a new one drops in from above.
+Select **Play catch** on the first screen to start three rounds. The same button turns into Catch and its rings follow the cube’s timing. Tap the hand, select Catch or press Space when the two rings meet. The closing rings synchronize the drop and finger motion. At contact, the wrist settles and the English i dots and the three score markers record the result. A perfect catch earns 100 points and a yellow dot, a regular catch earns 60 and a green dot, and a miss gets zero and a red dot. On a miss, the block rolls off the palm before a new one drops in from above.
 
 Each perfect catch sends a wash of pigment across the page. The suspended eight-faced crystal starts as translucent champagne glass. The first gold turns the core pearl and the edge copper. The second gives it a smoky rose core and gold edge. The third turns the core gold. As the glass turns, the light shifts between honey and raspberry inside the facets. The rose reflection recedes as the core turns gold. Each wordmark keeps the same cap height and baseline. Chinese uses a single design. The target is 300 points. Two ascending notes precede the catch cue. A finished scorecard lets you drag the mechanism freely. Retry keeps the golds and repeats only the other rounds. Start a fresh game from the regular controls or reload to clear the awards.
 
@@ -54,13 +54,43 @@ Both addresses in Contact are mailto links. The adjacent controls copy each addr
 
 ## Camera game
 
-Choose Play again with your hand after a game, or open Hand catch in the lab header, Teleoperation in the moving topic strip, the M shortcut in the quick menu or `#mirror`. Before enabling the camera, use Show grip or Open hand to try the illustrated example. The example and the robot follow the same 21 joints. Only Enable camera requests access, with the microphone disabled. After permission, the practice view mirrors the camera feed and overlays 21 tracked joints. The robot follows the hand in a second view. Raise one open hand with your wrist below your fingers and palm facing the camera. Hold it steady until the joints turn green, then make a fist. Both steps must be completed with the same hand. The preview stays open if the hand is turned away, out of frame, lost or already closed. Practice does not use a round or affect the score. After a successful grip, the homepage takes over the same camera session. Reopen your hand to start the first round. Close your fist when the rings align, then reopen to arm the next round. The game uses the first exposure of a confirmed fist for timing. A sustained fist cannot fire again. Losing tracking resets the current approach without scoring.
+Select **Camera** beneath the hand, choose Play again with your hand after a game, or open Hand catch in the lab header, Teleoperation in the moving topic strip, the M shortcut in the quick menu or `#mirror`. Before enabling the camera, use Show grip or Open hand to try the illustrated example. The example and the robot follow the same 21 joints. Only Enable camera requests access, with the microphone disabled. After permission, the practice view mirrors the camera feed and overlays 21 tracked joints. The robot follows the hand in a second view. Raise one open hand with your wrist below your fingers and palm facing the camera. Hold it steady until the joints turn green, then make a fist. Both steps must be completed with the same hand. The preview stays open if the hand is turned away, out of frame, lost or already closed. Practice does not use a round or affect the score. After a successful grip, the homepage takes over the same camera session. Reopen your hand to start the first round. Close your fist when the rings align, then reopen to arm the next round. The game uses the first exposure of a confirmed fist for timing. A sustained fist cannot fire again. Losing tracking resets the current approach without scoring.
 
 Camera frames are used locally for the practice preview and tracking only. The hero continues to render the mechanical hand. A palm orientation check prompts for a front-facing, upright hand. The model constrains wrist rotation and follows finger flexion. Without WebGL a canvas drawing follows each finger in practice and pre-rendered grasp poses are used in the game. Choose Stop camera or press Escape to exit early. The camera stops at the final score, on leaving the scene or hiding the document. A stale permission response cannot resume a cancelled session. There is a 60-second timeout when paused or no hand is detected.
 
-The worker loads a local MediaPipe runtime, one compatible WebAssembly variant and a hand detector on demand. No frames or landmarks leave the device. It sends 21 landmarks for one hand to the renderer, which smooths the wrist orientation and maps the finger angles onto the model. It can lose track with occlusion, foreshortening or poor lighting. This is a visual approximation for visitors. No physical robot is connected.
+On iOS and iPadOS the page starts the local MediaPipe detector on the main thread with an HTML canvas. Other platforms try a worker where supported, then switch to the same local path if initialization or frame transfer fails. The site loads one compatible WebAssembly variant and the hand detector on demand. No frames or landmarks leave the device. The detector returns 21 landmarks for one hand to the renderer, which smooths the wrist orientation and maps the finger angles onto the model. It can lose track with occlusion, foreshortening or poor lighting. This is a visual approximation for visitors. No physical robot is connected.
 
 The source ZIP is the portfolio only. Start the local server above and visit localhost on port 8000. The standalone HTML embeds the model and both runtime variants for offline use. Its camera feature depends on browser support for local file permissions and gzip decompression.
+
+## Adding a project
+
+Add one object to `window.networkWorks` in [assets/research-map.js](assets/research-map.js). Replace the sample text and URL before publishing. Each entry needs a permanent lowercase slug, an English title and summary, and a working HTTPS URL or local fragment. The Chinese copy, tool list and year are optional.
+
+```js
+{
+  id: 'robot-vision',
+  name: 'Robot Vision', zh: '机器人视觉',
+  en: 'Describe the experiment and what you learned.',
+  cn: '写下实验内容和得到的结论。',
+  section: 'build',
+  link: 'https://example.org/robot-vision/',
+  year: '2027',
+  tools: ['Python', 'PyTorch'],
+},
+```
+
+| Section | Appearance |
+| --- | --- |
+| `build` (default) | An Independent builds card below the original interactive prints. Set `source` for a separate repository link. |
+| `selected` | A featured poster with thumbnails, keyboard and touch navigation. Optional `short`, `shortZh`, `category` and `categoryZh` customize the navigation. |
+| `orbit` | A globe entry only. |
+| `native` | Reserved for existing hand-built demos and case studies with their own HTML. |
+
+Every row appears on the globe and contributes a star to the postcard. New tool names get a generic description. To personalize one, add its English and Chinese text to `window.networkTools` in the same file. Cards receive a drawing based on the id. Set `cover` to a local image such as `assets/robot-vision.webp` to replace it. The drawing remains if loading fails. A custom simulation still needs its own code.
+
+Keep the same id when renaming or reordering a project. Visitors retain their earlier stars and can reopen their previous postcard while discovering new work. The current route updates when they finish. The original ten numeric save keys map to their historical projects in `assets/voyage.js`.
+
+Preview on localhost. Check the new card and the globe in both languages. Open the project and confirm its star lights up. The browser console lists skipped projects with duplicate ids, incomplete text or invalid destinations. No counters, thumbnails or timelines need manual edits.
 
 ## Editing
 

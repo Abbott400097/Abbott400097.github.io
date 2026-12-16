@@ -117,6 +117,8 @@
 #palm-status,#mirror[data-tracked] #robot-status{color:var(--signal)}
 .camera-view{position:absolute;inset:36px 0 0;overflow:hidden;background:#060a11}
 .camera-view :is(canvas,video){position:absolute;inset:0;object-fit:contain;display:block;width:100%;height:100%;transform:scaleX(-1)}
+/* Keep WebKit decoding the local input when the practice dialog closes. */
+.hero>video.hand-input{position:absolute;top:50%;left:50%;width:2px;height:2px;opacity:.001;pointer-events:none}
 .camera-view video{filter:saturate(.83) brightness(.84)}
 .camera-view video::-webkit-media-controls{display:none!important}
 .palm-guide{

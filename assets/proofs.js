@@ -107,14 +107,12 @@
     for(const name of ['pointerenter','pointermove'])thumb.addEventListener(name,e=>open(thumb,e,thumb));
     thumb.addEventListener('pointerleave',()=>{if(button===thumb)hide()});
     thumb.addEventListener('focus',()=>{
-      if(!thumb.matches(':focus-visible'))return;
-      const rect=thumb.getBoundingClientRect();
-      if(rect.top<document.querySelector('.mast').offsetHeight||rect.bottom>innerHeight)
-        thumb.scrollIntoView({behavior:'instant',block:'center'});
-      // Wait for the browser to finish aligning focus before sampling the rail.
+      if(!enabled()||!thumb.matches(':focus-visible'))return;
+      // Native tab navigation reveals the control. Project shortcuts scroll
+      // to the selected card, so a preview must never move focus back up.
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         const r=thumb.getBoundingClientRect();
-        if(thumb.matches(':focus-visible')&&r.top>=0&&r.bottom<innerHeight)open(thumb,null,thumb);
+        if(thumb.matches(':focus-visible')&&r.top>=document.querySelector('.mast').offsetHeight&&r.bottom<innerHeight)open(thumb,null,thumb);
       }));
     });
     thumb.addEventListener('blur',()=>{if(button===thumb)hide()});
@@ -126,6 +124,7 @@
     });
     poster.addEventListener('pointerleave',()=>{if(lens)hide()});
   }
+  rail.querySelector('.folio-strip')?.addEventListener('scroll',()=>hide(),{passive:true});
   for(const name of ['wheel','scroll','resize','pointerdown','blur','pagehide'])
     window.addEventListener(name,()=>hide(name==='pagehide'),{passive:true});
   document.addEventListener('keydown',e=>{if(['Escape','Enter',' '].includes(e.key))hide()});

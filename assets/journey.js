@@ -24,10 +24,16 @@
  wrap.className='flight-invites';panel.insertBefore(wrap,invite);wrap.append(invite,ticket);
  const trail=document.createElement('div');
  trail.className='star-record';
- trail.innerHTML='<div class="star-actions"><output aria-live="polite"></output></div><div class="star-notes"><svg viewBox="0 0 500 48" preserveAspectRatio="none" aria-hidden="true"><polyline/><polyline/></svg></div>';
+ trail.innerHTML='<div class="star-actions"><output aria-live="polite"></output></div><div class="star-scroll"><div class="star-notes"><svg viewBox="0 0 '+works.length*50+' 48" preserveAspectRatio="none" aria-hidden="true"><polyline/><polyline/></svg></div></div>';
  $('.or-guide').after(trail);
  const next=button('postcard-link',envelope,$('.star-actions'));
- const heights=[26,17,29,36,21,13,24,34,26,14],positions=heights.map((y,i)=>(25+i*50)+','+y);
+ const previous=button('previous-postcard','',trail);
+ previous.setAttribute('aria-haspopup','dialog');
+ previous.onclick=()=>window.openKeepsake?.(true);
+ const tune=[26,17,29,36,21,13,24,34,26,14];
+ const scroll=$('.star-scroll'),notes=$('.star-notes');
+ notes.style.setProperty('--stars',works.length);
+ const heights=works.map((_,i)=>tune[i%tune.length]),positions=heights.map((y,i)=>(25+i*50)+','+y);
  const [line,progress]=trail.querySelectorAll('polyline');
  line.setAttribute('points',positions.join(' '));
  const keys=works.map((item,i)=>{
@@ -71,7 +77,7 @@
    const playing=music.getAttribute('aria-pressed')==='true';
    listen.setAttribute('aria-pressed',playing);
    label(listen,playing?T('Music on','音乐开'):T('Music off','音乐关'),T('Night flight music','夜航配乐'));
-   if(live)v.visit(9);
+   if(live)v.visit('flight');
  }
  function refresh(e){
    const r=v.rank,seen=v.visits,ready=seen.length===works.length;
@@ -82,7 +88,9 @@
    const status=String(seen.length).padStart(2,'0')+' / '+works.length+T(' explored',' 已探索');
    if(status!==desc.textContent)desc.textContent=status;
    trail.classList.toggle('complete',ready);
-   label(next,ready?T('Open postcard','打开明信片'):T('Trace your postcard →','点亮明信片 →'),ready?T('Open your flight postcard','打开专属飞行明信片'):T('Discover all ten projects to make a postcard','点亮十个项目，绘制专属明信片'));
+   label(next,ready?T('Open postcard','打开明信片'):T('Trace your postcard →','点亮明信片 →'),ready?T('Open your flight postcard','打开专属飞行明信片'):T('Explore all '+works.length+' projects to make a postcard','点亮全部 '+works.length+' 个项目，绘制专属明信片'));
+   previous.hidden=ready||!v.edition.length;
+   if(!previous.hidden)label(previous,T('Revisit your last postcard','回看上一张明信片')+' ↗');
    if(ready)next.setAttribute('aria-haspopup','dialog');
    progress.setAttribute('points',seen.map(i=>positions[i]).join(' '));
    keys.forEach((key,i)=>{
@@ -90,7 +98,11 @@
      key.title=String(i+1).padStart(2,'0')+' · '+name;
      key.setAttribute('aria-label',key.title+(visited?T(' · visited',' · 已探索'):''));
      key.classList.toggle('lit',visited);
-     key.toggleAttribute('data-current',connections.dataset.selected===w.name);
+     const current=connections.dataset.selected===w.name;
+     if(current&&!key.hasAttribute('data-current')&&scroll.scrollWidth>scroll.clientWidth){
+       scroll.scrollTo({left:key.offsetLeft+(key.offsetWidth-scroll.clientWidth)/2,behavior:quiet()?'instant':'smooth'});
+     }
+     key.toggleAttribute('data-current',current);
      if(e?.detail?.type==='visit'&&e.detail.id===i&&!quiet()){
        key.firstChild.animate([{scale:.3,rotate:'-72deg'},{scale:1.8,rotate:'38deg',offset:.49},{scale:1,rotate:'0deg'}],{duration:670,easing:'ease-out'});
      }
@@ -129,14 +141,16 @@
  observe(root,refresh,'lang');observe(connections,refresh,'data-selected');
  observe(host,pilot,'data-flight','data-route','data-cloud-run','data-gates');
  observe(music,pilot,'aria-pressed','hidden');
- observe($('#mirror'),()=>{if($('#mirror').open)v.visit(8)},'open');
+ observe($('#mirror'),()=>{if($('#mirror').open)v.visit('mirror')},'open');
  // Deliberate opens count, scrolling past a project or hovering does not.
  const lookup=url=>{const i=works.findIndex(w=>w.link===url);if(i>=0)v.visit(i)};
  document.addEventListener('click',e=>{
    const a=e.target.closest?.('[data-detail],[data-lab],a[href]');
    if(!a)return;
    const href=a.getAttribute('href');
-   if(a.hasAttribute('data-lab'))v.visit(2);
+   const id=a.closest('[data-project-id]')?.dataset.projectId;
+   if(id)v.visit(id);
+   else if(a.hasAttribute('data-lab'))v.visit('ideal');
    else if(a.dataset.detail)lookup('#'+a.dataset.detail+'-details');
    else if(href!=='#flight'||a.closest('.or-links'))lookup(href);
  },true);
