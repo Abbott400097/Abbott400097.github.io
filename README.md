@@ -92,6 +92,10 @@ Keep the same id when renaming or reordering a project. Visitors retain their ea
 
 Preview on localhost. Check the new card and the globe in both languages. Open the project and confirm its star lights up. The browser console lists skipped projects with duplicate ids, incomplete text or invalid destinations. No counters, thumbnails or timelines need manual edits.
 
+### Open source contributions
+
+The open source section reads globe entries with a `pull` field. Set `pull` to the upstream repository label, `link` to the exact public pull request, and `result` and `resultZh` to the scoped test observation. The `diagram` key selects an illustration in `assets/contributions.js`. The illustrations explain the methods. The validation results come from the linked pull requests.
+
 ## Editing
 
 - `signature.css` and `orbit.js` implement the Space Grotesk wordmark, responsive playing controls, and timing game. The score lives in memory only.

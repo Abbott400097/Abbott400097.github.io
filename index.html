@@ -43,7 +43,7 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="assets/editions.css?v=orbit-20">
 <link rel="stylesheet" href="editorial.css?v=orbit-10">
 <link rel="stylesheet" href="assets/mirror.css?v=orbit-28">
-<script defer src="assets/research-map.js?v=orbit-28"></script>
+<script defer src="assets/research-map.js?v=orbit-30"></script>
 <script defer src="assets/catalog.js?v=orbit-28"></script>
 <script defer src="assets/voyage.js?v=orbit-28"></script>
 <script defer src="campus.js?v=orbit-10"></script>
@@ -109,6 +109,8 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <script defer src="assets/signal.js?v=orbit-26"></script>
 <link rel="stylesheet" href="assets/invitation.css?v=orbit-28">
 <link rel="stylesheet" href="assets/catalog.css?v=orbit-28">
+<link rel="stylesheet" href="assets/contributions.css?v=orbit-30">
+<script defer src="assets/contributions.js?v=orbit-30"></script>
 </head>
 <body>
 <canvas id="flow-field" aria-hidden="true"></canvas>
@@ -340,6 +342,21 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
       <a class="under" href="https://github.com/Abbott400097/Realtime-Video-Frame-Boost" data-title="Video Frame Boost on GitHub|在 GitHub 查看 Video Frame Boost"><span>GitHub</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
      </div>
     </article>
+   </div>
+  </section>
+  <section id="contributions" aria-labelledby="contrib-title" hidden>
+   <h3 id="contrib-title" data-zh="开源贡献">Open <em>source</em></h3>
+   <div class="contrib-select" role="group" aria-labelledby="contrib-title"></div>
+   <div class="contrib-spread">
+    <figure>
+     <canvas width="1080" height="648" aria-hidden="true"></canvas>
+     <figcaption><span class="mono" data-zh="交互示意图">Interactive sketch</span><span class="mono diagram-label"></span></figcaption>
+     <input type="range" min="0" max="100" value="58" data-title="Scrub the illustration|拖动查看示意图">
+    </figure>
+    <div class="contrib-text" aria-live="polite">
+     <h4></h4><p></p><p class="finding"></p>
+     <a class="under" target="_blank" rel="noopener"><span></span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+    </div>
    </div>
   </section>
  </section>

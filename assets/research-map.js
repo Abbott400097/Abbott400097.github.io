@@ -82,6 +82,36 @@ window.networkWorks = [
     link: '#flight',
     tools: ['JavaScript', 'Canvas', 'Web Audio']
   },
+  {
+    id: 'gripper-handoffs', section: 'orbit', pull: 'uni-robot-agent', diagram: 'handoff',
+    name: 'Gripper handoffs', zh: '夹爪控制权交接',
+    en: 'When did the learned controller give way to a direct command? I built a tool that reads saved runs and counts only commands the gripper executed.',
+    cn: '策略模型何时把夹爪交给直接指令控制？我写了一个离线分析工具，从运行记录里找出交接时刻，只统计实际执行的指令。',
+    result: 'The detector flagged no handoffs in 56 runs that used direct control alone.',
+    resultZh: '在 56 次仅用直接控制的运行中，工具没有误报交接。',
+    link: 'https://github.com/Open-RUA/uni-robot-agent/pull/67',
+    tools: ['Python', 'MuJoCo', 'Robot trajectories']
+  },
+  {
+    id: 'tet-untangle', section: 'orbit', pull: 'NeDO', diagram: 'tetra',
+    name: 'Untangling a mesh', zh: '修复翻转网格',
+    en: 'A tetrahedron can flip inside out while its surface looks fine. I added a repair method that moves interior vertices while keeping the boundary fixed.',
+    cn: '表面看似完好，内部的四面体却可能已经翻转。我提交的修复方法只移动内部顶点，边界保持不动。',
+    result: 'Across ten synthetic meshes, 11,497 of 60,000 cells started with zero or negative volume. After repair, all had positive volume.',
+    resultZh: '十组合成网格共 60,000 个单元，修复前有 11,497 个单元的有向体积不大于零，修复后全部为正。',
+    link: 'https://github.com/zhojyu/nedo/pull/20',
+    tools: ['PyTorch', 'Mesh geometry', 'L-BFGS']
+  },
+  {
+    id: 'closed-mesh-sdf', section: 'orbit', pull: 'tinyNeDO', diagram: 'field',
+    name: 'Inside the cube', zh: '立方体的内与外',
+    en: 'Skipping triangles punched holes in a collision mesh. I split the work into GPU batches so the distance calculation could use every face.',
+    cn: '跳过部分三角面会让碰撞网格出现孔洞。我把计算分批交给 GPU，让每个三角面都参与距离场计算。',
+    result: 'On a 6,912-face test cube, the number of interior voxels correctly classified rose from zero to all 74,088.',
+    resultZh: '在 6,912 个三角面组成的测试立方体上，正确识别的内部体素从 0 个增加到全部 74,088 个。',
+    link: 'https://github.com/wrong-nebula/tinyNeDO/pull/22',
+    tools: ['WebGPU', 'Mesh geometry', 'Signed distance fields']
+  },
   // Add new projects here. Omit section for Independent builds.
   // { id: 'your-slug', section: 'selected', name: 'Title', zh: '标题',
   //   en: 'What changed?', cn: '做出了什么改进？', year: '2027',
@@ -89,6 +119,11 @@ window.networkWorks = [
 ];
 
 window.networkTools = {
+  'Robot trajectories': ['I reconstruct control changes from a sequence of execution receipts.', '我通过连续的执行回执还原控制权的变化。'],
+  'Mesh geometry': ['The orientation of triangles and tetrahedra determines which side is inside.', '三角面和四面体的朝向决定哪一侧是内部。'],
+  'L-BFGS': ['I use this optimizer to move interior vertices away from inverted configurations.', '我用这个优化器调整内部顶点，消除单元翻转。'],
+  'WebGPU': ['I accumulate triangle contributions across GPU dispatches in the browser.', '我在浏览器中分批执行 GPU 计算，累积每个三角面的贡献。'],
+  'Signed distance fields': ['Distance measures how far a point is from the surface. Its sign tells us whether the point is inside.', '距离表示点离表面有多远，符号表示点在内部还是外部。'],
   'MuJoCo': ['I measured how far the hand turned a block toward its target in simulation.', '我在仿真中测量机械手把方块朝目标姿态转动了多少。'],
   'Shadow Hand': ['I tested whether π₀ could coordinate all 20 actuators to turn a block.', '我测试了 π₀ 能否协调全部 20 个执行器来转动方块。'],
   'LeRobot': ['I converted demonstrations into datasets of images, hand states and actions.', '我把示范转成包含图像、机械手状态和动作的数据集。'],
