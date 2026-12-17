@@ -94,7 +94,9 @@ Preview on localhost. Check the new card and the globe in both languages. Open t
 
 ### Open source contributions
 
-The open source section reads globe entries with a `pull` field. Set `pull` to the upstream repository label, `link` to the exact public pull request, and `result` and `resultZh` to the scoped test observation. The `diagram` key selects an illustration in `assets/contributions.js`. The illustrations explain the methods. The validation results come from the linked pull requests.
+The Open source section reads globe entries with a `pull` field. Set `pull` to the upstream repository label and `link` to the exact public pull request. Use a formatted string for `metric` and pairs of English and Chinese strings for `subject` and `outcome`. Describe the scope of the measurement in the outcome. The illustrations explain the methods. The validation results come from the linked pull requests.
+
+The `diagram` key selects a drawing registered in `window.studies`. The current keys are `handoff` (study-gripper.js), `tetra` (study-tetra.js) and `field` (study-field.js). Load any new drawing script before `assets/contributions.js` and set its palette, duration and stage labels there. The shared controls handle playback, replay, horizontal dragging and keyboard navigation. With reduced motion, each illustration starts on a still frame.
 
 ## Editing
 

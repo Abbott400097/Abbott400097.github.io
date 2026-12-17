@@ -110,6 +110,9 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
 <link rel="stylesheet" href="assets/invitation.css?v=orbit-28">
 <link rel="stylesheet" href="assets/catalog.css?v=orbit-28">
 <link rel="stylesheet" href="assets/contributions.css?v=orbit-30">
+<script defer src="assets/study-gripper.js?v=orbit-30"></script>
+<script defer src="assets/study-tetra.js?v=orbit-30"></script>
+<script defer src="assets/study-field.js?v=orbit-30"></script>
 <script defer src="assets/contributions.js?v=orbit-30"></script>
 </head>
 <body>
@@ -345,17 +348,37 @@ try {if(localStorage.getItem('bl2-color')==='light')document.documentElement.dat
    </div>
   </section>
   <section id="contributions" aria-labelledby="contrib-title" hidden>
-   <h3 id="contrib-title" data-zh="开源贡献">Open <em>source</em></h3>
-   <div class="contrib-select" role="group" aria-labelledby="contrib-title"></div>
+   <div class="study-light" aria-hidden="true"></div>
+   <header class="study-head">
+    <h3 id="contrib-title"><span data-zh="开源贡献">Open <em>source</em></span><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M19 0h3l1.5 14L34 5l2 2-8 11 12 1v3l-13 2 9 10-2 2-11-8-1 12h-3l-2-13L6 36l-2-2 8-11-12-1v-3l13-2L4 6l2-2 11 9Z" fill="currentColor"/></svg></h3>
+    <div class="contrib-select" role="group" aria-labelledby="contrib-title"></div>
+   </header>
    <div class="contrib-spread">
     <figure>
-     <canvas width="1080" height="648" aria-hidden="true"></canvas>
-     <figcaption><span class="mono" data-zh="交互示意图">Interactive sketch</span><span class="mono diagram-label"></span></figcaption>
-     <input type="range" min="0" max="100" value="58" data-title="Scrub the illustration|拖动查看示意图">
+     <div class="study-stage">
+      <div class="study-art" aria-hidden="true">
+       <canvas class="study-sky" width="1200" height="850"></canvas>
+       <canvas class="study-model" width="1200" height="850"></canvas>
+       <canvas class="study-out" width="1200" height="850" hidden></canvas>
+       <i class="study-beam"></i>
+      </div>
+     </div>
+     <figcaption>
+      <button type="button" class="study-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="run" d="M7 4 20 12 7 20Z"/><path class="pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/><path class="repeat" d="M3 3v6h6M3 9a9 9 0 1 1 1 9"/></svg></button>
+      <label class="study-track"><i aria-hidden="true"></i><input type="range" min="0" max="100" value="0" data-title="Drag to explore the illustration|拖动查看演示"></label>
+      <span class="mono diagram-label"></span>
+     </figcaption>
     </figure>
-    <div class="contrib-text" aria-live="polite">
-     <h4></h4><p></p><p class="finding"></p>
-     <a class="under" target="_blank" rel="noopener"><span></span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+    <div class="contrib-copy">
+     <div class="study-line">
+      <span class="mono study-category"></span>
+      <div class="study-arrows">
+       <button type="button" data-title="Previous contribution|上一项贡献"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+       <span class="mono" aria-hidden="true"><b class="study-num"></b><span class="study-max"></span></span>
+       <button type="button" data-title="Next contribution|下一项贡献"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      </div>
+     </div>
+     <div class="study-pages" aria-live="polite" aria-atomic="true"></div>
     </div>
    </div>
   </section>
