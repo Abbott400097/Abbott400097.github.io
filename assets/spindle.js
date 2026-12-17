@@ -168,7 +168,7 @@ function draftingSurface(canvas,card,tx){
   };
 }
 // Advance pointers, registration, illustration and sound on one clock.
-const playbackRate=1.28;
+const playbackRate=1.28 * 1.75;
 function build(card,delay=0){
   delay/=playbackRate;
   if(stopped()||document.hidden)return;

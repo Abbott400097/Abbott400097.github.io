@@ -3,7 +3,7 @@
 #more-work .spindle-repeat svg{width:18px;height:18px;transition:transform .6s var(--ease)}
 #more-work .spindle-repeat:hover{background:#fff3}
 #more-work .spindle-repeat:hover svg{transform:rotate(-80deg)}
-#more-work .spindle-repeat.busy svg{animation:revolve 1.6s linear infinite}
+#more-work .spindle-repeat.busy svg{animation:revolve calc(1.6s / 1.75) linear infinite}
 @keyframes revolve{to{transform:rotate(-1turn)}}
 #more-work .ed-scene{transition:filter .25s}
 #more-work .print-rail:after{transition:scale .22s;transform-origin:0 0}
