@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://our-dinner-menu.bingxi424286.chatgpt.site; img-src https://our-dinner-menu.bingxi424286.chatgpt.site data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fffefb">
+<title>今晚吃什么 · 我们的厨房</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body class="menu-mode">
+<header class="top"><a class="brand" href="./" aria-label="我们的厨房主页"><span class="mark" id="brandMark">饭</span><span><span id="brandTitle">今晚吃什么？</span><small id="brandSubtitle">我们家的菜单 · 想吃就点</small></span></a><div class="top-right"><span class="live" id="connection">私人厨房</span><button class="plain" id="roomButton">共享厨房</button></div></header>
+<main>
+<section id="hero" hidden></section>
+<section class="personal-ribbon" id="personalRibbon" hidden aria-label="专属餐桌"><span class="ribbon-seal" aria-hidden="true"><svg width="21" height="19" viewBox="0 0 24 22" fill="none"><path d="M12 19.5C8.5 17.1 2.8 13.4 2.8 7.8c0-3.6 4.4-5.8 7.1-3.2L12 6.7l2.1-2.1c2.7-2.6 7.1-.4 7.1 3.2 0 5.6-5.7 9.3-9.2 11.7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span><div><b id="personalGreeting"></b><span id="personalGreetingBody"></span></div><span class="ribbon-overline" aria-hidden="true">TABLE FOR TWO</span></section>
+<nav class="tabs" aria-label="主要页面">
+  <button data-page="menu" class="active">点菜</button><button data-page="favorites">想吃的 <span id="favCount"></span></button><button data-page="orders">点菜记录</button><button data-page="kitchen">做饭台 <span id="pendingBadge" class="pending" hidden></span></button>
+</nav>
+<section id="menuScreen" class="screen">
+ <div class="menu-toolbar" id="menuToolbar">
+  <div class="filterbar"><label class="search"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg><input id="search" aria-label="搜索菜名或食材" type="search" placeholder="搜索菜品、食材" autocomplete="off"></label><button class="quick-filter" id="filterButton" aria-expanded="false" aria-controls="filterOptions"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="2" fill="var(--paper)"/></svg>筛选</button><button class="quick-filter" id="surprise">随机</button></div>
+  <div class="filters" id="filterOptions" hidden>
+    <select aria-label="主食材" id="ingredient"><option value="">全部食材</option><option>鸡肉</option><option>牛肉</option><option>猪肉</option><option>海鲜</option><option>蛋/豆腐</option><option>羊肉</option><option>蔬菜</option><option>米面</option></select>
+    <select aria-label="菜品风格" id="region"><option value="">全部风味</option></select>
+    <select aria-label="食材采购" id="availability"><option value="">全部采购</option><option>常规超市优先</option><option>主料常见 · 调味料另备</option><option>特意采购</option><option>精品 · 需确认食材</option><option>参考食材 · 核对原谱</option></select>
+    <select aria-label="排序" id="sort"><option value="recommend">推荐</option><option value="easy">难度低优先</option><option value="photo">有成品图优先</option><option value="name">按菜名</option></select>
+  </div>
+ </div>
+ <div class="menu-layout">
+  <aside class="menu-rail" aria-label="菜品分类"><div class="rail-caption"><b id="total">…</b><small> 道可点</small></div><div class="category-scroll" id="categories"></div></aside>
+  <div class="menu-content" id="menuContent">
+    <div class="menu-summary"><p id="resultCount" class="muted"></p><button id="reset" class="text-button">重置</button></div>
+    <div id="cards" class="menu-list"></div>
+  </div>
+ </div>
+ <button id="loadMore" hidden></button>
+</section>
+<section id="favoritesScreen" class="screen" hidden><div class="section-heading"><h2>想吃的</h2><p>把想吃的先收进这里，下次点菜不用重新找。</p></div><div class="menu-list" id="favCards"></div></section>
+<section id="ordersScreen" class="screen" hidden><div class="section-heading"><h2>点菜记录</h2><p id="orderIntro">提交后的点菜单自动同步到厨房。可手动复制订单或发邮件副本。</p><div class="personal-confirmation" id="personalConfirmation" hidden role="status"></div></div><div class="order-section" id="orders"></div></section>
+<section id="kitchenScreen" class="screen" hidden><div class="section-heading"><h2>做饭台 <span id="kitchenBadge" class="pending" hidden></span></h2><p>新的订单会在这里出现；页面打开时自动刷新，也可以手动刷新。</p><div class="kitchen-controls"><button class="outline" data-refresh>刷新订单</button><button class="outline" id="enableNotification">开启网页新单提醒</button></div></div><div id="kitchen" class="order-section"></div></section>
+<footer><p class="personal-footer" id="personalFooter" hidden></p><p><b>我们家的菜单 · Chapel Hill</b></p><p>主料按 <a href="https://www.wholefoodsmarket.com/stores/chapelhill" target="_blank" rel="noopener">Whole Foods</a>、<a href="https://locations.traderjoes.com/nc/chapel-hill/745/" target="_blank" rel="noopener">Trader Joe’s</a>、<a href="https://info.aldi.us/stores/l/nc/chapel-hill/1800-east-franklin-street/f979" target="_blank" rel="noopener">Aldi</a> 的常见商品类型估计，不代表三家实际库存。调味料可能需另备。特意采购、精品菜均保留原谱及替代建议。</p><p>菜谱主要来自 <a href="https://github.com/Anduin2017/HowToCook" rel="noopener" target="_blank">HowToCook</a>（Unlicense）、外部独立菜谱及 <a href="https://github.com/farcrak/unitools-recipes/blob/2f554073f7e730b18d707fe1164d18308f6ec16c/unitools-recipes-v1.json" target="_blank" rel="noopener">UniTools 世界菜谱库</a>（CC BY-SA 4.0，逐道标注来源）。另可浏览 <a href="https://m.xiachufang.com/cook/101441929/" target="_blank" rel="noopener">日食记原作者公开菜谱</a> 获取灵感。成品照片只显示已许可或来源可核实的图片。特殊食材可考虑 <a target="_blank" rel="noopener" href="https://www.discoverdurham.com/directory/li-mings-global-market/">Li Ming's Global Market</a>。食品安全和过敏原按实际食材确认。</p></footer>
+</main>
+<aside class="cartbar" id="cartbar"><div><span class="carticon" aria-hidden="true"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5L3 9Zm4 0 5-6 5 6M9 13v4m6-4v4"/></svg><b id="basketCount" hidden></b></span><span><strong id="cartInfo">还没选菜</strong><small id="cartDesc">挑几道想吃的吧</small></span></div><button id="viewCart" class="primary">选好的菜</button></aside>
+<dialog id="dishDialog" class="dish-modal"><div class="modal-head"><span class="eyebrow">RECIPE · 家常做法</span><button class="close" data-close aria-label="关闭">×</button></div><div id="dishBody"></div></dialog>
+<dialog id="cartDialog"><div class="modal-head"><h2 id="cartTitle">今晚的菜单</h2><button class="close" data-close aria-label="关闭">×</button></div><div id="cartBody"></div></dialog>
+<dialog id="roomDialog"><div class="modal-head"><h2>两个人的共享厨房</h2><button class="close" data-close aria-label="关闭">×</button></div><div id="roomBody"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Our Kitchen
+
+Mobile ordering frontend hosted on GitHub Pages at `/project/our-kitchen/`. Edit `index.html`, `app.js` and `style.css` to update the interface. The catalog, licensed images and order API are served by the currently configured kitchen backend; it validates room capabilities and stores orders in D1. The same backend supports the original Site links, so room data survives frontend changes. No room links, private identities, credentials or order records belong in this repository. Access to a shared kitchen requires its separately-issued role-specific link. No API keys are included in this folder.
