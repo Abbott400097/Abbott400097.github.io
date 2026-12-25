@@ -17,7 +17,7 @@
 <section id="hero" hidden></section>
 <section class="personal-ribbon" id="personalRibbon" hidden aria-label="专属餐桌"><span class="ribbon-seal" aria-hidden="true"><svg width="21" height="19" viewBox="0 0 24 22" fill="none"><path d="M12 19.5C8.5 17.1 2.8 13.4 2.8 7.8c0-3.6 4.4-5.8 7.1-3.2L12 6.7l2.1-2.1c2.7-2.6 7.1-.4 7.1 3.2 0 5.6-5.7 9.3-9.2 11.7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span><div><b id="personalGreeting"></b><span id="personalGreetingBody"></span></div><span class="ribbon-overline" aria-hidden="true">TABLE FOR TWO</span></section>
 <nav class="tabs" aria-label="主要页面">
-  <button data-page="menu" class="active">点菜</button><button data-page="favorites">想吃的 <span id="favCount"></span></button><button data-page="orders">点菜记录</button><button data-page="kitchen">做饭台 <span id="pendingBadge" class="pending" hidden></span></button>
+  <button data-page="menu" class="active">点菜</button><button data-page="favorites">下次还想吃 <span id="favCount"></span></button><button data-page="orders">点菜记录</button><button data-page="kitchen">做饭台 <span id="pendingBadge" class="pending" hidden></span></button>
 </nav>
 <section id="menuScreen" class="screen">
  <div class="menu-toolbar" id="menuToolbar">
@@ -38,7 +38,7 @@
  </div>
  <button id="loadMore" hidden></button>
 </section>
-<section id="favoritesScreen" class="screen" hidden><div class="section-heading"><h2>想吃的</h2><p>把想吃的先收进这里，下次点菜不用重新找。</p></div><div class="menu-list" id="favCards"></div></section>
+<section id="favoritesScreen" class="screen" hidden><div class="section-heading"><h2>下次还想吃</h2><p>吃完觉得好吃就点 ☆。星标保存在本设备，下次直接继续点。</p></div><div class="menu-list" id="favCards"></div></section>
 <section id="ordersScreen" class="screen" hidden><div class="section-heading"><h2>点菜记录</h2><p id="orderIntro">提交后的点菜单自动同步到厨房。可手动复制订单或发邮件副本。</p><div class="personal-confirmation" id="personalConfirmation" hidden role="status"></div></div><div class="order-section" id="orders"></div></section>
 <section id="kitchenScreen" class="screen" hidden><div class="section-heading"><h2>做饭台 <span id="kitchenBadge" class="pending" hidden></span></h2><p>新的订单会在这里出现；页面打开时自动刷新，也可以手动刷新。</p><div class="kitchen-controls"><button class="outline" data-refresh>刷新订单</button><button class="outline" id="enableNotification">开启网页新单提醒</button></div></div><div id="kitchen" class="order-section"></div></section>
 <footer><p class="personal-footer" id="personalFooter" hidden></p><p><b>我们家的菜单 · Chapel Hill</b></p><p>主料按 <a href="https://www.wholefoodsmarket.com/stores/chapelhill" target="_blank" rel="noopener">Whole Foods</a>、<a href="https://locations.traderjoes.com/nc/chapel-hill/745/" target="_blank" rel="noopener">Trader Joe’s</a>、<a href="https://info.aldi.us/stores/l/nc/chapel-hill/1800-east-franklin-street/f979" target="_blank" rel="noopener">Aldi</a> 的常见商品类型估计，不代表三家实际库存。调味料可能需另备。特意采购、精品菜均保留原谱及替代建议。</p><p>菜谱主要来自 <a href="https://github.com/Anduin2017/HowToCook" rel="noopener" target="_blank">HowToCook</a>（Unlicense）、外部独立菜谱及 <a href="https://github.com/farcrak/unitools-recipes/blob/2f554073f7e730b18d707fe1164d18308f6ec16c/unitools-recipes-v1.json" target="_blank" rel="noopener">UniTools 世界菜谱库</a>（CC BY-SA 4.0，逐道标注来源）。另可浏览 <a href="https://m.xiachufang.com/cook/101441929/" target="_blank" rel="noopener">日食记原作者公开菜谱</a> 获取灵感。成品照片只显示已许可或来源可核实的图片；原作者视频封面与原创类别示意图单独标注，示意图并非该菜的实拍照片。特殊食材可考虑 <a target="_blank" rel="noopener" href="https://www.discoverdurham.com/directory/li-mings-global-market/">Li Ming's Global Market</a>。食品安全和过敏原按实际食材确认。</p></footer>

@@ -273,3 +273,18 @@ body.menu-mode .menu-content{overflow-anchor:none}
 .cover-pending .cover-underlay{display:block}
 .cover-pending img{opacity:0}
 .cover-pending .visual-label{background:#45362cce}
+
+/* V8: a compact initial selection per section, then explicit onward browsing. */
+.menu-group h2{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.group-progress{font-size:10px;font-weight:500;color:var(--muted);white-space:nowrap}
+.group-more{display:flex;width:100%;justify-content:center;align-items:center;gap:9px;margin:7px 0 3px;padding:11px 6px;background:#f6f5f1;border:1px solid #e8e6df;border-radius:8px;color:var(--accent);font-size:13px;font-weight:700}
+.group-more small{font-size:10px;font-weight:500;color:#777}
+body.personalized .group-more{background:#faf0e8;border-color:#eeddd4}
+.favorite.saved,.row-heading .favorite.saved,body.personalized .favorite.saved{color:#ce9625}
+.favorite{line-height:1.15;font-family:Arial,sans-serif}
+.order-items li{align-items:center;flex-wrap:wrap}
+.order-items li>button[data-dish]{flex:1;min-width:100px}
+.order-items .order-star{flex:none;font-size:20px;text-decoration:none;color:#b9a576}
+.order-items .order-star.saved{color:#ce9625}
+.repeat-btn{font-size:12px;background:#f4f3ef;color:var(--accent);padding:5px 8px;border-radius:6px;text-decoration:none}
+@media(max-width:620px){.tabs button{font-size:13px}.group-more{padding:9px 3px;font-size:12px;gap:5px}.group-more small{font-size:9px}}
