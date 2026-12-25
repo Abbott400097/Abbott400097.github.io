@@ -1,0 +1,1 @@
+Original AI-generated representative dish-type illustrations. These are illustrative examples, not photographs of specific dishes or recipes; the menu labels them explicitly. Actual photo credits are provided separately.

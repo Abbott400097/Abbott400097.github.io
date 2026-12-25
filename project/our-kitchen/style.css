@@ -257,3 +257,19 @@ body.personalized .stock-tag.rare{background:none}
 body.menu-mode .menu-content{overflow-anchor:none}
 .source-cta{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-size:15px;font-weight:700;border-radius:9px;padding:13px 16px;margin:12px 0}
 .source-cta:hover{filter:brightness(.94)}
+
+/* Original publisher cover previews, real photos, and explicitly illustrative
+   fallback plates use the same compact square and visible provenance labels. */
+.visual-item,.visual-fallback{position:relative;width:100%;height:100%;overflow:hidden;border-radius:inherit;background:#efe7d8}
+.visual-item img{width:100%;height:100%;object-fit:cover;display:block}
+.visual-label{position:absolute;bottom:0;left:0;right:0;padding:3px 2px;background:#45362cce;color:#fff;font:500 9px/1.15 var(--sans);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.visual-label.publisher{background:#222b}
+.food-illustration{width:100%;height:100%;display:block}
+.visual-item.large,.visual-fallback.large{width:100%;height:auto;max-height:315px;aspect-ratio:1.45;border-radius:10px;margin:0 0 13px}
+.visual-item.large img{max-height:315px;object-fit:contain;background:#262625}
+.visual-fallback.large .food-illustration{height:100%;width:100%;aspect-ratio:1.45}
+.visual-item.large .visual-label,.visual-fallback.large .visual-label{font-size:12px;padding:7px}
+.cover-underlay{position:absolute;inset:0;background-position:center;background-size:cover;display:none}
+.cover-pending .cover-underlay{display:block}
+.cover-pending img{opacity:0}
+.cover-pending .visual-label{background:#45362cce}
